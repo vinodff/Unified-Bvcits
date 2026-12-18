@@ -1,0 +1,11 @@
+Drop Markdown files here to teach the CampusBridge assistant (R3).
+
+  # Hostel Rules                      <- document title (shown in citations)
+  ## Visiting hours                   <- each "## " section becomes one citable passage
+  Parents may visit on Sundays ...
+
+Rules:
+- Only put REAL, approved college information here — the assistant quotes it word for word.
+- Files starting with "_" and README.md are ignored.
+- English text is searched by Telugu/Hindi questions too (see src/lib/campusbridge/assistant/glossary.ts).
+- The index refreshes when the app restarts. Published circulars are added automatically.

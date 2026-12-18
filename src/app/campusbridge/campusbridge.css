@@ -1,0 +1,178 @@
+/* CampusBridge — "office file board" identity.
+   Cool grey board, white paper, ledger-ink text, and one memorable element:
+   the approval stamp on the circular. BVCITS gold only for focus and the seal ring. */
+
+.cb-root {
+  --cb-font-te: "Anek Telugu Variable";
+  --cb-font-hi: "Anek Devanagari Variable";
+  --cb-ink: #17212b;
+  --cb-muted: #4b5866;
+  --cb-board: #e9eef2;
+  --cb-paper: #ffffff;
+  --cb-rule: #c9d3dc;
+  --cb-seal: #0f6b57;
+  --cb-alert: #b42318;
+  --cb-pending: #8a5300;
+  --cb-gold: #f5b800;
+  --cb-ink-soft: #eef2f5;
+
+  min-height: 100vh;
+  background: var(--cb-board);
+  color: var(--cb-ink);
+  font-family: var(--cb-font-te), var(--cb-font-hi), system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
+}
+.cb-root[data-lang="te"],
+.cb-root[data-lang="hi"] {
+  line-height: 1.7;
+}
+.cb-root[data-lang="hi"] {
+  font-family: var(--cb-font-hi), var(--cb-font-te), system-ui, sans-serif;
+}
+
+/* The site's global heading rule (Manrope, navy, extra-bold) has no Telugu or
+   Devanagari glyphs; CampusBridge headings use the Anek family like the body text. */
+.cb-root h1, .cb-root h2, .cb-root h3, .cb-root h4 {
+  font-family: inherit;
+  color: var(--cb-ink);
+}
+
+/* Type scale (major third, 16 px base) */
+.cb-h1 { font-size: 1.563rem; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; }
+.cb-h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 650; }
+.cb-h3 { font-size: 1.063rem; line-height: 1.35; font-weight: 650; }
+.cb-small { font-size: 0.875rem; }
+.cb-muted { color: var(--cb-muted); }
+@media (min-width: 768px) {
+  .cb-h1 { font-size: 1.953rem; }
+}
+
+/* Focus is always visible: gold ring + ink edge, legible on paper and board */
+.cb-root :focus-visible {
+  outline: 3px solid var(--cb-gold);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--cb-ink);
+  border-radius: 6px;
+}
+
+/* Surfaces: paper sheets, not identical cards. Hierarchy by edge, not shadow. */
+.cb-sheet {
+  background: var(--cb-paper);
+  border: 1px solid var(--cb-rule);
+  border-radius: 4px;
+}
+.cb-ledger > * + * { border-top: 1px solid var(--cb-rule); }
+
+/* Controls */
+.cb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-weight: 600;
+  border: 1.5px solid var(--cb-ink);
+  background: var(--cb-ink);
+  color: #fff;
+  cursor: pointer;
+  text-align: center;
+}
+.cb-btn:hover { background: #26323f; }
+.cb-btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+.cb-btn-quiet { background: transparent; color: var(--cb-ink); }
+.cb-btn-quiet:hover { background: var(--cb-ink-soft); }
+.cb-btn-seal { background: var(--cb-seal); border-color: var(--cb-seal); }
+.cb-btn-seal:hover { background: #0b5747; }
+.cb-btn-alert { background: transparent; color: var(--cb-alert); border-color: var(--cb-alert); }
+.cb-btn-alert:hover { background: #fdecea; }
+.cb-btn-sm { min-height: 36px; padding: 0.25rem 0.75rem; font-size: 0.875rem; }
+
+.cb-field { display: grid; gap: 0.25rem; }
+.cb-field label, .cb-label { font-weight: 600; font-size: 0.9375rem; }
+.cb-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1.5px solid #8796a5;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--cb-ink);
+  font: inherit;
+}
+textarea.cb-input { min-height: 6rem; resize: vertical; }
+.cb-input[aria-invalid="true"] { border-color: var(--cb-alert); }
+
+.cb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--cb-rule);
+  background: var(--cb-ink-soft);
+  font-size: 0.8125rem;
+  color: var(--cb-ink);
+}
+
+/* Status as an ink stamp — the identity's signature element */
+.cb-stamp {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border: 2.5px double currentColor;
+  border-radius: 6px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  transform: rotate(-4deg);
+  background: color-mix(in srgb, currentColor 6%, white);
+}
+.cb-stamp-lg {
+  font-size: 1.25rem;
+  padding: 0.375rem 1rem;
+  border-width: 4px;
+}
+.cb-stamp[data-status="PUBLISHED"], .cb-stamp[data-status="APPROVED"] { color: var(--cb-seal); }
+.cb-stamp[data-status="REJECTED"] { color: var(--cb-alert); }
+.cb-stamp[data-status="PENDING_APPROVAL"], .cb-stamp[data-status="PUBLISHING"] { color: var(--cb-pending); }
+.cb-stamp[data-status="DRAFT"] { color: var(--cb-muted); }
+
+/* The circular, as printed */
+.cb-circular {
+  font-family: Georgia, "Times New Roman", var(--cb-font-te), serif;
+  line-height: 1.65;
+  position: relative;
+}
+/* Headings focused programmatically (dialogs, route changes) don't need a ring. */
+.cb-root [tabindex="-1"]:focus { outline: none; box-shadow: none; }
+
+/* Bottom tab bar on phones, top row on wider screens */
+.cb-tabbar {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 40;
+  background: var(--cb-paper);
+  border-top: 1px solid var(--cb-rule);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.cb-tabbar a { min-height: 56px; }
+.cb-tabbar a[aria-current="page"] { color: var(--cb-ink); font-weight: 700; box-shadow: inset 0 3px 0 var(--cb-ink); }
+@media (min-width: 768px) {
+  .cb-tabbar { position: static; border: 0; background: transparent; padding: 0; }
+  .cb-tabbar a { min-height: 44px; }
+  .cb-tabbar a[aria-current="page"] { box-shadow: inset 0 -3px 0 var(--cb-ink); }
+}
+
+.cb-progress { height: 8px; border-radius: 999px; background: var(--cb-ink-soft); overflow: hidden; }
+.cb-progress > span { display: block; height: 100%; background: var(--cb-ink); }
+
+.cb-dialog-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(23, 33, 43, 0.55); display: grid; place-items: end center; }
+@media (min-width: 640px) { .cb-dialog-backdrop { place-items: center; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-root * { transition: none !important; animation: none !important; }
+}
+.cb-spin { animation: cb-spin 1s linear infinite; }
+@keyframes cb-spin { to { transform: rotate(360deg); } }

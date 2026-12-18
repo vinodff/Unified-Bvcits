@@ -53,6 +53,7 @@ Tests sit next to the file they test (`score.ts` → `score.test.ts`). Browser t
 | Login, roles and security | `src/frontend/auth/`, `src/frontend/components/auth/` | `src/backend/auth/`, `src/shared/auth/`, `src/proxy.ts` | `src/app/login/`, `supabase/migrations/` | |
 | Results portal | `src/app/admin/results/` | `src/backend/results/`, `src/shared/results/` | `src/app/api/results/` | |
 | Original BVCITS campus site | `src/frontend/components/` (`home`, `departments`, `layout`…) | `src/shared/data/` | `src/app/campus/`, `src/app/departments/` and the other pages | |
+| Phase-2 CampusBridge app (R1–R5) | `src/frontend/components/campusbridge/` | `src/backend/campusbridge/`, `src/shared/campusbridge/` | `src/app/campusbridge/`, `src/app/api/cb/` — see [docs/CAMPUSBRIDGE.md](docs/CAMPUSBRIDGE.md) | |
 | Tests and setup | — | `vitest.config.mts`, `playwright.config.ts` | `tests/e2e/` | |
 
 Fill in the **Owner** column once the team agrees who does what.

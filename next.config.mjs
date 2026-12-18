@@ -36,7 +36,9 @@ const nextConfig = {
   // helpers and the frame masker then throws "t.mask is not a function" at runtime — which
   // surfaced as every Edge TTS call timing out and falling back to the lower-quality
   // Google voice, plus an uncaughtException in the server log.
-  serverExternalPackages: ["xlsx", "ws"],
+  // PGlite (CampusBridge local database) ships a WASM Postgres plus data files it loads
+  // from its own package directory, so it and the pg driver are required at runtime.
+  serverExternalPackages: ["xlsx", "ws", "@electric-sql/pglite", "pg"],
 };
 
 export default nextConfig;

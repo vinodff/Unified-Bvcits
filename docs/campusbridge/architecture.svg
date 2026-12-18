@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 880" width="1240" height="880" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>CampusBridge architecture (BVCITS 2.0, Phase 2)</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#17212b"/>
+    </marker>
+    <style>
+      .box { fill: #ffffff; stroke: #17212b; stroke-width: 1.5; }
+      .band { fill: #e9eef2; stroke: #c9d3dc; }
+      .h { font-size: 17px; font-weight: 700; fill: #17212b; }
+      .t { font-size: 13px; fill: #17212b; }
+      .m { font-size: 12px; fill: #4b5866; }
+      .lbl { font-size: 12px; font-weight: 700; fill: #4b5866; }
+      .ln { stroke: #17212b; stroke-width: 1.4; fill: none; marker-end: url(#a); }
+      .dash { stroke-dasharray: 5 4; }
+      .seal { fill: #e7f4f0; stroke: #0f6b57; stroke-width: 2; }
+    </style>
+  </defs>
+
+  <rect width="1240" height="880" fill="#f7f9fb"/>
+  <text x="30" y="40" font-size="24" font-weight="800" fill="#17212b">CampusBridge — agentic campus workflows on BVCITS 2.0</text>
+  <text x="30" y="64" class="m">Team Tech Pros (HWA26-EYXD) · Next.js 16 · TypeScript · PostgreSQL / PGlite · one process, scheduler included</text>
+
+  <!-- Clients -->
+  <rect x="20" y="86" width="1200" height="108" rx="6" class="band"/>
+  <text x="34" y="106" class="lbl">Users</text>
+  <rect x="40" y="114" width="380" height="66" rx="6" class="box"/>
+  <text x="56" y="138" class="h">Web app  /campusbridge</text>
+  <text x="56" y="158" class="t">English, తెలుగు, हिन्दी · Listen (TTS) · 360 px layout</text>
+  <text x="56" y="174" class="t">5-step replayable tour · student, staff, HOD, admin</text>
+  <rect x="440" y="114" width="330" height="66" rx="6" class="box"/>
+  <text x="456" y="138" class="h">Telegram</text>
+  <text x="456" y="158" class="t">Bot: assistant Q&amp;A, /link for reminders</text>
+  <text x="456" y="174" class="t">Channel: approved circulars</text>
+  <rect x="810" y="114" width="390" height="66" rx="6" class="box"/>
+  <text x="826" y="138" class="h">Scheduler (every 20 s, in-process)</text>
+  <text x="826" y="158" class="t">src/instrumentation.ts · also POST /api/cb/scheduler/tick</text>
+  <text x="826" y="174" class="t">(CRON_SECRET) and the admin "Run now" button</text>
+
+  <!-- API security layer -->
+  <rect x="20" y="214" width="1200" height="84" rx="6" class="seal"/>
+  <text x="34" y="238" class="h">API layer  /api/cb/*  — apiRoute() wraps every route (R4)</text>
+  <text x="34" y="262" class="t">JWT session (HttpOnly cookie, role re-read from DB) · bcrypt passwords · permission matrix → 401 / 403 · zod validation → 400 / 413 / 415</text>
+  <text x="34" y="282" class="t">sliding-window rate limits → 429 + Retry-After (per IP and per account) · errors → 500 JSON with request id, never a crash · audit log of critical actions</text>
+
+  <path d="M220,180 L220,214" class="ln"/>
+  <path d="M605,180 L605,214" class="ln"/>
+  <path d="M1005,180 L1005,214" class="ln"/>
+
+  <!-- Modules -->
+  <rect x="20" y="318" width="1200" height="352" rx="6" class="band"/>
+  <text x="34" y="338" class="lbl">Workflows (src/backend/campusbridge)</text>
+
+  <!-- R1 -->
+  <rect x="40" y="350" width="370" height="304" rx="6" class="box"/>
+  <text x="56" y="376" class="h">R1  Circular approval workflow</text>
+  <text x="56" y="402" class="t">1. Staff request → drafter.ts</text>
+  <text x="72" y="420" class="m">Gemini → Groq (20 s budget), output validated:</text>
+  <text x="72" y="436" class="m">dates/venue verbatim, no placeholders or invented</text>
+  <text x="72" y="452" class="m">numbers; else deterministic template (&lt; 30 s always)</text>
+  <text x="56" y="478" class="t">2. College format added by format.ts</text>
+  <text x="72" y="496" class="m">letterhead, Ref. No., signatory, distribution</text>
+  <text x="56" y="522" class="t">3. state.ts — HOD approve / edit / reject</text>
+  <text x="72" y="540" class="m">no edge to PUBLISHED except via APPROVED;</text>
+  <text x="72" y="556" class="m">edit after approval voids it; optimistic versions</text>
+  <text x="56" y="582" class="t">4. publishOne(): atomic claim at publish_at</text>
+  <text x="72" y="600" class="m">portal + Telegram channel (live or sandbox)</text>
+  <text x="56" y="626" class="t">5. cb_circular_events: every step, user, time,</text>
+  <text x="72" y="644" class="m">before/after of each edit</text>
+
+  <!-- R2 -->
+  <rect x="430" y="350" width="380" height="304" rx="6" class="box"/>
+  <text x="446" y="376" class="h">R2  Opportunities + resume</text>
+  <text x="446" y="402" class="t">Feeds → ingest.ts (each isolated, run log)</text>
+  <text x="462" y="420" class="m">Unstop JSON · Devpost JSON · RSS/Atom (Internshala-</text>
+  <text x="462" y="436" class="m">style) · placement-cell sheet (CSV / Google Sheet)</text>
+  <text x="446" y="462" class="t">matcher.ts — explainable hybrid ranking</text>
+  <text x="462" y="480" class="m">eligibility filter (year, branch, deadline) + BM25</text>
+  <text x="462" y="496" class="m">with concept expansion + concept cosine + kind bonus</text>
+  <text x="462" y="512" class="m">precision@5 = 0.95 on 20 labelled profiles (≥ 0.6)</text>
+  <text x="446" y="538" class="t">Reminders: exactly 3 calendar days (IST)</text>
+  <text x="462" y="556" class="m">saved + strong matches; in-app + Telegram DM;</text>
+  <text x="462" y="572" class="m">unique key ⇒ sent once</text>
+  <text x="446" y="598" class="t">Resume: score /100 + exactly 3 specific fixes</text>
+  <text x="462" y="616" class="m">reuses src/lib/resume scoring; quotes weak bullet,</text>
+  <text x="462" y="632" class="m">names missing skills; text never stored</text>
+
+  <!-- R3 -->
+  <rect x="830" y="350" width="370" height="304" rx="6" class="box"/>
+  <text x="846" y="376" class="h">R3  Bilingual campus assistant</text>
+  <text x="846" y="402" class="t">corpus.ts — campus documents</text>
+  <text x="862" y="420" class="m">knowledge base from bvcits.edu.in (fees, HODs,</text>
+  <text x="862" y="436" class="m">buses, placements) as EN/TE/HI passages +</text>
+  <text x="862" y="452" class="m">every published circular + campus-docs/*.md</text>
+  <text x="846" y="478" class="t">glossary.ts — Telugu/Hindi → index terms</text>
+  <text x="846" y="504" class="t">BM25 + idf-weighted coverage gate</text>
+  <text x="862" y="522" class="m">confident → passage + numbered citations</text>
+  <text x="862" y="538" class="m">unsure → hand-off to the right office with</text>
+  <text x="862" y="554" class="m">phone, email, hours</text>
+  <text x="846" y="580" class="t">Optional LLM re-phrasing, rejected if any</text>
+  <text x="862" y="598" class="m">number changes. 30/30 test questions, max 5 ms</text>
+  <text x="846" y="624" class="t">Same handler: web + Telegram webhook/poller</text>
+
+  <path d="M340,298 L340,350" class="ln"/>
+  <path d="M620,298 L620,350" class="ln"/>
+  <path d="M1015,298 L1015,350" class="ln"/>
+  <path d="M225,654 L225,690 L1015,690 L1015,658" class="ln dash"/>
+  <text x="470" y="704" class="m">published circulars become assistant knowledge</text>
+
+  <!-- Data + external -->
+  <rect x="20" y="710" width="740" height="150" rx="6" class="band"/>
+  <text x="34" y="730" class="lbl">Data</text>
+  <rect x="40" y="740" width="700" height="104" rx="6" class="box"/>
+  <text x="56" y="766" class="h">PostgreSQL (docker compose)  /  PGlite (local, tests)</text>
+  <text x="56" y="790" class="t">cb_users (bcrypt hash; phone/roll/chat id never serialised) · cb_circulars · cb_circular_events</text>
+  <text x="56" y="810" class="t">cb_audit_log · cb_opportunities · cb_feed_runs · cb_saved_opportunities · cb_reminders</text>
+  <text x="56" y="830" class="t">cb_notifications · cb_outbox (Telegram, live/sandbox) · cb_telegram_links · cb_counters</text>
+
+  <rect x="780" y="710" width="440" height="150" rx="6" class="band"/>
+  <text x="794" y="730" class="lbl">External (free tiers, all optional)</text>
+  <rect x="800" y="740" width="400" height="104" rx="6" class="box"/>
+  <text x="816" y="766" class="t">Gemini / Groq — drafting &amp; phrasing, time-boxed</text>
+  <text x="816" y="790" class="t">Telegram Bot API — channel, DMs, bot</text>
+  <text x="816" y="814" class="t">Unstop · Devpost · RSS · Google Sheets — feeds</text>
+  <text x="816" y="838" class="t">Edge neural TTS — te-IN / hi-IN voice fallback</text>
+  <path d="M400,670 L400,738" class="ln"/>
+  <path d="M1000,670 L1000,740" class="ln"/>
+</svg>

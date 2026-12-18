@@ -7,6 +7,8 @@
 | [../TEAM-GUIDE.md](../TEAM-GUIDE.md) | Setup, folder layout, feature map and team Git workflow |
 | [../ARCHITECTURE.md](../ARCHITECTURE.md) | System map, agent design, security model and known limits |
 | [AGENT-RULES.md](AGENT-RULES.md) | Shared facts and rules every contributor and AI assistant follows |
+| [CAMPUSBRIDGE.md](CAMPUSBRIDGE.md) | Phase-2 app at `/campusbridge`: run steps, env vars, tests, requirement → evidence map, demo script |
+| [campusbridge/TEAM-PLAN.md](campusbridge/TEAM-PLAN.md) | Phase-2 ownership per member and the Mentor Connect checklist |
 
 ## Backend and data
 
