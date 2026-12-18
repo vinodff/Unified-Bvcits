@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import PageBanner from "@/components/ui/PageBanner";
-import SectionHeader from "@/components/ui/SectionHeader";
+import PageBanner from "@/frontend/components/ui/PageBanner";
+import SectionHeader from "@/frontend/components/ui/SectionHeader";
 import {
   ArrowRight, Briefcase, Building2, CircuitBoard, Cog, Cpu, GraduationCap, Sparkles,
-} from "@/components/ui/icons";
-import { Stagger, StaggerItem } from "@/components/motion/Reveal";
-import { SpotlightCard } from "@/components/motion/Primitives";
-import { departmentList } from "@/data/departments";
+} from "@/frontend/components/ui/icons";
+import { Stagger, StaggerItem } from "@/frontend/components/motion/Reveal";
+import { SpotlightCard } from "@/frontend/components/motion/Primitives";
+import { departmentList } from "@/shared/data/departments";
 
 export const metadata: Metadata = {
   title: "Departments",

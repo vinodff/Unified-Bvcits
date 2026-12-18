@@ -2,10 +2,10 @@
 // questions in natural language; facts are extracted deterministically.
 
 import { NextRequest, NextResponse } from "next/server";
-import { guard } from "@/lib/marketing/api-guard";
-import { store } from "@/lib/marketing/storage";
-import { newId, nowIso } from "@/lib/marketing/storage";
-import { extractFactsFromMessage, mergeFacts, detectMissingFields, buildQuestions, composeInfoRequest } from "@/lib/marketing/agents/context-agent";
+import { guard } from "@/backend/marketing/api-guard";
+import { store } from "@/backend/marketing/storage";
+import { newId, nowIso } from "@/backend/marketing/storage";
+import { extractFactsFromMessage, mergeFacts, detectMissingFields, buildQuestions, composeInfoRequest } from "@/backend/marketing/agents/context-agent";
 
 export const dynamic = "force-dynamic";
 

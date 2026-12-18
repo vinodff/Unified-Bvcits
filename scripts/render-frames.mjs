@@ -44,7 +44,7 @@ const SEQUENCES = {
 // upscaling to a 1440p viewport costs almost nothing visually.
 const DEFAULTS = { width: 1280, height: 720, quality: 66 };
 
-const MANIFEST_PATH = path.resolve(process.cwd(), "src", "lib", "frame-manifest.ts");
+const MANIFEST_PATH = path.resolve(process.cwd(), "src", "frontend", "frame-manifest.ts");
 
 function parseArgs(argv) {
   const positional = [];

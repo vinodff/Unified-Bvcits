@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { getAdminClient, isSupabaseAdminConfigured } from "@/lib/supabase/client";
+import { getAdminClient, isSupabaseAdminConfigured } from "@/backend/supabase/client";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { logout } from "@/lib/marketing/auth";
+import { logout } from "@/backend/marketing/auth";
 
 export const dynamic = "force-dynamic";
 

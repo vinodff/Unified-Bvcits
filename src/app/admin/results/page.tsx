@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { can } from "@/lib/auth/roles";
-import { getServiceClient, getSessionUser } from "@/lib/auth/server";
-import { isSupabaseAdminConfigured } from "@/lib/supabase/client";
-import { SectionCard, StatTile } from "@/components/dashboard/ui";
+import { can } from "@/shared/auth/roles";
+import { getServiceClient, getSessionUser } from "@/backend/auth/server";
+import { isSupabaseAdminConfigured } from "@/backend/supabase/client";
+import { SectionCard, StatTile } from "@/frontend/components/dashboard/ui";
 import {
   ChevronLeft,
   ExternalLink,
@@ -14,7 +14,7 @@ import {
   ShieldAlert,
   UploadCloud,
   Users,
-} from "@/components/ui/icons";
+} from "@/frontend/components/ui/icons";
 import BatchList, { type BatchRow } from "./batch-list";
 import UploadPanel from "./upload-panel";
 

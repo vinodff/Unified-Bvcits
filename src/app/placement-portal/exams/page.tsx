@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { getSessionUser } from "@/lib/auth/server";
-import { StudentDashboard } from "@/components/placement/StudentDashboard";
+import { getSessionUser } from "@/backend/auth/server";
+import { StudentDashboard } from "@/frontend/components/placement/StudentDashboard";
 
 export const dynamic = "force-dynamic";
 

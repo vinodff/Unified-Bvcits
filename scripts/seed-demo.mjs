@@ -27,7 +27,7 @@ function gradeFromMarks(total, max) {
   return band ? { grade: band[1], gradePoint: band[2], status: "pass" } : { grade: "F", gradePoint: 0, status: "fail" };
 }
 
-/** Kept in sync with DEMO_ACCOUNTS in src/lib/auth/demo.ts. */
+/** Kept in sync with DEMO_ACCOUNTS in src/shared/auth/demo.ts. */
 const ACCOUNTS = [
   { email: "demo.student@example.com", role: "student", fullName: "Demo Student", department: "CSE", extra: { roll_number: "DEMO-CSE-001", study_year: 3, section: "A" } },
   { email: "demo.parent@example.com", role: "parent", fullName: "Demo Parent", department: null, extra: {} },

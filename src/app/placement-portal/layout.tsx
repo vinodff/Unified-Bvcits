@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { getSessionUser } from "@/lib/auth/server";
-import { can } from "@/lib/auth/roles";
-import { PortalShell } from "@/components/placement/PortalShell";
+import { getSessionUser } from "@/backend/auth/server";
+import { can } from "@/shared/auth/roles";
+import { PortalShell } from "@/frontend/components/placement/PortalShell";
 
 export const dynamic = "force-dynamic";
 
@@ -15,8 +15,7 @@ export default async function PlacementPortalLayout({ children }: { children: Re
   const user = await getSessionUser();
 
   const nav: { href: string; label: string }[] = [];
-  if (user) nav.push({ href: "/placement-portal/exams", label: "Exam Dashboard" });
-  if (user && user.role === "student") nav.push({ href: "/placement-portal/exams", label: "My Exams" });
+  if (user) nav.push({ href: "/placement-portal/exams", label: user.role === "student" ? "My Exams" : "Exam Dashboard" });
   if (user && can(user.role, "exams.create")) nav.push({ href: "/placement-portal/admin", label: "Admin Console" });
   if (user && can(user.role, "exams.review")) {
     nav.push({ href: "/placement-portal/review", label: "Review Workspace" });

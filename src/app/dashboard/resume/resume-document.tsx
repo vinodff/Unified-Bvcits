@@ -1,6 +1,6 @@
 "use client";
 
-import type { ResumeSections } from "@/lib/resume";
+import type { ResumeSections } from "@/shared/resume";
 
 /**
  * A print-quality resume document.

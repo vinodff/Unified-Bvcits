@@ -31,21 +31,21 @@ their own title, which skips the shortlist and goes straight to writing.
 
 | Path | What it is |
 |---|---|
-| `src/lib/marketing/blog/domain.ts` | Types, slugify, word/reading counts, IST batch date |
-| `src/lib/marketing/blog/college-context.ts` | **Grounding layer** — every fact a post may assert, plus the forbidden-claim rules |
-| `src/lib/marketing/blog/store.ts` / `supabase-store.ts` | `BlogStore`, JSON + Postgres backends |
-| `src/lib/marketing/blog/agents/topic-scout.ts` | Seed bank + model pass → the daily ten |
-| `src/lib/marketing/blog/agents/outline-agent.ts` | Section plan, word targets, validated internal links |
-| `src/lib/marketing/blog/agents/writer-agent.ts` | Article generation, expansion pass, revision pass, markdown normalisation, invalid-link repair |
-| `src/lib/marketing/blog/agents/image-agent.ts` | Hero + section graphics from real campus photos |
-| `src/lib/marketing/blog/agents/seo-agent.ts` | Meta, slug, JSON-LD |
-| `src/lib/marketing/blog/agents/quality-agent.ts` | The gate — all deterministic |
-| `src/lib/marketing/blog/pipeline.ts` | Orchestration + publish state changes |
+| `src/shared/marketing/blog/domain.ts` | Types, slugify, word/reading counts, IST batch date |
+| `src/backend/marketing/blog/college-context.ts` | **Grounding layer** — every fact a post may assert, plus the forbidden-claim rules |
+| `src/backend/marketing/blog/store.ts` / `supabase-store.ts` | `BlogStore`, JSON + Postgres backends |
+| `src/backend/marketing/blog/agents/topic-scout.ts` | Seed bank + model pass → the daily ten |
+| `src/backend/marketing/blog/agents/outline-agent.ts` | Section plan, word targets, validated internal links |
+| `src/backend/marketing/blog/agents/writer-agent.ts` | Article generation, expansion pass, revision pass, markdown normalisation, invalid-link repair |
+| `src/backend/marketing/blog/agents/image-agent.ts` | Hero + section graphics from real campus photos |
+| `src/backend/marketing/blog/agents/seo-agent.ts` | Meta, slug, JSON-LD |
+| `src/backend/marketing/blog/agents/quality-agent.ts` | The gate — all deterministic |
+| `src/backend/marketing/blog/pipeline.ts` | Orchestration + publish state changes |
 | `src/app/api/marketing/blog/**` | Admin API + the daily cron route |
 | `src/app/admin/marketing-studio/components/blog-agent.tsx` | Idea queue + article library |
 | `src/app/admin/marketing-studio/components/blog-post-detail.tsx` | Layout preview, quality, SEO, editor, run log |
 | `src/app/blog/**` | The public blog |
-| `src/components/blog/Markdown.tsx` | Renderer — React elements only, no HTML string anywhere |
+| `src/frontend/components/blog/Markdown.tsx` | Renderer — React elements only, no HTML string anywhere |
 | `supabase/migrations/0009_blog.sql` | 4 tables, 4 enums. Applied. |
 
 ## The two rules that shape everything

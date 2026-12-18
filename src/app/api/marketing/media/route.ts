@@ -3,7 +3,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/marketing/auth";
+import { requireAdmin } from "@/backend/marketing/auth";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   if (!auth.ok) return new NextResponse("Unauthorized", { status: 401 });
   const p = req.nextUrl.searchParams.get("path") ?? "";
   const abs = path.resolve(ROOT, p);
-  if (!abs.startsWith(path.resolve(ROOT))) return new NextResponse("Forbidden", { status: 403 });
+  if (!abs.startsWith(path.resolve(ROOT) + path.sep)) return new NextResponse("Forbidden", { status: 403 });
   const ext = path.extname(abs).toLowerCase();
   if (!MIME[ext]) return new NextResponse("Unsupported type", { status: 415 });
   try {

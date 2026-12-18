@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { getBrowserClient } from "@/lib/auth/browser";
-import { AuthError, AuthField, authInputCls } from "@/components/auth/AuthShell";
+import { getBrowserClient } from "@/frontend/auth/browser";
+import { AuthError, AuthField, authInputCls } from "@/frontend/components/auth/AuthShell";
 
 const MIN_PASSWORD_LENGTH = 8;
 

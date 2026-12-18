@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateEdgeTTS } from "@/lib/edge-tts-native";
+import { generateEdgeTTS } from "@/backend/edge-tts-native";
 import {
   cleanForSpeech,
   GOOGLE_TTS_MAX_CHARS,
   TTS_REQUEST_MAX_CHARS,
   trimToWordBoundary,
-} from "@/lib/speech-limits";
+} from "@/shared/speech-limits";
 
 export const dynamic = "force-dynamic";
 

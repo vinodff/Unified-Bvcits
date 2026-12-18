@@ -1,11 +1,11 @@
 // Campaign list + create (spec Section 47).
 
 import { NextRequest, NextResponse } from "next/server";
-import { guard } from "@/lib/marketing/api-guard";
-import { store } from "@/lib/marketing/storage";
-import { createCampaign } from "@/lib/marketing/pipeline";
-import { isCampaignType } from "@/lib/marketing/domain";
-import { isDevMode } from "@/lib/marketing/auth";
+import { guard } from "@/backend/marketing/api-guard";
+import { store } from "@/backend/marketing/storage";
+import { createCampaign } from "@/backend/marketing/pipeline";
+import { isCampaignType } from "@/shared/marketing/domain";
+import { isDevMode } from "@/backend/marketing/auth";
 
 export const dynamic = "force-dynamic";
 

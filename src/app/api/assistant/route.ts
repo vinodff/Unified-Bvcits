@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { processQuery } from "@/lib/campus-agent/engine";
-import { buildFactSheet, extractNumbers } from "@/lib/campus-agent/facts";
-import { resolveDepartment } from "@/lib/campus-agent/catalog";
-import { tokenize } from "@/lib/campus-agent/normalize";
-import { EMPTY_CONTEXT, type ConversationContext } from "@/lib/campus-agent/types";
-import { generateNaturalReply, isGeminiConfigured, type GeminiTurn } from "@/lib/gemini";
+import { processQuery } from "@/shared/campus-agent/engine";
+import { buildFactSheet, extractNumbers } from "@/shared/campus-agent/facts";
+import { HOD_DIRECTORY } from "@/shared/data/bvcits-bot-knowledge";
+import { resolveDepartment } from "@/shared/campus-agent/catalog";
+import { tokenize } from "@/shared/campus-agent/normalize";
+import { EMPTY_CONTEXT, type ConversationContext } from "@/shared/campus-agent/types";
+import { generateNaturalReply, isGeminiConfigured, type GeminiTurn } from "@/backend/gemini";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -50,6 +51,7 @@ interface AssistantRequestBody {
   language?: unknown;
   context?: unknown;
   history?: unknown;
+  groundedOnly?: unknown;
 }
 
 function parseContext(value: unknown): ConversationContext {
@@ -57,7 +59,7 @@ function parseContext(value: unknown): ConversationContext {
   const raw = value as Record<string, unknown>;
   return {
     lastTopic: typeof raw.lastTopic === "string" ? (raw.lastTopic as never) : undefined,
-    lastDeptKey: typeof raw.lastDeptKey === "string" ? raw.lastDeptKey : undefined,
+    lastDeptKey: typeof raw.lastDeptKey === "string" && Object.hasOwn(HOD_DIRECTORY, raw.lastDeptKey) ? raw.lastDeptKey : undefined,
     turnCount: typeof raw.turnCount === "number" && raw.turnCount >= 0 ? raw.turnCount : 0,
   };
 }
@@ -119,7 +121,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const query = typeof body.query === "string" ? body.query.trim() : "";
+  const query = typeof body?.query === "string" ? body.query.trim() : "";
   if (!query) {
     return NextResponse.json({ error: "query is required" }, { status: 400 });
   }
@@ -145,7 +147,8 @@ export async function POST(req: NextRequest) {
   let rejection: string | undefined;
   let model: string | undefined;
 
-  if (isGeminiConfigured()) {
+  // The dashboard needs the source-backed answer only, including when an LLM key exists.
+  if (body.groundedOnly !== true && isGeminiConfigured()) {
     const result = await generateNaturalReply({
       question: query,
       facts,

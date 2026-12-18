@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, fmtDate } from "../api";
 import { Button, Card, Empty, ErrorNote, Field, Pill, SectionTitle, inputCls, useBusy } from "../ui";
-import { BLOG_CATEGORIES, type BlogPost, type BlogTopic } from "@/lib/marketing/blog/domain";
+import { BLOG_CATEGORIES, type BlogPost, type BlogTopic } from "@/shared/marketing/blog/domain";
 
 const AUDIENCE_LABEL: Record<BlogTopic["audience"], string> = {
   students: "Students",

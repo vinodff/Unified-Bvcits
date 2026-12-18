@@ -12,11 +12,11 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { getSessionUser, getServiceClient } from "@/lib/auth/server";
-import { can } from "@/lib/auth/roles";
-import { runRefresh, DEFAULT_SWEEP_LIMIT } from "@/lib/opportunities/refresh";
-import { runDiscovery } from "@/lib/opportunities/discover";
-import { startRun, finishRun } from "@/lib/opportunities/runs";
+import { getSessionUser, getServiceClient } from "@/backend/auth/server";
+import { can } from "@/shared/auth/roles";
+import { runRefresh, DEFAULT_SWEEP_LIMIT } from "@/backend/opportunities/refresh";
+import { runDiscovery } from "@/backend/opportunities/discover";
+import { startRun, finishRun } from "@/backend/opportunities/runs";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";

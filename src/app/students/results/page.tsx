@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { GraduationCap, Info } from "@/components/ui/icons";
+import { GraduationCap, Info } from "@/frontend/components/ui/icons";
 import ResultLookup from "./result-lookup";
 
 /**

@@ -2,8 +2,8 @@
 
 import { useActionState, useState } from "react";
 
-import { Archive, CheckCircle2, EyeOff, FileSpreadsheet, Loader2, Trash2, XCircle } from "@/components/ui/icons";
-import { Chip, EmptyState, type Tone } from "@/components/dashboard/ui";
+import { Archive, CheckCircle2, EyeOff, FileSpreadsheet, Loader2, Trash2, XCircle } from "@/frontend/components/ui/icons";
+import { Chip, EmptyState, type Tone } from "@/frontend/components/dashboard/ui";
 import {
   archiveBatch,
   deleteBatch,

@@ -1,7 +1,7 @@
 // Clean the scraped department JSON and emit a typed TS module the app consumes.
 import fs from "node:fs";
 
-const raw = JSON.parse(fs.readFileSync("src/data/scraped-departments.json", "utf8"));
+const raw = JSON.parse(fs.readFileSync("src/shared/data/scraped-departments.json", "utf8"));
 
 const HEADER_ROW = /^(s\.?\s*no|sl\.?\s*no|name of|designation|qualification|photo|sno)$/i;
 const titleCase = (s) =>
@@ -77,7 +77,7 @@ for (const [slug, d] of Object.entries(raw)) {
   };
 }
 
-fs.writeFileSync("src/data/real-departments.json", JSON.stringify(result, null, 2));
+fs.writeFileSync("src/shared/data/real-departments.json", JSON.stringify(result, null, 2));
 
 console.log("=== CLEANED REAL DEPARTMENT DATA ===");
 let tf = 0;

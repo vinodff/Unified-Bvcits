@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { createClient, getSessionUser } from "@/lib/auth/server";
-import { can } from "@/lib/auth/roles";
+import { createClient, getSessionUser } from "@/backend/auth/server";
+import { can } from "@/shared/auth/roles";
 import {
   KIND_LABELS,
   OPPORTUNITY_COLUMNS,
@@ -10,8 +10,8 @@ import {
   fromRow,
   isOpportunityKind,
   rankOpportunities,
-} from "@/lib/opportunities";
-import { isTrackerStatus, type TrackerStatus } from "@/lib/opportunities/tracker";
+} from "@/backend/opportunities";
+import { isTrackerStatus, type TrackerStatus } from "@/shared/opportunities/tracker";
 import { SaveControls } from "./save-controls";
 
 export const dynamic = "force-dynamic";

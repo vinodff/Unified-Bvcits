@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { getSessionUser } from "@/lib/auth/server";
-import { EmptyState } from "@/components/dashboard/ui";
-import { FileText } from "@/components/ui/icons";
+import { getSessionUser } from "@/backend/auth/server";
+import { EmptyState } from "@/frontend/components/dashboard/ui";
+import { FileText } from "@/frontend/components/ui/icons";
 import { ResumeOptimizer } from "./optimizer";
 
 export const dynamic = "force-dynamic";

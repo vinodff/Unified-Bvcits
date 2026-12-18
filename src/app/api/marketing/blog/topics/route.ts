@@ -2,10 +2,10 @@
 // an admin's own title.
 
 import { NextRequest, NextResponse } from "next/server";
-import { guard } from "@/lib/marketing/api-guard";
-import { blogStore } from "@/lib/marketing/blog/store";
-import { createAdminTopic, ensureTopicBatch } from "@/lib/marketing/blog/pipeline";
-import { istDate, isBlogCategory, BLOG_AUDIENCES, type BlogAudience } from "@/lib/marketing/blog/domain";
+import { guard } from "@/backend/marketing/api-guard";
+import { blogStore } from "@/backend/marketing/blog/store";
+import { createAdminTopic, ensureTopicBatch } from "@/backend/marketing/blog/pipeline";
+import { istDate, isBlogCategory, BLOG_AUDIENCES, type BlogAudience } from "@/shared/marketing/blog/domain";
 
 export const dynamic = "force-dynamic";
 // sharp + the filesystem photo scan need the Node runtime, and the topic route

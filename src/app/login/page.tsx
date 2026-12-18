@@ -1,7 +1,9 @@
+import { AccountSetup } from "@/frontend/components/auth/AccountSetup";
+import { isSupabaseConfigured } from "@/backend/supabase/client";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AuthShell } from "@/components/auth/AuthShell";
-import { demoLoginsEnabled } from "@/lib/auth/demo";
+import { AuthShell } from "@/frontend/components/auth/AuthShell";
+import { demoLoginsEnabled } from "@/shared/auth/demo";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = {
@@ -19,7 +21,9 @@ export const metadata: Metadata = {
  * as protocol-relative and navigate off-site.
  */
 function safeNext(value: string | undefined): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/dashboard";
+  if (typeof value !== "string" || !value.startsWith("/") || /[\\\r\n\t]/.test(value) || value.startsWith("//")) {
+    return "/dashboard";
+  }
   return value;
 }
 
@@ -33,6 +37,7 @@ export default async function LoginPage({
   // email and password inputs were absent from the SSR HTML until JS loaded.
   const { next } = await searchParams;
 
+  if (!isSupabaseConfigured()) return <AccountSetup />;
   return (
     <AuthShell
       title="Sign in"

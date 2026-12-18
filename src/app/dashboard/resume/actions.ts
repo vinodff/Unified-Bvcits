@@ -1,11 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient, getSessionUser } from "@/lib/auth/server";
-import { parsePastedResume, runOptimization } from "@/lib/resume";
-import type { OptimizationResult } from "@/lib/resume";
-import { extractResumeText } from "@/lib/resume/extract-file";
-import { fetchJobDescription } from "@/lib/resume/jd-fetch";
+import { createClient, getSessionUser } from "@/backend/auth/server";
+import { runOptimization } from "@/backend/resume/pipeline";
+import { parsePastedResume } from "@/shared/resume";
+import type { OptimizationResult } from "@/shared/resume";
+import { extractResumeText } from "@/backend/resume/extract-file";
+import { fetchJobDescription } from "@/backend/resume/jd-fetch";
 
 const MAX_RESUME_TEXT = 40000;
 const MAX_JD_TEXT = 20000;

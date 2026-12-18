@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { getSessionUser } from "@/lib/auth/server";
-import { can } from "@/lib/auth/roles";
-import { AdminConsole } from "@/components/placement/AdminConsole";
+import { getSessionUser } from "@/backend/auth/server";
+import { can } from "@/shared/auth/roles";
+import { AdminConsole } from "@/frontend/components/placement/AdminConsole";
 
 export const dynamic = "force-dynamic";
 

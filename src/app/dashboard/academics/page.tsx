@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getSessionUser, getServiceClient } from "@/lib/auth/server";
-import { can } from "@/lib/auth/roles";
-import { LayoutGrid, BarChart3, GraduationCap, IndianRupee } from "@/components/ui/icons";
-import { SectionCard, StatTile, EmptyState, ProgressBar, type Tone } from "@/components/dashboard/ui";
+import { getSessionUser, getServiceClient } from "@/backend/auth/server";
+import { can } from "@/shared/auth/roles";
+import { LayoutGrid, BarChart3, GraduationCap, IndianRupee } from "@/frontend/components/ui/icons";
+import { SectionCard, StatTile, EmptyState, ProgressBar, type Tone } from "@/frontend/components/dashboard/ui";
 
 export const dynamic = "force-dynamic";
 

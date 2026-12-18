@@ -88,7 +88,7 @@ Broadcasts limited to approved templates + opt-in lists. No session-cookie autom
   introduce 4 new services â€” spec Section 48 explicitly warns against this).
 - **Reused:** its **`SocialProvider` interface pattern** (each platform = a class
   implementing one interface with publish/schedule/validate/etc.) â€” the design inspiration
-  for `SocialPublisher` adapters in `src/lib/marketing/social/`. AGPL-3.0 code was not
+  for `SocialPublisher` adapters in `src/backend/marketing/social/`. AGPL-3.0 code was not
   copied; only the interface shape (interfaces are not copyrightable expression in this
   minimal form) and the general architecture were adapted.
 
@@ -114,7 +114,7 @@ Broadcasts limited to approved templates + opt-in lists. No session-cookie autom
 
 | Concern | Decision | Rationale |
 |---|---|---|
-| Orchestration | Custom **Supervisor** + explicit **state machine** (`src/lib/marketing/state-machine.ts`) | Deterministic pipeline; auditable; no framework tax (see LangGraph above) |
+| Orchestration | Custom **Supervisor** + explicit **state machine** (`src/backend/marketing/state-machine.ts`) | Deterministic pipeline; auditable; no framework tax (see LangGraph above) |
 | Persistence | `StorageProvider` interface + JSON-file repository under `.data/marketing/` (gitignored) | Project has no DB; zero-infra; interface allows Postgres/SQLite swap later |
 | Job queue | File-backed persistent queue + `tick` worker route (serverless-friendly) + dev interval | Spec Section 48: don't add infra the stack doesn't have |
 | LLM | `LLMProvider` interface; `MockLLM` (offline, deterministic) default; env-gated OpenAI-compatible chat-completions provider | Model routing configurable per agent; no hard-coded vendor (Sections 43â€“44) |
@@ -143,9 +143,9 @@ Broadcasts limited to approved templates + opt-in lists. No session-cookie autom
 - Instagram/Facebook publishing permissions require **Meta app review**; the UI marks
   accounts as "Requires app approval" until real tokens exist.
 - Mock mode is the default and is visually labeled `DEVELOPMENT / MOCK MODE` everywhere.
-## 6. Implementation state (Aug 2026) — verified end-to-end
+## 6. Implementation state (Aug 2026) ï¿½ verified end-to-end
 
-The stack is implemented in `src/lib/marketing/` and verified:
+The stack is implemented in `src/backend/marketing/` and verified:
 
 - **Pipeline**: context-agent ? image-analysis ? strategy ? writing ? seo ? creative ? quality,
   orchestrated by `supervisor.ts` + `pipeline.ts`; state machine enforces
@@ -153,16 +153,16 @@ The stack is implemented in `src/lib/marketing/` and verified:
 - **Approval gate**: `campaigns/[id]/approve` re-verifies content exists, quality verdict == pass,
   a connected account exists per chosen platform (pre-validated BEFORE the approval is recorded),
   and captures sha256 hashes of every AI creative asset.
-- **Scheduler/queue**: `queue.ts` — Instagram/Facebook hand off to the Graph API scheduler;
+- **Scheduler/queue**: `queue.ts` ï¿½ Instagram/Facebook hand off to the Graph API scheduler;
   LinkedIn/WhatsApp/website publish at due time via the worker; retry only on transport/rate-limit
-  errors (30s·2^n backoff, cap 1h, max 5), crash lock 45s, idempotency keys.
+  errors (30sï¿½2^n backoff, cap 1h, max 5), crash lock 45s, idempotency keys.
 - **Website is a first-class platform**: no external API exists for the site's own pages, so
   `social/website.ts` records the publish marker locally (`.data/marketing/website-published.json`);
   PLATFORM_CAPABILITIES includes `website` (scheduling "caller").
 - **Errors surface**: API routes return the real error message (+stack) on 500 so prod failures
   are debuggable.
-- **Tests**: `npx vitest run` — 33 tests (state machine incl. illegal transitions, fact extraction
+- **Tests**: `npx vitest run` ï¿½ 33 tests (state machine incl. illegal transitions, fact extraction
   incl. all winners patterns, quality verdicts, classifyError, backoff/idempotency, creative engine).
-  `npx tsc --noEmit` clean; `npm run build` succeeds; `e2e-marketing.cjs` (root) is the
+  `npx tsc --noEmit` clean; `npm run build` succeeds; `scripts/e2e-marketing.cjs` (root) is the
   end-to-end proof: auth ? create ? ask ? upload ? pipeline ? connect ? approve ? worker tick ?
   audit, all green against `next start`.

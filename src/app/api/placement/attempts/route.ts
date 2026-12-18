@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { getSessionUser, getServiceClient } from "@/lib/auth/server";
+import { getSessionUser, getServiceClient } from "@/backend/auth/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { AttemptQuestion } from "@/lib/placement/types";
+import type { AttemptQuestion } from "@/shared/placement/types";
 
 /**
  * POST /api/placement/attempts — student starts an attempt on a published

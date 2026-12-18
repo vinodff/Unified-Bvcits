@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { updateUserRole, setUserActive, type UserActionState } from "./actions";
-import { USER_ROLES, ROLE_LABELS, type UserRole } from "@/lib/auth/roles";
+import { USER_ROLES, ROLE_LABELS, type UserRole } from "@/shared/auth/roles";
 
 const initial: UserActionState = { error: null, message: null };
 

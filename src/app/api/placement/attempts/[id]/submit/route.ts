@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { getSessionUser, getServiceClient } from "@/lib/auth/server";
-import { scoreAttempt, computePercentile, type ScoredAnswer } from "@/lib/placement/scoring";
+import { getSessionUser, getServiceClient } from "@/backend/auth/server";
+import { scoreAttempt, computePercentile, type ScoredAnswer } from "@/backend/placement/scoring";
 
 /**
  * POST /api/placement/attempts/[id]/submit — the ONLY place a submission is

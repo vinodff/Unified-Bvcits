@@ -14,12 +14,12 @@ import {
   FileDown,
   PackageOpen,
 } from "lucide-react";
-import { DEFAULT_TEMPLATE, type CertificateRecord, type TemplateConfig } from "@/lib/certificates/cert-types";
-import type { ExcelRow } from "@/lib/certificates/cert-types";
-import { parseExcelFile } from "@/lib/certificates/parse-excel";
-import { renderCertificate, fillTemplate } from "@/lib/certificates/generate-cert";
-import { exportSinglePdf, exportGroupPdf, exportIndividualPdfs } from "@/lib/certificates/export-pdf";
-import { newBatchId } from "@/lib/certificates/cert-number";
+import { DEFAULT_TEMPLATE, type CertificateRecord, type TemplateConfig } from "@/frontend/certificates/cert-types";
+import type { ExcelRow } from "@/frontend/certificates/cert-types";
+import { parseExcelFile } from "@/frontend/certificates/parse-excel";
+import { renderCertificate, fillTemplate } from "@/frontend/certificates/generate-cert";
+import { exportSinglePdf, exportGroupPdf, exportIndividualPdfs } from "@/frontend/certificates/export-pdf";
+import { newBatchId } from "@/frontend/certificates/cert-number";
 import { saveBatch, type SaveBatchInput } from "./actions";
 
 type Step = 1 | 2 | 3 | 4;

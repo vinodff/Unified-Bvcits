@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { createClient, getSessionUser } from "@/lib/auth/server";
-import { ROLE_LABELS, can, isUserRole } from "@/lib/auth/roles";
+import { createClient, getSessionUser } from "@/backend/auth/server";
+import { ROLE_LABELS, can, isUserRole } from "@/shared/auth/roles";
 import { ComposeForm } from "./compose-form";
 
 export const dynamic = "force-dynamic";

@@ -160,7 +160,7 @@ themselves use, so the mitigation is containment, not refusal:
 > The rate limiter is in-process. On serverless it is per-instance and resets on
 > cold start — a speed bump, not a wall. The containment above does not depend
 > on it working. To make it a real wall, move the counter to Postgres or Redis;
-> the interface in `src/lib/results/rate-limit.ts` would not change.
+> the interface in `src/backend/results/rate-limit.ts` would not change.
 
 **Do not put anything in these sheets that should not be readable by someone
 who knows a hall ticket number.**
@@ -209,7 +209,7 @@ Then: upload at `/admin/results` → **publish the batch** → look it up at
 Unit and integration tests:
 
 ```bash
-npx vitest run src/lib/results
+npx vitest run src/backend/results
 ```
 
 `parse.test.ts` covers the rules against the real sheet's column layout;
@@ -239,14 +239,14 @@ published results from a browser.
 
 | File | Responsibility |
 |---|---|
-| `src/lib/results/types.ts` | shared shapes, no I/O deps |
-| `src/lib/results/columns.ts` | header matching, cell coercion, date parsing — pure |
-| `src/lib/results/parse.ts` | matrix → rows, header detection, dedupe — pure |
-| `src/lib/results/workbook.ts` | the only file that imports `xlsx` |
-| `src/lib/results/grading.ts` | grade → point, SGPA |
-| `src/lib/results/import.ts` | chunked writes, DOB resolution (server-only) |
-| `src/lib/results/lookup.ts` | the student read path (server-only) |
-| `src/lib/results/rate-limit.ts` | abuse control, IP hashing (server-only) |
+| `src/shared/results/types.ts` | shared shapes, no I/O deps |
+| `src/backend/results/columns.ts` | header matching, cell coercion, date parsing — pure |
+| `src/backend/results/parse.ts` | matrix → rows, header detection, dedupe — pure |
+| `src/backend/results/workbook.ts` | the only file that imports `xlsx` |
+| `src/backend/results/grading.ts` | grade → point, SGPA |
+| `src/backend/results/import.ts` | chunked writes, DOB resolution (server-only) |
+| `src/backend/results/lookup.ts` | the student read path (server-only) |
+| `src/backend/results/rate-limit.ts` | abuse control, IP hashing (server-only) |
 
 The parsing rules are deliberately free of `xlsx` and Supabase imports so the
 awkward half of this feature is testable with plain arrays.

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
-import PageBanner from "@/components/ui/PageBanner";
-import TimetableView from "@/components/timetable/TimetableView";
-import { TIMETABLE_META } from "@/data/timetable";
+import PageBanner from "@/frontend/components/ui/PageBanner";
+import TimetableView from "@/frontend/components/timetable/TimetableView";
+import { TIMETABLE_META } from "@/shared/data/timetable";
 
 export const metadata: Metadata = {
   title: `Class Timetable — ${TIMETABLE_META.section} | BVCITS`,

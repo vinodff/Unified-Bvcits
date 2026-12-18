@@ -2,10 +2,10 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { guard } from "@/lib/marketing/api-guard";
-import { blogStore } from "@/lib/marketing/blog/store";
-import { editPost, publishPost, unpublishPost } from "@/lib/marketing/blog/pipeline";
-import { isBlogCategory } from "@/lib/marketing/blog/domain";
+import { guard } from "@/backend/marketing/api-guard";
+import { blogStore } from "@/backend/marketing/blog/store";
+import { editPost, publishPost, unpublishPost } from "@/backend/marketing/blog/pipeline";
+import { isBlogCategory } from "@/shared/marketing/blog/domain";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";

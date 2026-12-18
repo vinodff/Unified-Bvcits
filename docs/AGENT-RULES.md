@@ -25,12 +25,11 @@ generic placeholder ("Welcome to our college") · redesign during Phase 1.
 3. **Hackathon feature** — one flagship differentiator (e.g. AI campus assistant).
 4. **QA / harden** — routes, links, responsive, a11y, performance.
 
-> **IA v2 (current):** the shipped navigation is organised by **audience**
-> (Students · Parents · Staff · Management · Regulatory · Recruiters · Trainers ·
-> About · Others), not by the live site's topical menu. This is a deliberate,
-> user-approved Phase 2 decision that supersedes the "do not redesign the IA" rule
-> above — **read [IA-STAKEHOLDER-NAV.md](IA-STAKEHOLDER-NAV.md) before touching
-> navigation.** The old topical structure is preserved in full under `/others`.
+> **CampusBridge** now owns `/` and the public agent workspace at `/dashboard`.
+> The institutional homepage moved to `/campus`. Its Portals menu groups the
+> original audiences and Directory opens `/others`. The previous navigation is
+> recorded in [IA-STAKEHOLDER-NAV.md](IA-STAKEHOLDER-NAV.md).
+> Existing user records remain under the signed-in `/dashboard/services` area.
 
 ## Technical principles
 - Reusable components; no duplicated UI.

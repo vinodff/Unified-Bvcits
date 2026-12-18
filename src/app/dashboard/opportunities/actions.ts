@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient, getSessionUser } from "@/lib/auth/server";
-import { can } from "@/lib/auth/roles";
-import { isTrackerStatus } from "@/lib/opportunities/tracker";
+import { createClient, getSessionUser } from "@/backend/auth/server";
+import { can } from "@/shared/auth/roles";
+import { isTrackerStatus } from "@/shared/opportunities/tracker";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

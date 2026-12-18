@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { createClient, getSessionUser } from "@/lib/auth/server";
-import { can } from "@/lib/auth/roles";
-import { LayoutGrid, ClipboardCheck, GraduationCap, Clock } from "@/components/ui/icons";
-import { SectionCard, EmptyState } from "@/components/dashboard/ui";
+import { createClient, getSessionUser } from "@/backend/auth/server";
+import { can } from "@/shared/auth/roles";
+import { LayoutGrid, ClipboardCheck, GraduationCap, Clock } from "@/frontend/components/ui/icons";
+import { SectionCard, EmptyState } from "@/frontend/components/dashboard/ui";
 
 export const dynamic = "force-dynamic";
 

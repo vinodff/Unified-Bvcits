@@ -11,8 +11,8 @@ import {
   Search,
   TrendingUp,
   XCircle,
-} from "@/components/ui/icons";
-import type { LookupBatch, LookupResponse } from "@/lib/results/types";
+} from "@/frontend/components/ui/icons";
+import type { LookupBatch, LookupResponse } from "@/shared/results/types";
 
 /**
  * Hall ticket + date of birth -> your results.
@@ -274,7 +274,7 @@ const RESULT_STYLES: Record<string, string> = {
 function ResultBadge({ result }: { result: string | null }) {
   if (!result) return <span className="text-ink-faint">—</span>;
   // An unrecognised university status still renders, in neutral styling, rather
-  // than being hidden — see resolveOutcome() in lib/results/columns.ts.
+  // than being hidden — see resolveOutcome() in src/backend/results/columns.ts.
   const style = RESULT_STYLES[result] ?? "border-surface-border bg-surface-subtle text-ink";
   return (
     <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${style}`}>

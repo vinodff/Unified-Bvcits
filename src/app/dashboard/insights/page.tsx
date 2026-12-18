@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getSessionUser, getServiceClient } from "@/lib/auth/server";
-import { can } from "@/lib/auth/roles";
+import { getSessionUser, getServiceClient } from "@/backend/auth/server";
+import { can } from "@/shared/auth/roles";
 
 export const dynamic = "force-dynamic";
 

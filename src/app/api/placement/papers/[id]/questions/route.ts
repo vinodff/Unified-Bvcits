@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { getSessionUser, getServiceClient } from "@/lib/auth/server";
-import { can } from "@/lib/auth/roles";
-import { recomputeTotalMarks } from "@/lib/placement/papers";
+import { getSessionUser, getServiceClient } from "@/backend/auth/server";
+import { can } from "@/shared/auth/roles";
+import { recomputeTotalMarks } from "@/backend/placement/papers";
 
 /**
  * POST /api/placement/papers/[id]/questions

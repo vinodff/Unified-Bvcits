@@ -1,0 +1,108 @@
+.root {
+  --blue: #2659eb;
+  --border: #d9e2f1;
+  color: #101c33;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+
+.root, .exchange {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.root p, .root h3 { margin: 0; }
+.root button, .root a, .caption, .top, .languages, .actions, .composer, .prompts {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.root svg { flex-shrink: 0; }
+.root button, .root a, .previous summary {
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 36px;
+}
+.root :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.top, .actions, .prompts { flex-wrap: wrap; }
+.top { justify-content: space-between; gap: 12px; }
+.caption, .root .textButton, .previous summary { color: #51617c; font-weight: 600; font-size: 13px; }
+.caption svg { color: var(--blue); }
+.languages { background: #f0f4fa; border-radius: 10px; gap: 0; padding: 3px; }
+.languages button { color: #4e5c76; padding: 4px 13px; border-radius: 8px; min-height: 32px; }
+.languages [aria-pressed="true"] {
+  color: #184bcf;
+  background: #fff;
+  box-shadow: 0 1px 4px #192d5520;
+}
+
+.intro, .answer {
+  background: #f3f7ff;
+  border-radius: 14px;
+  padding: 16px 19px;
+}
+.intro h3 {
+  font: inherit;
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -.02em;
+  color: #101c33;
+  margin-bottom: 5px;
+}
+.intro p { color: #405477; }
+.previous summary { padding: 7px 0; }
+.previous .exchange { margin-top: 10px; }
+.exchange { gap: 10px; }
+.question {
+  border-radius: 14px 14px 3px;
+  background: var(--blue);
+  color: #fff;
+  padding: 10px 15px;
+  justify-self: end;
+  max-width: 90%;
+}
+.answer { border-radius: 3px 14px 14px; padding-bottom: 11px; }
+.answer p { white-space: pre-line; line-height: 1.7; }
+.actions { column-gap: 17px; margin-top: 4px; }
+.actions a, .actions .textButton, .root .textButton:hover, .previous summary:hover { color: #1649ce; }
+.actions a:hover, .actions .textButton:hover { text-decoration: underline; text-underline-offset: 3px; }
+.actions span, .root [role="alert"] { color: #9a2637; font-size: 13px; }
+.textButton { justify-self: start; }
+.prompts button {
+  padding: 7px 13px;
+  color: #2c4266;
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 20px;
+}
+.prompts button:hover { border-color: #a5bbf3; background-color: #f3f7ff; color: #1649ce; }
+.composer {
+  border: 1px solid #c7d2e5;
+  border-radius: 14px;
+  padding: 6px 6px 6px 15px;
+}
+.composer:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px #2659eb16; }
+.composer input { min-width: 0; flex: 1; height: 40px; color: inherit; outline: none; }
+.composer input::placeholder { color: #60718d; }
+.composer button {
+  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+  justify-content: center;
+  background: var(--blue);
+  color: white;
+}
+.composer button:disabled { background: #e9eef7; color: #677897; cursor: not-allowed; }
+.composer button:enabled:hover { background: #1649ce; }
+@container (max-width: 420px) {
+  .composer input { font-size: 16px; }
+  .intro, .answer { padding: 13px; }
+  .top { gap: 8px; }
+  .languages button { padding-inline: 9px; }
+}

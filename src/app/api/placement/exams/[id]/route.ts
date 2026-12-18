@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { getSessionUser, getServiceClient } from "@/lib/auth/server";
-import { can } from "@/lib/auth/roles";
-import { runPipeline } from "@/lib/placement/pipeline";
+import { getSessionUser, getServiceClient } from "@/backend/auth/server";
+import { can } from "@/shared/auth/roles";
+import { runPipeline } from "@/backend/placement/pipeline";
 
 /**
  * POST /api/placement/exams/[id] — admin triggers the five-agent pipeline for

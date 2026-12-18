@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { api } from "../api";
-import { CAMPAIGN_TYPES, CAMPAIGN_TYPE_LABELS } from "@/lib/marketing/domain";
+import { CAMPAIGN_TYPES, CAMPAIGN_TYPE_LABELS } from "@/shared/marketing/domain";
 import { Button, Card, ErrorNote, Field, inputCls, SectionTitle } from "../ui";
 
 // Rendered straight from the domain list. The previous hand-written array
 // offered three types the pipeline could not handle ("competition", "tieup",
-// "admission") — see CAMPAIGN_TYPES in lib/marketing/domain.ts.
+// "admission") — see CAMPAIGN_TYPES in src/shared/marketing/domain.ts.
 
 export function CreateCampaign({ onCreated }: { onCreated: (id: string) => void }) {
   const [title, setTitle] = useState("");

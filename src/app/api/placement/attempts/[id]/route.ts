@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionUser, getServiceClient } from "@/lib/auth/server";
+import { getSessionUser, getServiceClient } from "@/backend/auth/server";
 
 /**
  * GET /api/placement/attempts/[id] — the results page payload.

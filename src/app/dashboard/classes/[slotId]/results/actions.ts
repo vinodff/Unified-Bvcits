@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient, getSessionUser } from "@/lib/auth/server";
+import { createClient, getSessionUser } from "@/backend/auth/server";
 import { resolveClassRoster } from "../roster";
 import { gradeFromMarks } from "./grading";
 

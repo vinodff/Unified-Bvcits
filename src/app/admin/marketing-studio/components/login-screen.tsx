@@ -28,7 +28,7 @@ export function LoginScreen({ onLogin }: { onLogin: (a: { ok: boolean; dev: bool
         <p className="eyebrow text-goldDark font-bold uppercase tracking-[0.14em] text-xs">Restricted</p>
         <h1 className="mt-1 font-display text-2xl font-extrabold text-navy">Marketing Studio Agent</h1>
         <p className="mt-2 text-sm text-ink-soft">
-          Admin access only. No ADMIN_PIN is configured on this server, so any PIN unlocks the studio in DEV/MOCK mode.
+          Enter the administrator PIN to unlock the studio.
         </p>
         <div className="mt-6 space-y-3">
           <Field label="Admin PIN">

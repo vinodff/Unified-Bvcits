@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, XCircle, Clock } from "@/components/ui/icons";
+import { CheckCircle2, XCircle, Clock } from "@/frontend/components/ui/icons";
 import { markAttendance, type MarkAttendanceState } from "./actions";
 import type { RosterStudent } from "../roster";
 

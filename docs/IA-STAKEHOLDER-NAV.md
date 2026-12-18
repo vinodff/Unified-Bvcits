@@ -1,9 +1,8 @@
 # BVCITS — Stakeholder Navigation (IA v2)
 
-> **This is the shipped information architecture.** `NAVIGATION.md` and `SITEMAP.md`
-> remain the grounded record of the *live WordPress site* — they describe what was
-> cloned, not what this app now navigates by. Where the two differ, this file
-> describes reality.
+> **Historical navigation.** CampusBridge now uses an agent dashboard.
+> The original audiences are grouped under Portals on `/campus`, with the
+> topic index under Directory. See the [current project map](../README.md).
 
 ## The decision
 
@@ -42,12 +41,12 @@ the audiences in the brief that all want the same thing: statutory evidence.
 ## Data flow — one source, three surfaces
 
 ```
-src/data/portals.ts ──┬──> src/lib/site.ts    → header dropdowns + footer "For You"
-                      ├──> components/portal/PortalPage.tsx → the 7 portal pages
-                      └──> app/page.tsx       → home audience router cards
+src/shared/data/portals.ts ──┬──> src/shared/site.ts    → header dropdowns + footer "For You"
+                             ├──> src/frontend/components/portal/PortalPage.tsx → the 7 portal pages
+                             └──> app/page.tsx       → home audience router cards
 
-src/data/legacy-index.ts ─┬──> src/lib/site.ts  → "Others" dropdown
-                          └──> app/others/page.tsx → the archive index
+src/shared/data/legacy-index.ts ─┬──> src/shared/site.ts  → "Others" dropdown
+                                 └──> app/others/page.tsx → the archive index
 ```
 
 **Never restate a link in `site.ts` that already exists in `portals.ts`.** The nav is
@@ -58,10 +57,10 @@ To add a section to a portal, add a `PortalGroup` — the header updates itself.
 
 | File | Role |
 |---|---|
-| `src/data/portals.ts` | The 7 portals: actions, stats, link groups, contact block |
-| `src/data/legacy-index.ts` | The 10 archive groups behind `/others`, with `live` flags |
-| `src/components/portal/PortalPage.tsx` | The one template rendering all 7 portals |
-| `src/components/portal/AudienceSwitcher.tsx` | Cross-portal strip, on every portal + `/others` |
+| `src/shared/data/portals.ts` | The 7 portals: actions, stats, link groups, contact block |
+| `src/shared/data/legacy-index.ts` | The 10 archive groups behind `/others`, with `live` flags |
+| `src/frontend/components/portal/PortalPage.tsx` | The one template rendering all 7 portals |
+| `src/frontend/components/portal/AudienceSwitcher.tsx` | Cross-portal strip, on every portal + `/others` |
 | `src/app/<portal>/page.tsx` × 7 | Thin route files — metadata + `<PortalPage>` |
 | `src/app/others/page.tsx` | Archive index (bespoke, not the portal template) |
 

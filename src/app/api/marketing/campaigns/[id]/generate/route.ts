@@ -1,12 +1,12 @@
 // Run the agent pipeline for a campaign (spec Section 30).
 
 import { NextRequest, NextResponse } from "next/server";
-import { guard } from "@/lib/marketing/api-guard";
-import { store } from "@/lib/marketing/storage";
-import { runCampaignPipeline } from "@/lib/marketing/pipeline";
-import { buildCampaignDetail } from "@/lib/marketing/api-payload";
-import { intakeState } from "@/lib/marketing/agents/intake";
-import { FACT_LABELS } from "@/lib/marketing/agents/context-agent";
+import { guard } from "@/backend/marketing/api-guard";
+import { store } from "@/backend/marketing/storage";
+import { runCampaignPipeline } from "@/backend/marketing/pipeline";
+import { buildCampaignDetail } from "@/backend/marketing/api-payload";
+import { intakeState } from "@/backend/marketing/agents/intake";
+import { FACT_LABELS } from "@/backend/marketing/agents/context-agent";
 
 export const dynamic = "force-dynamic";
 

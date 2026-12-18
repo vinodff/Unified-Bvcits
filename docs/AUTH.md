@@ -1,5 +1,10 @@
 # Authentication & Roles
 
+The public `/dashboard` presents sample workflows. Sign-in protects its subpages.
+The original records overview is at `/dashboard/services`. The demo HOD is a
+simulation within Circulars and has no authority over the database.
+The deployment notes below describe earlier BVCITS setup work.
+
 > Schema: [`supabase/migrations/0004_auth_roles.sql`](../supabase/migrations/0004_auth_roles.sql)
 > · Database layer: [SUPABASE.md](SUPABASE.md) · IA: [IA-STAKEHOLDER-NAV.md](IA-STAKEHOLDER-NAV.md)
 
@@ -29,7 +34,7 @@ role maps onto the portal they already navigate to. No second taxonomy.
 | `management` | `/management` | + enquiry inbox, assistant insights |
 | `admin` | `/management` | + Marketing Studio, user management |
 
-`USER_ROLES` in [`src/lib/auth/roles.ts`](../src/lib/auth/roles.ts) is the
+`USER_ROLES` in [`src/shared/auth/roles.ts`](../src/shared/auth/roles.ts) is the
 runtime source of truth with the TypeScript union derived from it — the same
 pattern as `CAMPAIGN_TYPES`. A test asserts it matches the Postgres enum exactly,
 so the two cannot drift silently.
@@ -41,7 +46,7 @@ Authorization is a matrix (`CAPABILITY_MATRIX`), queried with
 actions all ask the same question the same way, instead of scattering
 `role === "admin"` around the codebase.
 
-`CAPABILITIES` in `src/lib/auth/roles.ts` is the source of truth — it has grown
+`CAPABILITIES` in `src/shared/auth/roles.ts` is the source of truth — it has grown
 past the original six as features landed (exams, academics, opportunities,
 results), so read the array rather than trusting a list copied here.
 
@@ -83,7 +88,7 @@ Two worth calling out because they look similar and are not:
 ### Where the capability gate lives, and why
 
 Middleware answers *"signed in?"* **and** *"allowed?"*, using
-`ROUTE_CAPABILITIES` in [`route-guards.ts`](../src/lib/auth/route-guards.ts),
+`ROUTE_CAPABILITIES` in [`route-guards.ts`](../src/backend/auth/route-guards.ts),
 which is derived from the same matrix the pages use.
 
 The role check started out page-only. That was wrong, and testing caught it: the
@@ -239,10 +244,10 @@ When Supabase is not configured at all, the layout steps aside and the old
 
 ```
 supabase/migrations/0004_auth_roles.sql   schema, RLS, triggers, guards
-src/lib/auth/roles.ts                     roles, capabilities, matrix
-src/lib/auth/server.ts                    getSessionUser(), service client
-src/lib/auth/browser.ts                   sign-in / sign-up / sign-out client
-src/middleware.ts                         token refresh + /dashboard guard
+src/shared/auth/roles.ts                     roles, capabilities, matrix
+src/backend/auth/server.ts                    getSessionUser(), service client
+src/frontend/auth/browser.ts                   sign-in / sign-up / sign-out client
+src/proxy.ts                         token refresh + /dashboard guard
 src/app/login, src/app/signup             auth pages
 src/app/dashboard/                        overview, announcements, profile,
                                           enquiries, insights, users

@@ -1,6 +1,6 @@
 import Link from "next/link";
-import PageBanner from "@/components/ui/PageBanner";
-import { site } from "@/lib/site";
+import PageBanner from "@/frontend/components/ui/PageBanner";
+import { site } from "@/shared/site";
 
 const ACRONYMS: Record<string, string> = {
   iqac: "IQAC", naac: "NAAC", nba: "NBA", nirf: "NIRF", coe: "COE",

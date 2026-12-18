@@ -1,9 +1,9 @@
 // Approve or reject one proposed blog idea.
 
 import { NextRequest, NextResponse } from "next/server";
-import { guard } from "@/lib/marketing/api-guard";
-import { blogStore } from "@/lib/marketing/blog/store";
-import { decideTopic } from "@/lib/marketing/blog/pipeline";
+import { guard } from "@/backend/marketing/api-guard";
+import { blogStore } from "@/backend/marketing/blog/store";
+import { decideTopic } from "@/backend/marketing/blog/pipeline";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";

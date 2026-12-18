@@ -12,8 +12,8 @@ import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { api, fmtDate } from "../api";
 import { Button, Card, Empty, ErrorNote, Field, Pill, SectionTitle, inputCls, useBusy } from "../ui";
-import Markdown from "@/components/blog/Markdown";
-import type { BlogAgentRun, BlogImage, BlogPost, BlogQualityIssue } from "@/lib/marketing/blog/domain";
+import Markdown from "@/frontend/components/blog/Markdown";
+import type { BlogAgentRun, BlogImage, BlogPost, BlogQualityIssue } from "@/shared/marketing/blog/domain";
 
 type Tab = "preview" | "quality" | "seo" | "edit" | "activity";
 

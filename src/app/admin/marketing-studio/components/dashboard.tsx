@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { Campaign } from "@/lib/marketing/domain";
+import type { Campaign } from "@/shared/marketing/domain";
 import { Button, Card, Empty, Pill, SectionTitle, StatusPill } from "../ui";
 import {
   Sparkles,

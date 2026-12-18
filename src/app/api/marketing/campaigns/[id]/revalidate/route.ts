@@ -8,12 +8,12 @@
 // stored number is wasteful and would rewrite copy a human has already read.
 
 import { NextRequest, NextResponse } from "next/server";
-import { guard } from "@/lib/marketing/api-guard";
-import { store } from "@/lib/marketing/storage";
-import { runQualityCheck, verdictSummary } from "@/lib/marketing/agents/quality-agent";
-import { generateSeo } from "@/lib/marketing/agents/seo-agent";
-import { recordRun } from "@/lib/marketing/agents/supervisor";
-import { buildCampaignDetail } from "@/lib/marketing/api-payload";
+import { guard } from "@/backend/marketing/api-guard";
+import { store } from "@/backend/marketing/storage";
+import { runQualityCheck, verdictSummary } from "@/backend/marketing/agents/quality-agent";
+import { generateSeo } from "@/backend/marketing/agents/seo-agent";
+import { recordRun } from "@/backend/marketing/agents/supervisor";
+import { buildCampaignDetail } from "@/backend/marketing/api-payload";
 
 export const dynamic = "force-dynamic";
 

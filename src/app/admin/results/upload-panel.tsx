@@ -11,8 +11,8 @@ import {
   Loader2,
   UploadCloud,
   XCircle,
-} from "@/components/ui/icons";
-import type { ImportSummary, ParseIssue, SheetReport } from "@/lib/results/types";
+} from "@/frontend/components/ui/icons";
+import type { ImportSummary, ParseIssue, SheetReport } from "@/shared/results/types";
 
 /**
  * The upload half of the results portal.

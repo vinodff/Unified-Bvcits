@@ -37,6 +37,8 @@ supabase/.temp/
 
 # Local dev server output — noise, not source.
 dev-server*.log
+/start.log
+/dev*.pid
 
 # Scratch output from image-agent runs.
 test_generated_image.jpg

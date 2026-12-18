@@ -15,10 +15,10 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { blogStore } from "@/lib/marketing/blog/store";
-import { ensureTopicBatch, generatePost } from "@/lib/marketing/blog/pipeline";
-import { requireAdmin } from "@/lib/marketing/auth";
-import { istDate } from "@/lib/marketing/blog/domain";
+import { blogStore } from "@/backend/marketing/blog/store";
+import { ensureTopicBatch, generatePost } from "@/backend/marketing/blog/pipeline";
+import { requireAdmin } from "@/backend/marketing/auth";
+import { istDate } from "@/shared/marketing/blog/domain";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";

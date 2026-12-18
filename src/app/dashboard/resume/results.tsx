@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { ResumeDocument } from "./resume-document";
-import type { EvidenceItem, OptimizationResult, SkillGap, SubScores } from "@/lib/resume";
-import { CheckCircle2, XCircle, AlertTriangle, TrendingUp, BadgeCheck, Info, Download } from "@/components/ui/icons";
+import type { EvidenceItem, OptimizationResult, SkillGap, SubScores } from "@/shared/resume";
+import { CheckCircle2, XCircle, AlertTriangle, TrendingUp, BadgeCheck, Info, Download } from "@/frontend/components/ui/icons";
 
 const SUB_SCORE_LABELS: Record<keyof SubScores, string> = {
   keywordMatch: "Keyword Match",

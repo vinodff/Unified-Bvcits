@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import PageBanner from "@/components/ui/PageBanner";
-import SectionHeader from "@/components/ui/SectionHeader";
+import PageBanner from "@/frontend/components/ui/PageBanner";
+import SectionHeader from "@/frontend/components/ui/SectionHeader";
 import {
   ArrowRight, Award, Briefcase, Handshake, Rocket, Sparkles, Target, TrendingUp,
-} from "@/components/ui/icons";
-import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
-import { CountUp, SpotlightCard } from "@/components/motion/Primitives";
+} from "@/frontend/components/ui/icons";
+import { Reveal, Stagger, StaggerItem } from "@/frontend/components/motion/Reveal";
+import { CountUp, SpotlightCard } from "@/frontend/components/motion/Primitives";
 
 export const metadata: Metadata = {
   title: "Placements",

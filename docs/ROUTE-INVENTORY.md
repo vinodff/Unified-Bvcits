@@ -1,12 +1,14 @@
 # BVCITS — Route Inventory (prioritized for build order)
 
+CampusBridge uses `/` for the product landing page and `/dashboard` for all seven agents. The original home is now at `/campus` and the private account overview at `/dashboard/services`. The inventory below covers the institutional pages.
+
 Priority: **P0** = essential (demo-critical) · **P1** = important · **P2** = secondary/long-tail.
 Status: `done` = real page in this app · `stub` = resolves to the migration notice at
 `app/[...slug]`, indexed and labelled on `/others`. Template = the PAGE-TYPES.md template.
 
 ## P0a — Stakeholder portals (IA v2 — see [IA-STAKEHOLDER-NAV.md](IA-STAKEHOLDER-NAV.md))
-All seven render from one template (`components/portal/PortalPage.tsx`) over
-`src/data/portals.ts`. Adding a portal = one data entry + one 13-line route file.
+All seven render from one template (`src/frontend/components/portal/PortalPage.tsx`) over
+`src/shared/data/portals.ts`. Adding a portal = one data entry + one 13-line route file.
 
 | Route | Template | Notes | Status |
 |---|---|---|---|
@@ -38,7 +40,7 @@ All seven render from one template (`components/portal/PortalPage.tsx`) over
 > Every route below currently resolves to the migration notice. They are **not
 > orphaned**: each is indexed on `/others` and surfaced in the relevant portal's link
 > groups. Building one for real = create the route + flip `live: true` in
-> `src/data/legacy-index.ts`.
+> `src/shared/data/legacy-index.ts`.
 
 | Route | Template | Status |
 |---|---|---|

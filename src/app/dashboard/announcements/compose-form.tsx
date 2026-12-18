@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { createAnnouncement, type AnnouncementFormState } from "./actions";
-import { USER_ROLES, ROLE_LABELS, DEPARTMENT_OPTIONS } from "@/lib/auth/roles";
+import { USER_ROLES, ROLE_LABELS, DEPARTMENT_OPTIONS } from "@/shared/auth/roles";
 
 const initialState: AnnouncementFormState = { error: null, ok: false };
 

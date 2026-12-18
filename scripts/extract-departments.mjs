@@ -1,4 +1,4 @@
-// Extract REAL department content from mirrored HTML into src/data/scraped-departments.json
+// Extract REAL department content from mirrored HTML into src/shared/data/scraped-departments.json
 import fs from "node:fs";
 import path from "node:path";
 
@@ -124,8 +124,8 @@ for (const [slug, file] of Object.entries(FILES)) {
   };
 }
 
-fs.mkdirSync("src/data", { recursive: true });
-fs.writeFileSync("src/data/scraped-departments.json", JSON.stringify(result, null, 2));
+fs.mkdirSync("src/shared/data", { recursive: true });
+fs.writeFileSync("src/shared/data/scraped-departments.json", JSON.stringify(result, null, 2));
 
 console.log("=== DEPARTMENT EXTRACTION ===");
 for (const [slug, d] of Object.entries(result)) {

@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient, getSessionUser, getServiceClient } from "@/lib/auth/server";
-import { can } from "@/lib/auth/roles";
-import type { CertificateBatch } from "@/lib/certificates/cert-types";
+import { createClient, getSessionUser, getServiceClient } from "@/backend/auth/server";
+import { can } from "@/shared/auth/roles";
+import type { CertificateBatch } from "@/frontend/certificates/cert-types";
 
 // ---------------------------------------------------------------------------
 // Save a batch of certificates to Supabase

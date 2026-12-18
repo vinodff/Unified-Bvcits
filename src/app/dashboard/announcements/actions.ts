@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient, getSessionUser } from "@/lib/auth/server";
-import { can, isUserRole, type UserRole } from "@/lib/auth/roles";
+import { createClient, getSessionUser } from "@/backend/auth/server";
+import { can, isUserRole, type UserRole } from "@/shared/auth/roles";
 
 export interface AnnouncementFormState {
   error: string | null;
@@ -76,7 +76,7 @@ export async function createAnnouncement(
   }
 
   revalidatePath("/dashboard/announcements");
-  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/services");
   return { error: null, ok: true };
 }
 
@@ -90,5 +90,5 @@ export async function setAnnouncementPublished(id: string, published: boolean): 
   await supabase.from("announcements").update({ published }).eq("id", id);
 
   revalidatePath("/dashboard/announcements");
-  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/services");
 }

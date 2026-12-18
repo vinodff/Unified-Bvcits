@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getSessionUser } from "@/lib/auth/server";
+import { getSessionUser } from "@/backend/auth/server";
 
 export const dynamic = "force-dynamic";
 

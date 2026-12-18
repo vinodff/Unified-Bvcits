@@ -2,11 +2,11 @@
 
 import { NextRequest, NextResponse } from "next/server";
 
-import { can } from "@/lib/auth/roles";
-import { getSessionUser, getServiceClient } from "@/lib/auth/server";
-import { importResultBatch } from "@/lib/results/import";
-import { summarize } from "@/lib/results/parse";
-import { ACCEPTED_EXTENSIONS, MAX_UPLOAD_BYTES, hasAcceptedExtension, parseWorkbook } from "@/lib/results/workbook";
+import { can } from "@/shared/auth/roles";
+import { getSessionUser, getServiceClient } from "@/backend/auth/server";
+import { importResultBatch } from "@/backend/results/import";
+import { summarize } from "@/backend/results/parse";
+import { ACCEPTED_EXTENSIONS, MAX_UPLOAD_BYTES, hasAcceptedExtension, parseWorkbook } from "@/backend/results/workbook";
 
 export const dynamic = "force-dynamic";
 

@@ -10,7 +10,7 @@ import {
   type UploadState,
 } from "./actions";
 import { Results } from "./results";
-import { FileText, Target, Download, Sparkles, Loader2 } from "@/components/ui/icons";
+import { FileText, Target, Download, Sparkles, Loader2 } from "@/frontend/components/ui/icons";
 
 const uploadInitial: UploadState = { error: null, text: null, fileName: null };
 const jdInitial: JdFetchState = { error: null, text: null };

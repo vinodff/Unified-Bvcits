@@ -25,7 +25,7 @@ export default async function VerifyPage({ params }: Props) {
       <div className="w-full max-w-md">
         {/* Header */}
         <div className="text-center">
-          <Link href="/" className="inline-block text-2xl font-extrabold tracking-tight text-navy">
+          <Link href="/campus" className="inline-block text-2xl font-extrabold tracking-tight text-navy">
             BVCITS
           </Link>
           <p className="mt-1 text-sm text-ink-muted">Certificate Verification</p>
@@ -138,7 +138,7 @@ export default async function VerifyPage({ params }: Props) {
         {/* Footer */}
         <p className="mt-6 text-center text-xs text-ink-faint">
           Bonam Venkata Chalamayya Institute of Technology & Science ·{" "}
-          <Link href="/" className="font-semibold text-crimson hover:underline">
+          <Link href="/campus" className="font-semibold text-crimson hover:underline">
             www.bvcits.edu.in
           </Link>
         </p>

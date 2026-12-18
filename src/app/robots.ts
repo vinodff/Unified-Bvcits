@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { site } from "@/lib/site";
+import { site } from "@/shared/site";
 
 /**
  * The disallow list is the point of this file. /admin, /dashboard and the

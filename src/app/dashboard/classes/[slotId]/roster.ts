@@ -1,7 +1,7 @@
 import "server-only";
 
-import { createClient, getServiceClient, type SessionUser } from "@/lib/auth/server";
-import { can } from "@/lib/auth/roles";
+import { createClient, getServiceClient, type SessionUser } from "@/backend/auth/server";
+import { can } from "@/shared/auth/roles";
 
 export interface RosterStudent {
   id: string;

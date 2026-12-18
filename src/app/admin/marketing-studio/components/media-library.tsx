@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Campaign } from "@/lib/marketing/domain";
+import type { Campaign } from "@/shared/marketing/domain";
 import { api } from "../api";
 import { mediaUrl } from "./campaign-detail";
 import { Card, Empty, SectionTitle, Pill } from "../ui";

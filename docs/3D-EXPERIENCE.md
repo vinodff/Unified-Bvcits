@@ -28,7 +28,7 @@ annotation cards.
 | 4 | `FaqAccordion` | — | auto |
 | 5 | `ClosingCta` — SVG circuit traces | — | auto |
 
-All live in [`src/components/scroll3d/`](../src/components/scroll3d/).
+All live in [`src/frontend/components/scroll3d/`](../src/frontend/components/scroll3d/).
 
 ## Where the frames come from
 
@@ -72,7 +72,7 @@ The engine does not care where the JPGs come from. To replace them:
 
 1. Export an image sequence named `frame_0001.jpg`, `frame_0002.jpg`, …
 2. Drop it in `public/frames/` (or `public/tunnel-frames/`).
-3. Update the counts in `src/lib/frame-manifest.ts`.
+3. Update the counts in `src/frontend/frame-manifest.ts`.
 
 `frame-manifest.ts` is **generated** by the render script from what is actually
 on disk — that is what stops `FRAME_COUNT` drifting from the real sequence, the
@@ -81,7 +81,7 @@ or re-run the script.
 
 ## The engine
 
-[`src/components/scroll3d/useScrollCanvas.ts`](../src/components/scroll3d/useScrollCanvas.ts)
+[`src/frontend/components/scroll3d/useScrollCanvas.ts`](../src/frontend/components/scroll3d/useScrollCanvas.ts)
 holds three hooks the sections compose:
 
 - **`useFramePreloader`** — loads the sequence, reports real progress, and settles

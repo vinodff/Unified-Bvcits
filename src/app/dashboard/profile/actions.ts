@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient, getSessionUser } from "@/lib/auth/server";
+import { createClient, getSessionUser } from "@/backend/auth/server";
 
 export interface ProfileFormState {
   error: string | null;
@@ -75,6 +75,6 @@ export async function updateProfile(
   }
 
   revalidatePath("/dashboard/profile");
-  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/services");
   return { error: null, ok: true };
 }

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import PageBanner from "@/components/ui/PageBanner";
-import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
-import { SpotlightCard } from "@/components/motion/Primitives";
-import { Award, Building2, GraduationCap, Handshake, Quote, Sparkles } from "@/components/ui/icons";
+import PageBanner from "@/frontend/components/ui/PageBanner";
+import { Reveal, Stagger, StaggerItem } from "@/frontend/components/motion/Reveal";
+import { SpotlightCard } from "@/frontend/components/motion/Primitives";
+import { Award, Building2, GraduationCap, Handshake, Quote, Sparkles } from "@/frontend/components/ui/icons";
 
 export const metadata: Metadata = {
   title: "About Us",

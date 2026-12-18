@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import PageBanner from "@/components/ui/PageBanner";
-import AudienceSwitcher from "@/components/portal/AudienceSwitcher";
-import { ArrowRight, ExternalLink, Search } from "@/components/ui/icons";
-import { Reveal } from "@/components/motion/Reveal";
-import { legacySections, legacyLinkCount, type LegacyLink } from "@/data/legacy-index";
+import PageBanner from "@/frontend/components/ui/PageBanner";
+import AudienceSwitcher from "@/frontend/components/portal/AudienceSwitcher";
+import { ArrowRight, ExternalLink, Search } from "@/frontend/components/ui/icons";
+import { Reveal } from "@/frontend/components/motion/Reveal";
+import { legacySections, legacyLinkCount, type LegacyLink } from "@/shared/data/legacy-index";
 
 export const metadata: Metadata = {
   title: "Others — Full Site Index",

@@ -1,26 +1,43 @@
-# Architecture
+# CampusBridge architecture
 
-How BVCITS 2.0 is put together, and — more usefully — the failure each design decision was
-a response to. Where a choice looks unusual, the reason is stated rather than implied.
+## Single dashboard
 
-**Thesis:** a language model is an unreliable component. The interesting engineering is not
-the prompt; it is the machinery around the model that makes an unreliable component safe to
-put in front of real students making real decisions.
+```mermaid
+flowchart TD
+    Home["/ · Illustrated campus"] --> D["/dashboard · Seven agents"]
+    Home --> P["/campus · BVCITS portal"]
+    D --> B["Builder · template + reusable input"]
+    B --> L["Browser storage · sample data only"]
+    D --> C["Circulars · draft → review → approval → release"]
+    C --> L
+    D --> O["Opportunity Scout · sample ranking"]
+    O --> R["Resume Coach · local scoring"]
+    D --> R
+    D --> A["Assistant · /api/assistant"]
+    A --> K["Campus records and source links"]
+    D --> T["Placement practice · campaign plan · blog outline"]
+    T --> F["Server actions · sample corpus and deterministic tools"]
+    D --> G["Optional session and capability checks"]
+    G --> S["Campus services, exams and admin workspaces"]
+    S --> DB[("Supabase and RLS")]
+```
 
----
+The root dashboard uses the `(bridge)` route group to stay outside the authenticated layout. Only the exact `/dashboard` path is public in this namespace. The server passes the role and configuration flags to the dashboard. Private routes and actions recheck access. The circular rehearsal replays browser-local events and never writes to the institutional announcements table. Opportunity and résumé samples use a common profile index for handoff. The dashboard assistant requests only grounded answers and bypasses optional generative rewriting.
+
+## Original BVCITS platform
 
 ## 1. System map
 
 ```mermaid
 flowchart TB
     subgraph clients["Clients"]
-        PUB["Public site<br/>52 page routes"]
-        DASH["Student dashboard"]
+        PUB["Institutional pages"]
+        DASH["Campus services"]
         STUDIO["Marketing Studio<br/>(admin only)"]
     end
 
-    subgraph edge["Next.js App Router · 36 API routes"]
-        MW["Middleware<br/>session + role gate"]
+    subgraph edge["Next.js App Router"]
+        MW["Proxy<br/>session + role gate"]
     end
 
     subgraph agents["AI subsystems"]
@@ -79,7 +96,7 @@ generation; it is a separate transition that generation cannot perform.
 
 ### The state machine
 
-`src/lib/marketing/state-machine.ts` defines legal campaign transitions as an explicit
+`src/backend/marketing/state-machine.ts` defines legal campaign transitions as an explicit
 adjacency map. The important entry is the one that is **absent**:
 
 ```

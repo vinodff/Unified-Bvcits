@@ -1,8 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { getSessionUser } from "@/lib/auth/server";
-import { isSupabaseConfigured } from "@/lib/supabase/client";
-import { can } from "@/lib/auth/roles";
+import { getSessionUser } from "@/backend/auth/server";
+import { isSupabaseAdminConfigured, isSupabaseConfigured } from "@/backend/supabase/client";
+import { can } from "@/shared/auth/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +19,10 @@ export const dynamic = "force-dynamic";
  * `npm run grant-role` in docs/SUPABASE.md for creating the first one.
  */
 export default async function AdminLayout({ children }: { children: ReactNode }) {
-  if (!isSupabaseConfigured()) return <>{children}</>;
+  if (!isSupabaseConfigured()) {
+    if (isSupabaseAdminConfigured() || (process.env.NODE_ENV === "production" && !process.env.ADMIN_PIN)) notFound();
+    return <>{children}</>;
+  }
 
   const user = await getSessionUser();
   if (!user) redirect("/login?next=/admin/marketing-studio");

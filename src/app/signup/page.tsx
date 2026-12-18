@@ -1,6 +1,8 @@
+import { AccountSetup } from "@/frontend/components/auth/AccountSetup";
+import { isSupabaseConfigured } from "@/backend/supabase/client";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AuthShell } from "@/components/auth/AuthShell";
+import { AuthShell } from "@/frontend/components/auth/AuthShell";
 import { SignupForm } from "./signup-form";
 
 export const metadata: Metadata = {
@@ -10,6 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default function SignupPage() {
+  if (!isSupabaseConfigured()) return <AccountSetup />;
   return (
     <AuthShell
       title="Create your account"

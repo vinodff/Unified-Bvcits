@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import Breadcrumb from "@/components/ui/Breadcrumb";
-import BlogImage from "@/components/blog/BlogImage";
-import Markdown, { tableOfContents } from "@/components/blog/Markdown";
-import { Reveal } from "@/components/motion/Reveal";
-import { formatPublished, getPublished, listPublished, relatedPosts } from "@/lib/blog/public";
-import { site } from "@/lib/site";
+import Breadcrumb from "@/frontend/components/ui/Breadcrumb";
+import BlogImage from "@/frontend/components/blog/BlogImage";
+import Markdown, { tableOfContents } from "@/frontend/components/blog/Markdown";
+import { Reveal } from "@/frontend/components/motion/Reveal";
+import { formatPublished, getPublished, listPublished, relatedPosts } from "@/backend/blog/public";
+import { site } from "@/shared/site";
 
 export const revalidate = 3600;
 

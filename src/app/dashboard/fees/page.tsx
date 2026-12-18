@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { createClient, getSessionUser } from "@/lib/auth/server";
-import { IndianRupee, Wallet, AlertTriangle } from "@/components/ui/icons";
-import { SectionCard, StatTile, Chip, EmptyState, type Tone } from "@/components/dashboard/ui";
+import { createClient, getSessionUser } from "@/backend/auth/server";
+import { IndianRupee, Wallet, AlertTriangle } from "@/frontend/components/ui/icons";
+import { SectionCard, StatTile, Chip, EmptyState, type Tone } from "@/frontend/components/dashboard/ui";
 
 export const dynamic = "force-dynamic";
 

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionUser, getServiceClient } from "@/lib/auth/server";
+import { getSessionUser, getServiceClient } from "@/backend/auth/server";
 
 /**
  * POST /api/placement/attempts/[id]/violation — the exam client reports a

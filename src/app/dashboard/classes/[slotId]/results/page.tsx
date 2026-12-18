@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { createClient, getSessionUser } from "@/lib/auth/server";
-import { ChevronLeft, GraduationCap } from "@/components/ui/icons";
+import { createClient, getSessionUser } from "@/backend/auth/server";
+import { ChevronLeft, GraduationCap } from "@/frontend/components/ui/icons";
 import { resolveClassRoster } from "../roster";
 import { ResultsForm } from "./results-form";
 

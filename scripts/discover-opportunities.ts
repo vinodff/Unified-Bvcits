@@ -25,9 +25,9 @@
 // with static rules that can be read and argued with.
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { verifyCandidate, urlFingerprint, contentFingerprint } from "../src/lib/opportunities/verify";
-import { OPPORTUNITY_KINDS } from "../src/lib/opportunities/types";
-import type { OpportunityCandidate, OpportunityKind } from "../src/lib/opportunities/types";
+import { verifyCandidate, urlFingerprint, contentFingerprint } from "../src/backend/opportunities/verify";
+import { OPPORTUNITY_KINDS } from "../src/shared/opportunities/types";
+import type { OpportunityCandidate, OpportunityKind } from "../src/shared/opportunities/types";
 
 // ---------------------------------------------------------------------------
 // Config

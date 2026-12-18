@@ -1,14 +1,14 @@
 // Campaign detail, edit, delete (spec Section 47).
 
 import { NextRequest, NextResponse } from "next/server";
-import { guard } from "@/lib/marketing/api-guard";
-import { store } from "@/lib/marketing/storage";
-import { newId, nowIso } from "@/lib/marketing/storage";
-import { buildCampaignDetail } from "@/lib/marketing/api-payload";
-import { setCampaignStatus } from "@/lib/marketing/agents/supervisor";
-import { factCheck } from "@/lib/marketing/agents/fact-check";
-import { canTransition } from "@/lib/marketing/state-machine";
-import type { CampaignFact, CampaignStatus, Platform } from "@/lib/marketing/domain";
+import { guard } from "@/backend/marketing/api-guard";
+import { store } from "@/backend/marketing/storage";
+import { newId, nowIso } from "@/backend/marketing/storage";
+import { buildCampaignDetail } from "@/backend/marketing/api-payload";
+import { setCampaignStatus } from "@/backend/marketing/agents/supervisor";
+import { factCheck } from "@/backend/marketing/agents/fact-check";
+import { canTransition } from "@/backend/marketing/state-machine";
+import type { CampaignFact, CampaignStatus, Platform } from "@/shared/marketing/domain";
 
 export const dynamic = "force-dynamic";
 

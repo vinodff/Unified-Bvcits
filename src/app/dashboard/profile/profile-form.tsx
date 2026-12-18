@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { updateProfile, type ProfileFormState } from "./actions";
-import { DEPARTMENT_OPTIONS, type UserRole } from "@/lib/auth/roles";
+import { DEPARTMENT_OPTIONS, type UserRole } from "@/shared/auth/roles";
 
 const initialState: ProfileFormState = { error: null, ok: false };
 

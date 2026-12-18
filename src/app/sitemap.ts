@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
-import { departmentList } from "@/data/departments";
-import { portals } from "@/data/portals";
-import { listPublished } from "@/lib/blog/public";
-import { site } from "@/lib/site";
+import { departmentList } from "@/shared/data/departments";
+import { portals } from "@/shared/data/portals";
+import { listPublished } from "@/backend/blog/public";
+import { site } from "@/shared/site";
 
 /**
  * XML sitemap.
@@ -17,6 +17,7 @@ export const revalidate = 3600;
 
 const STATIC_ROUTES: { path: string; priority: number }[] = [
   { path: "/", priority: 1 },
+  { path: "/campus", priority: 0.9 },
   { path: "/about-us", priority: 0.8 },
   { path: "/admissions", priority: 0.9 },
   { path: "/departments", priority: 0.9 },

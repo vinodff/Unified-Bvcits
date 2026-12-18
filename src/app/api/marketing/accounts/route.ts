@@ -2,13 +2,13 @@
 // disconnect. Capabilities shown are the VERIFIED ones from the research doc.
 
 import { NextRequest, NextResponse } from "next/server";
-import { guard } from "@/lib/marketing/api-guard";
-import { store } from "@/lib/marketing/storage";
-import { newId, nowIso } from "@/lib/marketing/storage";
-import { PLATFORM_CAPABILITIES } from "@/lib/marketing/brand";
-import { IS_MOCK_MODE } from "@/lib/marketing/social/publisher";
-import { getToken, setToken, clearToken } from "@/lib/marketing/social/tokens";
-import type { Platform, SocialAccount } from "@/lib/marketing/domain";
+import { guard } from "@/backend/marketing/api-guard";
+import { store } from "@/backend/marketing/storage";
+import { newId, nowIso } from "@/backend/marketing/storage";
+import { PLATFORM_CAPABILITIES } from "@/backend/marketing/brand";
+import { IS_MOCK_MODE } from "@/backend/marketing/social/publisher";
+import { getToken, setToken, clearToken } from "@/backend/marketing/social/tokens";
+import type { Platform, SocialAccount } from "@/shared/marketing/domain";
 
 export const dynamic = "force-dynamic";
 

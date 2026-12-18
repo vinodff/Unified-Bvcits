@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 
-import HeroCore from "@/components/scroll3d/HeroCore";
-import BentoHighlights from "@/components/scroll3d/BentoHighlights";
-import TunnelDepartments from "@/components/scroll3d/TunnelDepartments";
-import FaqAccordion from "@/components/scroll3d/FaqAccordion";
-import ClosingCta from "@/components/scroll3d/ClosingCta";
+import HeroCore from "@/frontend/components/scroll3d/HeroCore";
+import BentoHighlights from "@/frontend/components/scroll3d/BentoHighlights";
+import TunnelDepartments from "@/frontend/components/scroll3d/TunnelDepartments";
+import FaqAccordion from "@/frontend/components/scroll3d/FaqAccordion";
+import ClosingCta from "@/frontend/components/scroll3d/ClosingCta";
 
 export const metadata: Metadata = {
   title: "The BVCITS Experience",

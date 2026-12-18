@@ -39,9 +39,9 @@ with the context window.
 2. **Never solve the same problem twice.** A pattern reused more than once (a template,
    a data shape, a deploy step) gets written down in `docs/` — not re-figured-out next
    session.
-3. **Research before writing.** Check `src/components/`, `src/data/`, `src/lib/` for an
+3. **Research before writing.** Check `src/frontend/components/`, `src/shared/data/`, `src/backend/` for an
    existing pattern before adding a new one. The department `[slug]/[section]` template
-   and `src/data/departments.ts` are the reference shapes — extend them, don't fork them.
+   and `src/shared/data/departments.ts` are the reference shapes — extend them, don't fork them.
 4. **Evidence, not assumption.** A change isn't done because it looks right — it's done
    after `npm run build` succeeds and the actual route renders correctly. Don't claim a
    fix without having run something that could have falsified it.
@@ -62,7 +62,7 @@ Check `ROUTE-INVENTORY.md` + `PAGE-TYPES.md` → reuse or extend an existing
 component/template → implement → `npm run build` → confirm no dead links.
 
 **New/edited department content**
-Edit `src/data/departments.ts` only, following the CSE entry's existing shape exactly.
+Edit `src/shared/data/departments.ts` only, following the CSE entry's existing shape exactly.
 Don't redesign the schema ad hoc — if it needs to change, that's a decision worth a line
 in `docs/`, not a silent divergence.
 

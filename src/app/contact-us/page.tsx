@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import PageBanner from "@/components/ui/PageBanner";
-import EnquiryForm from "@/components/forms/EnquiryForm";
-import { site } from "@/lib/site";
-import { MailIcon, PhoneIcon, PinIcon } from "@/components/ui/icons";
-import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
-import { SpotlightCard } from "@/components/motion/Primitives";
+import PageBanner from "@/frontend/components/ui/PageBanner";
+import EnquiryForm from "@/frontend/components/forms/EnquiryForm";
+import { site } from "@/shared/site";
+import { MailIcon, PhoneIcon, PinIcon } from "@/frontend/components/ui/icons";
+import { Reveal, Stagger, StaggerItem } from "@/frontend/components/motion/Reveal";
+import { SpotlightCard } from "@/frontend/components/motion/Primitives";
 
 export const metadata: Metadata = {
   title: "Contact Us",

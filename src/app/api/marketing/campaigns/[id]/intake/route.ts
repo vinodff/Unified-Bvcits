@@ -9,17 +9,17 @@
 // point of asking: the interview is the grounding layer.
 
 import { NextRequest, NextResponse } from "next/server";
-import { guard } from "@/lib/marketing/api-guard";
-import { store, newId, nowIso } from "@/lib/marketing/storage";
-import type { CampaignFact } from "@/lib/marketing/domain";
+import { guard } from "@/backend/marketing/api-guard";
+import { store, newId, nowIso } from "@/backend/marketing/storage";
+import type { CampaignFact } from "@/shared/marketing/domain";
 import {
   INTAKE_BRIEF_KEY,
   SKIPPED_FIELDS_KEY,
   intakeState,
   intakeSummary,
   skippedFields,
-} from "@/lib/marketing/agents/intake";
-import { extractFactsFromMessage, mergeFacts, FACT_LABELS } from "@/lib/marketing/agents/context-agent";
+} from "@/backend/marketing/agents/intake";
+import { extractFactsFromMessage, mergeFacts, FACT_LABELS } from "@/backend/marketing/agents/context-agent";
 
 export const dynamic = "force-dynamic";
 

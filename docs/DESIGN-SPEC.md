@@ -60,7 +60,7 @@ Color ratio: **60% ivory/white · 25% black/charcoal · 10% gold · 5% maroon/ac
 - **Smooth scroll:** Lenis, driven by GSAP's ticker, synced to ScrollTrigger
   (`lenis.on("scroll", ScrollTrigger.update)` + `gsap.ticker.lagSmoothing(0)`).
   This is the single source of truth for scroll feel — do not add a second
-  rAF scroll loop. See `src/components/motion/SmoothScroll.tsx`.
+  rAF scroll loop. See `src/frontend/components/motion/SmoothScroll.tsx`.
 - **Reduced motion:** every effect has a `useReducedMotion()` escape hatch that
   renders the static variant first. Animated variant is enhancement, never the
   baseline. Lenis skips entirely for reduced-motion users.
@@ -68,14 +68,14 @@ Color ratio: **60% ivory/white · 25% black/charcoal · 10% gold · 5% maroon/ac
   (compositor-safe). Never animate `top/left/width/height` on scroll.
 - **Scroll choreography (homepage):** `HomeHeroScene` layers move at three
   independent rates (photo slowest → glow blobs → content fastest). Reuse
-  `Parallax`/`ZoomFrame`/`ClipReveal` from `src/components/motion/Primitives.tsx`
+  `Parallax`/`ZoomFrame`/`ClipReveal` from `src/frontend/components/motion/Primitives.tsx`
   rather than writing new scroll math.
 - **ClipReveal:** the "curtain wipe" (inset clip-path) is the deliberate editorial
   reveal — use sparingly (≤2 per page, one focal image + one block). Parent owns
   the clip, children own transforms — never animate transform AND clip-path on
   the same element.
 - **Header:** hides on scroll down, returns on scroll up, blur+shadow once
-  scrolled (`src/components/layout/SiteHeader.tsx`). Never hides while the mobile
+  scrolled (`src/frontend/components/layout/SiteHeader.tsx`). Never hides while the mobile
   menu is open or for reduced-motion users.
 - **Effects library:** GSAP free since Apr 2025 — `ScrollPin`/`HorizontalScroll`
   already wired. New pinned/scrubbed timelines go through `gsap.context()` with
@@ -166,7 +166,7 @@ Top recruiters: ServiceNow, Centific, DBS Bank, Infosys, TCS, ABB, Lumen, Accent
 | Stylesheets | 2,334 | `public/assets/css/` |
 | Raw HTML pages | 300 | `scrape/raw/` |
 
-URL→local mapping: `src/data/asset-map.json` (544 entries).
+URL→local mapping: `src/shared/data/asset-map.json` (544 entries).
 
 ## Real department data (extracted from 282 mirrored sub-pages)
 
@@ -190,8 +190,8 @@ Sub-pages were fetched from the real sidebar links (their slugs, incl. the site'
 | Science & Humanities | Mr. Boddu Sesha Rao | 58 |
 
 Pipeline: `scripts/grab-dept-subpages.mjs` → `scripts/extract-dept-details.mjs` →
-`scripts/merge-departments.mjs` → `src/data/real-departments.json`, overlaid onto the typed
-model in `src/data/departments.ts` (real values always win over seeded parity content).
+`scripts/merge-departments.mjs` → `src/shared/data/real-departments.json`, overlaid onto the typed
+model in `src/shared/data/departments.ts` (real values always win over seeded parity content).
 
 Raw HTML pages mirrored: **582**.
 

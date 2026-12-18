@@ -1,13 +1,13 @@
 // Typed fetch helpers for the Marketing Studio (client side only).
 
-import type { Campaign, Platform, CampaignFact } from "@/lib/marketing/domain";
+import type { Campaign, Platform, CampaignFact } from "@/shared/marketing/domain";
 import type {
   BlogAgentRun,
   BlogImage,
   BlogPost,
   BlogQualityReport,
   BlogTopic,
-} from "@/lib/marketing/blog/domain";
+} from "@/shared/marketing/blog/domain";
 
 async function req<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { ...init, headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) } });

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, RefreshCw } from "@/components/ui/icons";
+import { Loader2, RefreshCw } from "@/frontend/components/ui/icons";
 
 interface RunResult {
   rechecked?: number;

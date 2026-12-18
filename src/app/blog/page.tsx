@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import PageBanner from "@/components/ui/PageBanner";
-import BlogImage from "@/components/blog/BlogImage";
-import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
-import { activeCategories, formatPublished, listPublished, type PostCard } from "@/lib/blog/public";
-import { site } from "@/lib/site";
+import PageBanner from "@/frontend/components/ui/PageBanner";
+import BlogImage from "@/frontend/components/blog/BlogImage";
+import { Reveal, Stagger, StaggerItem } from "@/frontend/components/motion/Reveal";
+import { activeCategories, formatPublished, listPublished, type PostCard } from "@/backend/blog/public";
+import { site } from "@/shared/site";
 
 export const metadata: Metadata = {
   title: "Blog",

@@ -1,5 +1,5 @@
-// Builds src/data/asset-map.json: original bvcits.edu.in URL -> local /public path.
-// Also rewrites any *.json in src/data that contains original URLs (in-place, safe backup).
+// Builds src/shared/data/asset-map.json: original bvcits.edu.in URL -> local /public path.
+// Also rewrites any *.json in src/shared/data that contains original URLs (in-place, safe backup).
 // Run AFTER scrape.mjs finishes: node scripts/asset-map.mjs
 import fs from "node:fs";
 import path from "node:path";
@@ -19,8 +19,8 @@ for (const [url, e] of Object.entries(manifest)) {
     map[url] = "/" + e.localPath.replace(/^public\//, "");
   }
 }
-fs.mkdirSync(path.join(ROOT, "src/data"), { recursive: true });
-fs.writeFileSync(path.join(ROOT, "src/data/asset-map.json"), JSON.stringify(map, null, 2));
+fs.mkdirSync(path.join(ROOT, "src/shared/data"), { recursive: true });
+fs.writeFileSync(path.join(ROOT, "src/shared/data/asset-map.json"), JSON.stringify(map, null, 2));
 console.log(`asset-map.json: ${Object.keys(map).length} URL mappings.`);
 
 // WordPress serves many size variants (e.g. foo-300x200.jpg). Provide a fuzzy
@@ -41,7 +41,7 @@ function fuzzyResolve(url) {
   return null;
 }
 
-const dataDir = path.join(ROOT, "src/data");
+const dataDir = path.join(ROOT, "src/shared/data");
 let totalRewrites = 0;
 for (const f of fs.readdirSync(dataDir)) {
   if (!f.startsWith("scraped-") || !f.endsWith(".json")) continue;

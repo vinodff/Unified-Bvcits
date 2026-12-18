@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import PortalPage from "@/components/portal/PortalPage";
-import { getPortal } from "@/data/portals";
+import PortalPage from "@/frontend/components/portal/PortalPage";
+import { getPortal } from "@/shared/data/portals";
 
 const portal = getPortal("staff");
 

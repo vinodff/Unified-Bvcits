@@ -1,6 +1,6 @@
 import fs from "node:fs";
 const h = fs.readFileSync("scrape/raw/index.html", "utf8");
-const map = JSON.parse(fs.readFileSync("src/data/asset-map.json", "utf8"));
+const map = JSON.parse(fs.readFileSync("src/shared/data/asset-map.json", "utf8"));
 
 // homepage images in document order with alt text
 const out = [];

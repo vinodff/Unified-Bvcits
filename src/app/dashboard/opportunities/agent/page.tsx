@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getSessionUser, getServiceClient } from "@/lib/auth/server";
-import { can } from "@/lib/auth/roles";
-import { listRuns, listDailyStats, type OpportunityRun } from "@/lib/opportunities/runs";
-import { KIND_LABELS, isOpportunityKind, type OpportunityKind } from "@/lib/opportunities/types";
+import { getSessionUser, getServiceClient } from "@/backend/auth/server";
+import { can } from "@/shared/auth/roles";
+import { listRuns, listDailyStats, type OpportunityRun } from "@/backend/opportunities/runs";
+import { KIND_LABELS, isOpportunityKind, type OpportunityKind } from "@/shared/opportunities/types";
 import {
   Sparkles,
   BarChart3,
@@ -15,8 +15,8 @@ import {
   CheckCircle2,
   AlertTriangle,
   ExternalLink,
-} from "@/components/ui/icons";
-import { SectionCard, StatTile, Chip, EmptyState, ProgressBar, type Tone } from "@/components/dashboard/ui";
+} from "@/frontend/components/ui/icons";
+import { SectionCard, StatTile, Chip, EmptyState, ProgressBar, type Tone } from "@/frontend/components/dashboard/ui";
 import { RunNowButton } from "./run-button";
 
 export const dynamic = "force-dynamic";

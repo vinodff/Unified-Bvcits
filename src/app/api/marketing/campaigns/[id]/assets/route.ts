@@ -4,10 +4,10 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
-import { guard } from "@/lib/marketing/api-guard";
-import { store } from "@/lib/marketing/storage";
-import { newId, nowIso } from "@/lib/marketing/storage";
-import type { CampaignAsset } from "@/lib/marketing/domain";
+import { guard } from "@/backend/marketing/api-guard";
+import { store } from "@/backend/marketing/storage";
+import { newId, nowIso } from "@/backend/marketing/storage";
+import type { CampaignAsset } from "@/shared/marketing/domain";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";

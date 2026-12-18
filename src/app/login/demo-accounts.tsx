@@ -1,6 +1,6 @@
 "use client";
 
-import { DEMO_ACCOUNTS, DEMO_PASSWORD, type DemoAccount } from "@/lib/auth/demo";
+import { DEMO_ACCOUNTS, DEMO_PASSWORD, type DemoAccount } from "@/shared/auth/demo";
 
 /**
  * Demo credential picker. Rendered only when the parent page confirms

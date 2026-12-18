@@ -1,10 +1,10 @@
 // Blog posts: list, and generate a full article from an approved topic.
 
 import { NextRequest, NextResponse } from "next/server";
-import { guard } from "@/lib/marketing/api-guard";
-import { blogStore } from "@/lib/marketing/blog/store";
-import { generatePost } from "@/lib/marketing/blog/pipeline";
-import type { BlogPostStatus } from "@/lib/marketing/blog/domain";
+import { guard } from "@/backend/marketing/api-guard";
+import { blogStore } from "@/backend/marketing/blog/store";
+import { generatePost } from "@/backend/marketing/blog/pipeline";
+import type { BlogPostStatus } from "@/shared/marketing/blog/domain";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";

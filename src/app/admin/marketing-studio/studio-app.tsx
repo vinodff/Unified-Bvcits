@@ -17,7 +17,7 @@ import { AnalyticsView } from "./components/analytics";
 import { Activity } from "./components/activity";
 import { BlogAgent } from "./components/blog-agent";
 import { BlogPostDetail } from "./components/blog-post-detail";
-import type { Campaign } from "@/lib/marketing/domain";
+import type { Campaign } from "@/shared/marketing/domain";
 
 import type { ComponentType } from "react";
 import {
@@ -41,7 +41,7 @@ export type SectionId =
   | "blog" | "blogPost";
 
 const NAV: { id: SectionId; label: string; icon: ComponentType<{ className?: string }> }[] = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutGrid },
+  { id: "dashboard", label: "Campaigns", icon: LayoutGrid },
   { id: "create", label: "Create Campaign", icon: Plus },
   { id: "blog", label: "AI Blog Agent", icon: PenTool },
   { id: "queue", label: "Review Queue", icon: ClipboardCheck },
@@ -147,6 +147,16 @@ export default function StudioApp() {
   if (!auth) return <div className="min-h-screen bg-surface-subtle" />;
   if (!auth.ok) return <LoginScreen onLogin={setAuth} />;
 
+  function renderSection({id, label, icon: Icon}: typeof NAV[number]) {
+    return (
+      <button key={id} onClick={() => setSection(id)} aria-current={section === id ? "page" : undefined}
+        className="flex w-full items-center gap-3 rounded-xl border border-transparent px-3.5 py-2.5 text-left text-xs font-medium text-ink-soft transition hover:bg-white aria-[current=page]:bg-gold aria-[current=page]:font-bold aria-[current=page]:text-navy">
+        <Icon className="h-4 w-4 shrink-0" />
+        {label}
+      </button>
+    );
+  }
+
   const filtered = filter
     ? campaigns.filter((c) => c.status === filter)
     : campaigns.filter((c) => !c.deletedAt);
@@ -163,15 +173,12 @@ export default function StudioApp() {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest ${auth.dev ? "bg-amber-50 text-amber-800 border border-amber-200" : "bg-emerald-50 text-emerald-800 border border-emerald-200"}`}>
-              {auth.dev ? "DEV / MOCK MODE" : "PRODUCTION"}
-            </span>
-            <button
+            {!auth.dev && <button
               onClick={() => void api.logout().then(() => setAuth({ ok: false, dev: false }))}
               className="text-xs font-semibold text-ink-muted hover:text-crimson"
             >
-              Sign out
-            </button>
+              Lock studio
+            </button>}
           </div>
         </div>
       </div>
@@ -179,28 +186,18 @@ export default function StudioApp() {
       <div className="container-page flex gap-6 py-8">
         <aside className="hidden w-56 shrink-0 lg:block">
           <nav className="sticky top-24 space-y-1">
-            {NAV.map((n) => {
-              const Icon = n.icon;
-              const active = section === n.id;
-              return (
-                <button
-                  key={n.id}
-                  onClick={() => setSection(n.id)}
-                  className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-xs transition ${
-                    active
-                      ? "border border-gold/40 bg-gold font-bold text-navy shadow-xs"
-                      : "border border-transparent font-medium text-ink-soft hover:border-surface-border hover:bg-white hover:text-navy"
-                  }`}
-                >
-                  <Icon className={`h-4 w-4 shrink-0 ${active ? "text-navy" : "text-ink-muted"}`} />
-                  <span>{n.label}</span>
-                </button>
-              );
-            })}
+            {NAV.slice(0, 4).map(renderSection)}
+            <details open={NAV.slice(4).some(item => item.id === section)}>
+              <summary className="cursor-pointer p-3 text-sm font-medium">Studio tools</summary>
+              {NAV.slice(4).map(renderSection)}
+            </details>
           </nav>
         </aside>
-
-        <main className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1">
+          <select aria-label="Studio section" className="mb-4 w-full rounded-lg border p-3 lg:hidden" value={section} onChange={e => setSection(e.target.value as SectionId)}>
+            {!NAV.some(n => n.id === section) && <option value={section} disabled>Details</option>}
+            {NAV.map(n => <option key={n.id} value={n.id}>{n.label}</option>)}
+          </select>
           {section === "dashboard" && (
             <Dashboard
               campaigns={filtered}
@@ -248,7 +245,7 @@ export default function StudioApp() {
               onOpenIntake={() => setSection("intake")}
             />
           )}
-        </main>
+        </div>
       </div>
     </div>
   );

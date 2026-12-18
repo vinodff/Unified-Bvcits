@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import PageBanner from "@/components/ui/PageBanner";
-import EnquiryForm from "@/components/forms/EnquiryForm";
-import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
-import { SpotlightCard } from "@/components/motion/Primitives";
-import { CheckCircle2, ClipboardCheck, FileText, GraduationCap, ListChecks } from "@/components/ui/icons";
-import { departmentList } from "@/data/departments";
+import PageBanner from "@/frontend/components/ui/PageBanner";
+import EnquiryForm from "@/frontend/components/forms/EnquiryForm";
+import { Reveal, Stagger, StaggerItem } from "@/frontend/components/motion/Reveal";
+import { SpotlightCard } from "@/frontend/components/motion/Primitives";
+import { CheckCircle2, ClipboardCheck, FileText, GraduationCap, ListChecks } from "@/frontend/components/ui/icons";
+import { departmentList } from "@/shared/data/departments";
 
 export const metadata: Metadata = {
   title: "Admissions",

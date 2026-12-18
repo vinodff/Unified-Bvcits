@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { getSessionUser } from "@/lib/auth/server";
-import { can } from "@/lib/auth/roles";
-import { ReviewWorkspace } from "@/components/placement/ReviewWorkspace";
+import { getSessionUser } from "@/backend/auth/server";
+import { can } from "@/shared/auth/roles";
+import { ReviewWorkspace } from "@/frontend/components/placement/ReviewWorkspace";
 
 export const dynamic = "force-dynamic";
 

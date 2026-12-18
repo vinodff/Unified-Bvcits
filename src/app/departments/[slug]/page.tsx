@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import DeptLayout from "@/components/departments/DeptLayout";
-import DeptSection from "@/components/departments/DeptSection";
-import { departmentList, getDepartment } from "@/data/departments";
+import DeptLayout from "@/frontend/components/departments/DeptLayout";
+import DeptSection from "@/frontend/components/departments/DeptSection";
+import { departmentList, getDepartment } from "@/shared/data/departments";
 
 export function generateStaticParams() {
   return departmentList.map((d) => ({ slug: d.slug }));

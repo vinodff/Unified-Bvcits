@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { createClient, getSessionUser } from "@/lib/auth/server";
-import { CheckCircle2, XCircle, Clock, BarChart3 } from "@/components/ui/icons";
-import { SectionCard, StatTile, Chip, EmptyState, ProgressBar, type Tone } from "@/components/dashboard/ui";
+import { createClient, getSessionUser } from "@/backend/auth/server";
+import { CheckCircle2, XCircle, Clock, BarChart3 } from "@/frontend/components/ui/icons";
+import { SectionCard, StatTile, Chip, EmptyState, ProgressBar, type Tone } from "@/frontend/components/dashboard/ui";
 
 export const dynamic = "force-dynamic";
 

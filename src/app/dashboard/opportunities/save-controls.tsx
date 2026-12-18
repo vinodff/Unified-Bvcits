@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { removeSaved, setSavedStatus } from "./actions";
-import { TRACKER_LABELS, TRACKER_STATUSES, type TrackerStatus } from "@/lib/opportunities/tracker";
+import { TRACKER_LABELS, TRACKER_STATUSES, type TrackerStatus } from "@/shared/opportunities/tracker";
 
 interface SaveControlsProps {
   opportunityId: string;

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { getSessionUser } from "@/lib/auth/server";
-import { can } from "@/lib/auth/roles";
-import { EmptyState } from "@/components/dashboard/ui";
-import { Award } from "@/components/ui/icons";
+import { getSessionUser } from "@/backend/auth/server";
+import { can } from "@/shared/auth/roles";
+import { EmptyState } from "@/frontend/components/dashboard/ui";
+import { Award } from "@/frontend/components/ui/icons";
 import { CertificateGenerator } from "./certificate-generator";
 import { BatchHistory } from "./batch-history";
 import { listBatches } from "./actions";

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { getSessionUser, createClient } from "@/lib/auth/server";
-import { ROLE_LABELS } from "@/lib/auth/roles";
+import { getSessionUser, createClient } from "@/backend/auth/server";
+import { ROLE_LABELS } from "@/shared/auth/roles";
 import { ProfileForm } from "./profile-form";
 
 export const dynamic = "force-dynamic";

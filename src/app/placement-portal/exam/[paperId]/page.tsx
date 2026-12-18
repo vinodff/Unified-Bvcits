@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { getSessionUser } from "@/lib/auth/server";
-import { ExamRunner } from "@/components/placement/ExamRunner";
+import { getSessionUser } from "@/backend/auth/server";
+import { ExamRunner } from "@/frontend/components/placement/ExamRunner";
 
 export const dynamic = "force-dynamic";
 

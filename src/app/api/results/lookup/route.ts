@@ -2,9 +2,9 @@
 
 import { NextRequest, NextResponse } from "next/server";
 
-import { getAdminClient, isSupabaseAdminConfigured } from "@/lib/supabase/client";
-import { lookupResults, type LookupFailure } from "@/lib/results/lookup";
-import { checkRateLimit, clearFailures, clientIp, hashIp, recordFailure } from "@/lib/results/rate-limit";
+import { getAdminClient, isSupabaseAdminConfigured } from "@/backend/supabase/client";
+import { lookupResults, type LookupFailure } from "@/backend/results/lookup";
+import { checkRateLimit, clearFailures, clientIp, hashIp, recordFailure } from "@/backend/results/rate-limit";
 
 export const dynamic = "force-dynamic";
 

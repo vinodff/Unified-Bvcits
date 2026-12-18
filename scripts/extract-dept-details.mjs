@@ -1,5 +1,5 @@
 // Extract REAL per-department detail (HOD, faculty, vision/mission, PEO/PO/PSO, labs)
-// from the mirrored department sub-pages -> src/data/scraped-departments.json
+// from the mirrored department sub-pages -> src/shared/data/scraped-departments.json
 import fs from "node:fs";
 import path from "node:path";
 
@@ -169,7 +169,7 @@ for (const [slug, base] of Object.entries(DEPTS)) {
   result[slug] = rec;
 }
 
-fs.writeFileSync("src/data/scraped-departments.json", JSON.stringify(result, null, 2));
+fs.writeFileSync("src/shared/data/scraped-departments.json", JSON.stringify(result, null, 2));
 console.log("=== REAL DEPARTMENT DATA ===");
 for (const [s, d] of Object.entries(result)) {
   console.log(`\n${s}`);

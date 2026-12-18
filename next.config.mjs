@@ -1,3 +1,9 @@
+import { existsSync } from "node:fs";
+
+// Frame directories are optional, gitignored assets. Do not request incomplete sets.
+const hasFrames = (folder, count) => Array.from({ length: count }, (_, i) => i + 1)
+  .every(i => existsSync(`public/${folder}/ezgif-frame-${String(i).padStart(3, "0")}.jpg`));
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // `next dev` and `next build` both write to distDir. Running a production
@@ -8,16 +14,19 @@ const nextConfig = {
   // the dev server.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   reactStrictMode: true,
-  eslint: {
-    // The clone ships without an ESLint setup; type-checking still runs.
-    ignoreDuringBuilds: true,
+  devIndicators: false,
+  turbopack: { root: process.cwd() },
+  env: {
+    NEXT_PUBLIC_HERO_FRAMES: String(hasFrames("hero-sequence", 162)),
+    NEXT_PUBLIC_PLACEMENT_FRAMES: String(hasFrames("whiteai-sequence", 180)),
   },
   images: {
+    qualities: [75, 80, 82, 95],
     remotePatterns: [
       { protocol: "https", hostname: "bvcits.edu.in" },
       { protocol: "https", hostname: "images.unsplash.com" },
       // Blog hero/section graphics live in the public `blog-media` Supabase
-      // Storage bucket (see src/lib/marketing/blog/agents/image-agent.ts).
+      // Storage bucket (see src/backend/marketing/blog/agents/image-agent.ts).
       // Scoped to the storage path so the wildcard host cannot be used to
       // proxy arbitrary files from any Supabase project.
       { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" },

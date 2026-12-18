@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { createClient, getSessionUser } from "@/lib/auth/server";
-import { CalendarClock, MapPin, User as UserIcon } from "@/components/ui/icons";
-import { SectionCard, EmptyState } from "@/components/dashboard/ui";
+import { createClient, getSessionUser } from "@/backend/auth/server";
+import { CalendarClock, MapPin, User as UserIcon } from "@/frontend/components/ui/icons";
+import { SectionCard, EmptyState } from "@/frontend/components/dashboard/ui";
 
 export const dynamic = "force-dynamic";
 

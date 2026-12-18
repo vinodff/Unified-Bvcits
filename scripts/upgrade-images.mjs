@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36";
-const MAP = JSON.parse(fs.readFileSync("src/data/asset-map.json", "utf8"));
+const MAP = JSON.parse(fs.readFileSync("src/shared/data/asset-map.json", "utf8"));
 
 // local web path -> original remote URL (invert the asset map)
 const byLocal = new Map();

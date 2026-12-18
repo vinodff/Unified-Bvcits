@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
-import { can } from "@/lib/auth/roles";
-import { getServiceClient, getSessionUser } from "@/lib/auth/server";
+import { can } from "@/shared/auth/roles";
+import { getServiceClient, getSessionUser } from "@/backend/auth/server";
 
 /**
  * Batch lifecycle actions for the results portal.

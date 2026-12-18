@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getSessionUser, getServiceClient } from "@/lib/auth/server";
-import { can, isUserRole } from "@/lib/auth/roles";
+import { getSessionUser, getServiceClient } from "@/backend/auth/server";
+import { can, isUserRole } from "@/shared/auth/roles";
 
 export interface UserActionState {
   error: string | null;

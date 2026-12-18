@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { CertificateBatch } from "@/lib/certificates/cert-types";
+import type { CertificateBatch } from "@/frontend/certificates/cert-types";
 import { Clock, Award, ChevronDown, ChevronRight } from "lucide-react";
 
 const panelCls = "rounded-2xl border border-surface-border bg-white p-5 sm:p-6 shadow-card";

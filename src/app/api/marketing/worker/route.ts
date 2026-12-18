@@ -1,15 +1,21 @@
 // Audit log (spec Section 24) + worker tick (spec Section 29).
 
 import { NextRequest, NextResponse } from "next/server";
-import { store } from "@/lib/marketing/storage";
-import { runDueJobs } from "@/lib/marketing/queue";
-import { isDevMode } from "@/lib/marketing/auth";
+import { store } from "@/backend/marketing/storage";
+import { runDueJobs } from "@/backend/marketing/queue";
+import { guard } from "@/backend/marketing/api-guard";
+import { isDevMode } from "@/backend/marketing/auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  const denied = await guard();
+  if (denied) return denied;
   const { searchParams } = new URL(req.url);
-  const limit = Math.min(500, Number(searchParams.get("limit") ?? 200));
+  const limit = Number(searchParams.get("limit") ?? 200);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 500) {
+    return NextResponse.json({ error: "Invalid limit" }, {status: 400});
+  }
   return NextResponse.json({ audit: await store.listAudit(limit) });
 }
 
@@ -25,6 +31,10 @@ export async function POST(req: NextRequest) {
   }
   if (!secret && !isDevMode()) {
     return NextResponse.json({ error: "set MARKETING_WORKER_SECRET in production" }, { status: 403 });
+  }
+  if (!secret) {
+    const denied = await guard();
+    if (denied) return denied;
   }
   const result = await runDueJobs(store);
   return NextResponse.json({ ok: true, ...result });

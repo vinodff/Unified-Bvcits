@@ -2,9 +2,9 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getBrowserClient } from "@/lib/auth/browser";
-import { AuthError, AuthField, authInputCls } from "@/components/auth/AuthShell";
-import { DEMO_PASSWORD, type DemoAccount } from "@/lib/auth/demo";
+import { getBrowserClient } from "@/frontend/auth/browser";
+import { AuthError, AuthField, authInputCls } from "@/frontend/components/auth/AuthShell";
+import { DEMO_PASSWORD, type DemoAccount } from "@/shared/auth/demo";
 import { DemoAccounts } from "./demo-accounts";
 
 /**
