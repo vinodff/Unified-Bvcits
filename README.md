@@ -6,6 +6,12 @@ CampusBridge puts seven campus workflows on one dashboard. A student can take a 
 
 > **New to the team?** Read [TEAM-GUIDE.md](TEAM-GUIDE.md) for setup, the folder layout and who works where. All other docs are listed in [docs/README.md](docs/README.md).
 
+> **Phase-2 requirements (R1–R5, NFR)** run as a full-stack app at `/campusbridge`: circulars with HOD
+> approval and scheduled publishing to the portal and Telegram, opportunity matching with 3-day
+> reminders and resume feedback, a cited Telugu–English assistant, four roles with rate limits and an
+> audit log. Start it with `npm run campusbridge` (or `docker compose up --build`); details in
+> [docs/CAMPUSBRIDGE.md](docs/CAMPUSBRIDGE.md).
+
 ## Start the demo
 
 Use Node.js 22 or newer and npm. From the repository root, run the following on a fresh checkout.

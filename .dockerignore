@@ -1,0 +1,15 @@
+node_modules
+.next
+.next-build
+.next-verify
+.git
+.data
+.env*
+!.env.example
+coverage
+tmp
+.claude
+.gstack
+ezgif-*
+*.log
+*.tsbuildinfo
