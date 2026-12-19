@@ -16,7 +16,7 @@ import { telegramLive } from "./telegram";
  * when a row is queued, so switching modes never upgrades queued demo mail.
  */
 
-export type MailKind = "announcement" | "circular" | "match" | "deadline" | "test";
+export type MailKind = "announcement" | "circular" | "match" | "deadline" | "placement" | "test";
 
 export interface MailInput {
   key: string;
@@ -94,13 +94,14 @@ export function appUrl(path: string) {
 }
 
 /** Queue one email. Returns false for an invalid address or a key that was already queued. */
-export function queueMail(mail: MailInput, now = new Date()): boolean {
+export function queueMail(mail: MailInput, now = new Date(), mode?: "live" | "sandbox"): boolean {
   if (!validEmail(mail.to) || !mail.key) return false;
   const db = mailStore();
   const direct = mail.kind === "circular" && db.prepare(
     "SELECT 1 FROM bridge_circular_targets WHERE mail_key=? AND email=?"
   ).get(mail.key, mail.to.toLowerCase());
-  const channel = !emailLive() ? "sandbox" : direct ? "college" : "resend";
+  const live = mode ? mode === "live" : emailLive();
+  const channel = !live ? "sandbox" : direct ? "college" : "resend";
   const result = db.prepare(`INSERT OR IGNORE INTO bridge_mail
     (key,kind,to_email,subject,text,html,created,channel) VALUES (?,?,?,?,?,?,?,?)`)
     .run(mail.key.slice(0, 200), mail.kind, mail.to.toLowerCase(), mail.subject.slice(0, 200),
@@ -209,7 +210,7 @@ function toRow(row: Record<string, unknown>): MailRow {
 }
 
 /** Deliver due mail. Returns how many messages were sent (or recorded in the sandbox). */
-export async function deliverMail(now = new Date(), send: Sender = row => resendSend(row), onlyKey?: string) {
+export async function deliverMail(now = new Date(), send: Sender = row => resendSend(row), onlyKey?: string, onlyKind?: MailKind) {
   const db = mailStore();
   const channel = emailLive() ? "resend" : "sandbox";
   let room = 8;
@@ -223,8 +224,8 @@ export async function deliverMail(now = new Date(), send: Sender = row => resend
   }
   const directChannel = channel === "resend" && telegramLive() ? "college" : channel;
   const due = db.prepare(`SELECT * FROM bridge_mail WHERE delivered IS NULL AND failed IS NULL
-    AND channel IN (?,?) AND next_try<=? AND (? IS NULL OR key=?) ORDER BY created LIMIT ?`)
-    .all(channel, directChannel, now.getTime(), onlyKey ?? null, onlyKey ?? null, room);
+    AND channel IN (?,?) AND next_try<=? AND (? IS NULL OR key=?) AND (? IS NULL OR kind=?) ORDER BY created LIMIT ?`)
+    .all(channel, directChannel, now.getTime(), onlyKey ?? null, onlyKey ?? null, onlyKind ?? null, onlyKind ?? null, room);
   let delivered = 0;
   for (const raw of due) {
     const row = toRow(raw);

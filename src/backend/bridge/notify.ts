@@ -116,9 +116,10 @@ interface UserMeta {
   alerts: boolean;
   email?: string;
   department?: string;
+  confirmed: boolean;
 }
 
-async function userMetadata(client: SupabaseClient) {
+export async function userMetadata(client: SupabaseClient) {
   const meta = new Map<string, UserMeta>();
   for (let page = 1; page <= 20; page++) {
     const { data, error } = await client.auth.admin.listUsers({ page, perPage: 1000 });
@@ -129,6 +130,7 @@ async function userMetadata(client: SupabaseClient) {
         alerts: user.user_metadata?.email_alerts !== false,
         email: user.email?.trim().toLowerCase(),
         department: user.app_metadata?.campus_department,
+        confirmed: Boolean(user.email_confirmed_at),
       });
     }
     if (data.users.length < 1000) return meta;

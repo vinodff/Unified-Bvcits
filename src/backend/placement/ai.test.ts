@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { openAIText } from "../openai";
 import { generateJson } from "./ai";
 import { extractMaterial } from "./extract";
-import { generatePaper } from "./generator";
+import { generatePaper, generatePracticePaper } from "./generator";
 import { reviewExam } from "./reviewer";
 import { collectExamMaterial } from "./search";
 
@@ -24,6 +24,31 @@ afterEach(() => {
   openAI.mockReset();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+});
+
+test("a generic placement exam name does not match an unrelated company corpus", async () => {
+  vi.stubEnv("OPENAI_API_KEY", "");
+  vi.stubEnv("GEMINI_API_KEY", "");
+  vi.stubEnv("SERPER_API_KEY", "");
+  const material = await collectExamMaterial("Example Company placement aptitude");
+  expect(material.sources.map(({ kind }) => kind)).toEqual(["fallback"]);
+  await expect(extractMaterial("Example Company placement aptitude", material, true)).rejects.toThrow(/company syllabus/);
+});
+
+test("a practice paper preserves section membership and reports the size of an offline set", async () => {
+  vi.stubEnv("OPENAI_API_KEY", "");
+  vi.stubEnv("GEMINI_API_KEY", "");
+  const sections = [
+    { name: "Math", topics: ["Arithmetic"], questionCount: 3, marksPerQuestion: 2 },
+    { name: "English", topics: ["Grammar"], questionCount: 3, marksPerQuestion: 1 },
+  ];
+  const paper = await generatePracticePaper("Infosys", { sections, totalQuestions: 6, durationMinutes: 60 }, [
+    { topic: "Verbal", questionText: "Choose the correct word.", options: ["a", "b"], answer: 0, difficulty: "easy", sourceType: "seed" },
+    { topic: "Arithmetic", questionText: "What is 2 + 3?", options: ["4", "5"], answer: 1, difficulty: "easy", sourceType: "seed" },
+  ]);
+  expect(paper.sections.map(({ questionCount }) => questionCount)).toEqual([1, 1]);
+  expect(paper.items.map(({ question, marks }) => [question.topic, marks])).toEqual([["Arithmetic", 2], ["Verbal", 1]]);
+  expect(paper).toMatchObject({ durationMinutes: 20, totalMarks: 3, usedAiFill: false, description: expect.stringContaining("Short practice paper") });
 });
 
 test("uses OpenAI citations, extraction, review and gap filling even with other providers configured", async () => {

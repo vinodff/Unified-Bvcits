@@ -188,7 +188,7 @@ export const EXAM_CORPUS: CorpusExam[] = [
   // Accenture
   // =========================================================================
   {
-    aliases: ["accenture", "accenture cognitive", "accenture placement"],
+    aliases: ["accenture", "accenture cognitive", "accenture placement", "assenture"],
     pattern: {
       examName: "Accenture Cognitive Assessment",
       durationMinutes: 90,
@@ -284,25 +284,19 @@ export const EXAM_CORPUS: CorpusExam[] = [
   },
 ];
 
-/** Case-insensitive fuzzy match of the admin-entered exam name to a corpus profile. */
+/** Match a complete alias so generic words such as "placement" cannot pick a company. */
 export function findCorpusExam(examName: string): CorpusExam | null {
   const normalized = examName.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
   let best: CorpusExam | null = null;
-  let bestScore = 0;
+  let longest = 0;
   for (const entry of EXAM_CORPUS) {
     for (const alias of entry.aliases) {
-      const a = alias.toLowerCase();
-      if (a === normalized) return entry;
-      let score = 0;
-      const words = a.split(" ");
-      for (const w of words) {
-        if (w.length > 2 && normalized.includes(w)) score += w.length;
-      }
-      if (score > bestScore) {
-        bestScore = score;
+      if (alias === normalized) return entry;
+      if (alias.length > longest && ` ${normalized} `.includes(` ${alias} `)) {
+        longest = alias.length;
         best = entry;
       }
     }
   }
-  return bestScore >= 3 ? best : null;
+  return best;
 }

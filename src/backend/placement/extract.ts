@@ -102,7 +102,8 @@ function extractFromCorpus(material: ResearchMaterial, examName: string): Extrac
 
 export async function extractMaterial(
   examName: string,
-  material: ResearchMaterial
+  material: ResearchMaterial,
+  requireCompanySources = false,
 ): Promise<ExtractedMaterial> {
   const fromCorpus = extractFromCorpus(material, examName);
   if (fromCorpus) return fromCorpus;
@@ -175,12 +176,16 @@ export async function extractMaterial(
       }))
       .slice(0, MAX_QUESTIONS);
 
-    return { pattern, questions };
+    if (questions.length > 0 || !requireCompanySources) return { pattern, questions };
   }
 
   // Extraction failed or produced nothing usable — degrade to a heuristic
   // pattern over the corpus reference shape so the pipeline can continue.
-  const reference = findCorpusExam(examName) ?? EXAM_CORPUS[0];
+  const corpus = findCorpusExam(examName);
+  if (requireCompanySources && !corpus) {
+    throw new Error("Could not extract a usable company syllabus and question bank. Check the company name and live research configuration.");
+  }
+  const reference = corpus ?? EXAM_CORPUS[0];
   console.warn("[placement-extract] LLM extraction empty; using corpus reference shape");
   return {
     pattern: reference.pattern,

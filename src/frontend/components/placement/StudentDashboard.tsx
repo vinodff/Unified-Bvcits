@@ -11,7 +11,7 @@ interface PublishedPaper {
   total_marks: number;
   questionCount: number;
   published_at: string;
-  exam_definitions: { id: string; name: string } | null;
+  exam_definitions: { id: string; name: string; practice_paper_id: string | null } | null;
 }
 
 interface AttemptHistory {
@@ -145,6 +145,12 @@ export function StudentDashboard() {
                 >
                   {startingId === paper.id ? t("Starting…", "ప్రారంభమవుతోంది…", "शुरू हो रहा है…") : t("Start exam", "పరీక్ష ప్రారంభించండి", "परीक्षा शुरू करें")}
                 </button>
+                {paper.exam_definitions?.practice_paper_id === paper.id && (
+                  <a href={`/placement-portal/interview/${paper.exam_definitions.id}`}
+                    className="mt-2 block rounded-lg border border-surface-border px-4 py-2.5 text-center text-sm font-semibold text-navy hover:bg-surface-grey">
+                    {t("Start mock interview", "మాక్ ఇంటర్వ్యూ ప్రారంభించండి", "मॉक इंटरव्यू शुरू करें")}
+                  </a>
+                )}
               </div>
             </div>
           ))}

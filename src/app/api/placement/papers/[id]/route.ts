@@ -142,6 +142,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     .single();
   if (!paper) return NextResponse.json({ error: "Paper not found." }, { status: 404 });
 
+  const { data: exam, error: examError } = await supabase.from("exam_definitions")
+    .select("practice_mail_mode").eq("id", paper.exam_id).single();
+  if (examError) return NextResponse.json({ error: "Could not load the exam request." }, { status: 500 });
+  if (exam?.practice_mail_mode) {
+    return NextResponse.json({ error: "This paper is published with its mock interview from the practice request." }, { status: 409 });
+  }
+
   const action = body.action;
 
   if (action === "approve") {

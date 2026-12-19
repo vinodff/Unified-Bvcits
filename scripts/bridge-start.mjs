@@ -104,6 +104,8 @@ async function setup() {
     console.log("Applying " + files.length + " migrations to the empty local database.");
     // A failed first installation rolls back the whole schema, so retrying is safe.
     sql(["begin;", ...files.map(file => "\\i /migrations/" + file), "notify pgrst, 'reload schema';", "commit;"].join("\n"));
+  } else if (sql("select to_regprocedure('public.publish_placement_practice_pack(uuid, uuid, text[])') is null;") === "t") {
+    sql("begin;\n\\i /migrations/0013_placement_practice.sql\nnotify pgrst, 'reload schema';\ncommit;");
   }
   await ready("/rest/v1/profiles?select=id&limit=0", {
     apikey: config.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + config.SUPABASE_SECRET_KEY,

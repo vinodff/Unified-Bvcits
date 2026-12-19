@@ -18,7 +18,7 @@ export async function GET() {
     .select(
       `
       id, title, description, duration_minutes, total_marks, sections, published_at,
-      exam_definitions ( id, name ),
+      exam_definitions ( id, name, practice_paper_id ),
       paper_questions ( id )
     `
     )

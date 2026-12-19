@@ -227,3 +227,52 @@ export async function generatePaper(
     usedAiFill,
   };
 }
+
+export async function generatePracticePaper(
+  examName: string,
+  blueprint: PaperBlueprint,
+  bank: ExamQuestion[],
+): Promise<GeneratedPaper> {
+  const reserved = new Set<string>();
+  const questionKey = (question: ExamQuestion) => question.questionText.trim().toLowerCase();
+  const allocations = blueprint.sections.map((section) => {
+    const topics = [...section.topics, section.name];
+    if (/\b(?:english|verbal|vocabulary|grammar)\b/i.test(topics.join(" "))) topics.push("Verbal");
+    const candidates = bank.filter((question) => !reserved.has(questionKey(question)) &&
+      fitScore(question, topics, question.difficulty) > 3);
+    const allocation = selectForSection(candidates, topics, section.questionCount, { easy: 30, medium: 50, hard: 20 });
+    for (const question of allocation.chosen) reserved.add(questionKey(question));
+    return { section, ...allocation };
+  });
+  const fills = await Promise.all(allocations.map(({ section, shortfall }) =>
+    shortfall ? fillWithAi(examName, section.name, section.topics, Math.min(shortfall, 20), "medium") : []));
+
+  const items: GeneratedPaperItem[] = [];
+  let usedAiFill = false;
+  const sections = allocations.map(({ section, chosen, shortfall }, index) => {
+    const questions = [...chosen];
+    for (const question of fills[index]) {
+      if (questions.length >= chosen.length + shortfall) break;
+      const key = questionKey(question);
+      if (!key || reserved.has(key)) continue;
+      reserved.add(key);
+      questions.push(question);
+      usedAiFill = true;
+    }
+    items.push(...questions.map((question) => ({ question, marks: section.marksPerQuestion })));
+    return { ...section, questionCount: questions.length };
+  });
+  if (!items.length) throw new Error("No usable questions matched the company syllabus. No invitations were queued.");
+
+  const expected = blueprint.sections.reduce((total, section) => total + section.questionCount, 0);
+  const shortPaper = items.length < expected;
+  return {
+    title: `${examName} — Practice Exam`,
+    description: `${shortPaper ? "Short practice" : "Practice"} paper based on available ${examName} placement references.`,
+    durationMinutes: shortPaper ? Math.max(5, Math.round(blueprint.durationMinutes * items.length / expected)) : blueprint.durationMinutes,
+    totalMarks: items.reduce((total, item) => total + item.marks, 0),
+    sections,
+    items,
+    usedAiFill,
+  };
+}

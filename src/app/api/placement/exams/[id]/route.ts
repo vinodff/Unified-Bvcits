@@ -25,11 +25,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const supabase = getServiceClient();
   const { data: exam } = await supabase
     .from("exam_definitions")
-    .select("id, name, status")
+    .select("id, name, status, practice_mail_mode")
     .eq("id", id)
     .single();
 
   if (!exam) return NextResponse.json({ error: "Exam not found." }, { status: 404 });
+  if (exam.practice_mail_mode) return NextResponse.json({ error: "Use the practice request to restart this exam." }, { status: 409 });
 
   // Only a fresh exam or one whose last run failed can (re)start the pipeline.
   // Every other status means it's already running or already produced a paper.

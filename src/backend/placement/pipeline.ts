@@ -14,12 +14,12 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { ExamPattern, ExamQuestion, ExamPipelineStatus, ExtractedMaterial } from "@/shared/placement/types";
+import type { ExamPipelineStatus, ExtractedMaterial } from "@/shared/placement/types";
 import { collectExamMaterial } from "./search";
 import { extractMaterial } from "./extract";
 import { processQuestions } from "./process";
 import { reviewExam } from "./reviewer";
-import { generatePaper } from "./generator";
+import { generatePaper, generatePracticePaper } from "./generator";
 
 export const STEP_STATUS_TO_EXAM_STATUS: Record<string, ExamPipelineStatus> = {
   research: "researching",
@@ -33,12 +33,7 @@ export interface PipelineInput {
   examId: string;
   examName: string;
   adminUserId: string;
-}
-
-interface StepResult {
-  pattern?: ExamPattern;
-  questions?: ExamQuestion[];
-  message?: string;
+  requireCompanySources?: boolean;
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -48,11 +43,13 @@ export async function runPipeline(
   input: PipelineInput
 ): Promise<{ ok: boolean; error?: string }> {
   const { examId, examName, adminUserId } = input;
+  let activeStep = "research";
 
   const setStatus = async (status: ExamPipelineStatus, errorMessage?: string | null) => {
     const patch: Record<string, unknown> = { status };
     if (errorMessage !== undefined) patch.error_message = errorMessage;
-    await supabase.from("exam_definitions").update(patch).eq("id", examId);
+    const { error } = await supabase.from("exam_definitions").update(patch).eq("id", examId);
+    if (error) throw new Error("Could not save the exam status.");
   };
 
   const markStep = async (
@@ -62,7 +59,11 @@ export async function runPipeline(
   ) => {
     const patch: Record<string, unknown> = { status };
     if (message) patch.message = message;
-    if (status === "running") patch.started_at = new Date().toISOString();
+    if (status === "running") {
+      activeStep = step;
+      patch.started_at = new Date().toISOString();
+      patch.finished_at = null;
+    }
     if (status === "done" || status === "failed") patch.finished_at = new Date().toISOString();
     await supabase.from("exam_pipeline_steps").update(patch).eq("exam_id", examId).eq("step", step);
   };
@@ -82,7 +83,8 @@ export async function runPipeline(
   };
 
   const storeResearch = async (patch: Record<string, unknown>) => {
-    await supabase.from("exam_research").upsert({ exam_id: examId, ...patch });
+    const { error } = await supabase.from("exam_research").upsert({ exam_id: examId, ...patch }, { onConflict: "exam_id" });
+    if (error) throw new Error("Could not save the exam research.");
   };
 
   try {
@@ -93,6 +95,9 @@ export async function runPipeline(
     await markStep("research", "running", "Searching the web for exam patterns and previous-year questions…");
     const material = await collectExamMaterial(examName);
     await storeResearch({ sources: material.sources, raw_material: [] });
+    if (input.requireCompanySources && !material.sources.some((source) => source.kind !== "fallback")) {
+      throw new Error("No company-specific exam references were found. Check the company name or configure live exam research.");
+    }
     await markStep("research", "done", material.usedCorpus
       ? "Live search unavailable — used the curated seed knowledge base."
       : `Collected ${material.sources.length} sources.`);
@@ -100,7 +105,7 @@ export async function runPipeline(
     // --- 2. Data Extraction Agent ------------------------------------------
     await setStatus("extracting");
     await markStep("extract", "running", "Extracting pattern and questions from the material…");
-    const extracted: ExtractedMaterial = await extractMaterial(examName, material);
+    const extracted: ExtractedMaterial = await extractMaterial(examName, material, input.requireCompanySources);
     await storeResearch({
       pattern: extracted.pattern,
       raw_material: extracted.questions,
@@ -129,7 +134,8 @@ export async function runPipeline(
     // --- 5. Question Paper Generation Agent --------------------------------
     await setStatus("generating");
     await markStep("generate", "running", "Assembling the predicted paper from the blueprint…");
-    const paper = await generatePaper(examName, blueprint, processed.questions);
+    const buildPaper = input.requireCompanySources ? generatePracticePaper : generatePaper;
+    const paper = await buildPaper(examName, blueprint, processed.questions);
 
     // Persist the bank + paper inside one logical flow (no transaction across
     // two tables via PostgREST; a failure here just leaves a retryable exam).
@@ -183,7 +189,7 @@ export async function runPipeline(
       .insert(memberships);
     if (membershipError) throw new Error(`Failed to attach questions: ${membershipError.message}`);
 
-    await markStep("generate", "done", `Paper ready for review: ${paper.items.length} questions, ${paper.totalMarks} marks.`);
+    await markStep("generate", "done", `Practice paper prepared with ${paper.items.length} questions and ${paper.totalMarks} marks.`);
     await setStatus("review");
 
     // A little breathing room so the final status lands after the last step row.
@@ -193,7 +199,7 @@ export async function runPipeline(
     const message = error instanceof Error ? error.message : "Unknown pipeline failure";
     console.error("[placement-pipeline] failed:", error);
     try {
-      await markStep("generate", "failed", message);
+      await markStep(activeStep, "failed", message);
       await setStatus("failed", message);
     } catch {
       // The failure may itself be a DB problem; the exam row keeps 'failed'
