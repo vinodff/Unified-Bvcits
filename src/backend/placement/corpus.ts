@@ -1,7 +1,7 @@
 // Curated knowledge base for the placement exam pipeline.
 //
-// The Web Search Agent prefers LIVE sources (Serper API, then Gemini's
-// googleSearch grounding). This corpus is the deterministic floor: when no
+// The Web Search Agent prefers live sources (OpenAI, or Serper and Gemini
+// when OpenAI isn't configured). This corpus is the deterministic floor: when no
 // search backend is configured, the pipeline still produces a working paper
 // from these verified-flavoured question sets, and the sources list honestly
 // says the corpus was used.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useLang, useT } from "@/frontend/components/i18n/lang-context";
 
 interface PublishedPaper {
   id: string;
@@ -26,14 +27,16 @@ interface AttemptHistory {
   papers: { id: string; title: string; exam_definitions: { name: string } | null } | null;
 }
 
-const STATUS_LABELS: Record<string, string> = {
-  in_progress: "In progress",
-  submitted: "Submitted",
-  auto_submitted: "Auto-submitted",
-  abandoned: "Abandoned",
+const STATUS_LABELS: Record<string, [string, string, string]> = {
+  in_progress: ["In progress", "కొనసాగుతోంది", "जारी है"],
+  submitted: ["Submitted", "సమర్పించారు", "जमा किया"],
+  auto_submitted: ["Auto-submitted", "స్వయంచాలకంగా సమర్పించబడింది", "स्वतः जमा"],
+  abandoned: ["Abandoned", "వదిలేశారు", "छोड़ा गया"],
 };
 
 export function StudentDashboard() {
+  const t = useT();
+  const lang = useLang();
   const [papers, setPapers] = useState<PublishedPaper[]>([]);
   const [attempts, setAttempts] = useState<AttemptHistory[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +57,7 @@ export function StudentDashboard() {
         setAttempts(payload.attempts);
       }
     } catch {
-      setError("Could not load the dashboard.");
+      setError(t("Could not load the dashboard.", "డాష్‌బోర్డ్ లోడ్ కాలేదు.", "डैशबोर्ड लोड नहीं हुआ।"));
     }
   }, []);
 
@@ -73,12 +76,12 @@ export function StudentDashboard() {
       });
       const payload = (await response.json()) as { error?: string; attempt?: { id: string } };
       if (!response.ok) {
-        setError(payload.error ?? "Could not start the attempt.");
+        setError(payload.error ?? t("Could not start the attempt.", "పరీక్ష ప్రారంభం కాలేదు.", "प्रयास शुरू नहीं हुआ।"));
         return;
       }
       window.location.href = `/placement-portal/exam/${paperId}?attempt=${payload.attempt?.id}`;
     } catch {
-      setError("Network error while starting the attempt.");
+      setError(t("Network error while starting the attempt.", "పరీక్ష ప్రారంభించేటప్పుడు నెట్‌వర్క్ లోపం.", "प्रयास शुरू करते समय नेटवर्क त्रुटि।"));
     } finally {
       setStartingId(null);
     }
@@ -94,20 +97,20 @@ export function StudentDashboard() {
 
       {liveAttempt && (
         <section className="rounded-2xl border border-gold-300 bg-gold-50 p-6 shadow-card">
-          <p className="text-xs font-bold uppercase tracking-wider text-gold-700">Active attempt</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-gold-700">{t("Active attempt", "కొనసాగుతున్న పరీక్ష", "चालू प्रयास")}</p>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="font-display text-lg font-bold text-navy">{liveAttempt.papers?.title}</h2>
               <p className="text-sm text-ink-soft">
-                {liveAttempt.papers?.exam_definitions?.name} · started{" "}
-                {new Date(liveAttempt.started_at).toLocaleTimeString()}
+                {liveAttempt.papers?.exam_definitions?.name} · {t("started", "ప్రారంభం", "शुरू")}{" "}
+                {new Date(liveAttempt.started_at).toLocaleTimeString(lang + "-IN")}
               </p>
             </div>
             <a
               href={`/placement-portal/exam/${liveAttempt.papers?.id}?attempt=${liveAttempt.id}`}
               className="rounded-lg bg-navy px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-700"
             >
-              Resume exam →
+              {t("Resume exam →", "పరీక్ష కొనసాగించండి →", "परीक्षा जारी रखें →")}
             </a>
           </div>
         </section>
@@ -115,24 +118,24 @@ export function StudentDashboard() {
 
       {/* Available papers */}
       <section>
-        <h2 className="font-display text-xl font-extrabold text-navy">Available exams</h2>
+        <h2 className="font-display text-xl font-extrabold text-navy">{t("Available exams", "అందుబాటులో ఉన్న పరీక్షలు", "उपलब्ध परीक्षाएँ")}</h2>
         {papers.length === 0 && (
           <p className="mt-3 rounded-xl border border-dashed border-surface-border bg-white p-6 text-sm text-ink-muted">
-            No published exams yet. Faculty will publish predicted papers here.
+            {t("No published exams yet. Faculty will publish predicted papers here.", "ఇంకా ప్రచురించిన పరీక్షలు లేవు. అధ్యాపకులు అంచనా ప్రశ్నపత్రాలను ఇక్కడ ప్రచురిస్తారు.", "अभी कोई प्रकाशित परीक्षा नहीं। शिक्षक अनुमानित प्रश्नपत्र यहाँ प्रकाशित करेंगे।")}
           </p>
         )}
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {papers.map((paper) => (
             <div key={paper.id} className="flex flex-col rounded-2xl border border-surface-border bg-white p-6 shadow-card">
               <p className="text-xs font-bold uppercase tracking-wider text-crimson">
-                {paper.exam_definitions?.name ?? "Exam"}
+                {paper.exam_definitions?.name ?? t("Exam", "పరీక్ష", "परीक्षा")}
               </p>
               <h3 className="mt-1.5 font-display text-lg font-bold text-navy">{paper.title}</h3>
               {paper.description && <p className="mt-1.5 text-sm text-ink-soft">{paper.description}</p>}
               <div className="mt-3 flex flex-wrap gap-2 text-xs text-ink-muted">
-                <span className="rounded-full bg-surface-grey px-2.5 py-1">{paper.questionCount} questions</span>
-                <span className="rounded-full bg-surface-grey px-2.5 py-1">{paper.total_marks} marks</span>
-                <span className="rounded-full bg-surface-grey px-2.5 py-1">{paper.duration_minutes} min</span>
+                <span className="rounded-full bg-surface-grey px-2.5 py-1">{t(`${paper.questionCount} questions`, `${paper.questionCount} ప్రశ్నలు`, `${paper.questionCount} प्रश्न`)}</span>
+                <span className="rounded-full bg-surface-grey px-2.5 py-1">{t(`${paper.total_marks} marks`, `${paper.total_marks} మార్కులు`, `${paper.total_marks} अंक`)}</span>
+                <span className="rounded-full bg-surface-grey px-2.5 py-1">{t(`${paper.duration_minutes} min`, `${paper.duration_minutes} నిమి`, `${paper.duration_minutes} मिनट`)}</span>
               </div>
               <div className="mt-auto pt-4">
                 <button
@@ -140,7 +143,7 @@ export function StudentDashboard() {
                   disabled={startingId === paper.id}
                   className="w-full rounded-lg bg-gold px-4 py-2.5 text-sm font-semibold text-navy transition hover:bg-gold-400 disabled:opacity-50"
                 >
-                  {startingId === paper.id ? "Starting…" : "Start exam"}
+                  {startingId === paper.id ? t("Starting…", "ప్రారంభమవుతోంది…", "शुरू हो रहा है…") : t("Start exam", "పరీక్ష ప్రారంభించండి", "परीक्षा शुरू करें")}
                 </button>
               </div>
             </div>
@@ -150,20 +153,20 @@ export function StudentDashboard() {
 
       {/* History */}
       <section>
-        <h2 className="font-display text-xl font-extrabold text-navy">Your attempts</h2>
+        <h2 className="font-display text-xl font-extrabold text-navy">{t("Your attempts", "మీ ప్రయత్నాలు", "आपके प्रयास")}</h2>
         {attempts.length === 0 && (
-          <p className="mt-3 text-sm text-ink-muted">You have not attempted any exams yet.</p>
+          <p className="mt-3 text-sm text-ink-muted">{t("You have not attempted any exams yet.", "మీరు ఇంకా ఏ పరీక్షా రాయలేదు.", "आपने अभी कोई परीक्षा नहीं दी है।")}</p>
         )}
         {attempts.length > 0 && (
           <div className="mt-4 overflow-x-auto rounded-2xl border border-surface-border bg-white shadow-card">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="border-b border-surface-border bg-surface-grey text-xs uppercase tracking-wider text-ink-muted">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Paper</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                  <th className="px-4 py-3 font-semibold">Score</th>
-                  <th className="px-4 py-3 font-semibold">Percentile</th>
-                  <th className="px-4 py-3 font-semibold">Date</th>
+                  <th className="px-4 py-3 font-semibold">{t("Paper", "ప్రశ్నపత్రం", "प्रश्नपत्र")}</th>
+                  <th className="px-4 py-3 font-semibold">{t("Status", "స్థితి", "स्थिति")}</th>
+                  <th className="px-4 py-3 font-semibold">{t("Score", "స్కోరు", "अंक")}</th>
+                  <th className="px-4 py-3 font-semibold">{t("Percentile", "పర్సెంటైల్", "पर्सेंटाइल")}</th>
+                  <th className="px-4 py-3 font-semibold">{t("Date", "తేదీ", "तिथि")}</th>
                   <th className="px-4 py-3" />
                 </tr>
               </thead>
@@ -184,7 +187,7 @@ export function StudentDashboard() {
                             : "bg-surface-grey text-ink-soft"
                         }`}
                       >
-                        {STATUS_LABELS[attempt.status] ?? attempt.status}
+                        {STATUS_LABELS[attempt.status] ? t(...STATUS_LABELS[attempt.status]) : attempt.status}
                       </span>
                     </td>
                     <td className="px-4 py-3">
@@ -203,10 +206,10 @@ export function StudentDashboard() {
                       {attempt.percentile === null ? "—" : `${attempt.percentile}%`}
                     </td>
                     <td className="px-4 py-3 text-ink-soft">
-                      {new Date(attempt.started_at).toLocaleDateString()}
+                      {new Date(attempt.started_at).toLocaleDateString(lang + "-IN")}
                       {attempt.violation_count > 0 && (
                         <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-600">
-                          {attempt.violation_count} alerts
+                          {t(`${attempt.violation_count} alerts`, `${attempt.violation_count} హెచ్చరికలు`, `${attempt.violation_count} चेतावनियाँ`)}
                         </span>
                       )}
                     </td>
@@ -216,7 +219,7 @@ export function StudentDashboard() {
                           href={`/placement-portal/result/${attempt.id}`}
                           className="text-sm font-semibold text-crimson hover:underline"
                         >
-                          Result →
+                          {t("Result →", "ఫలితం →", "परिणाम →")}
                         </a>
                       )}
                       {attempt.status === "in_progress" && attempt.papers && (
@@ -224,7 +227,7 @@ export function StudentDashboard() {
                           href={`/placement-portal/exam/${attempt.papers.id}?attempt=${attempt.id}`}
                           className="text-sm font-semibold text-crimson hover:underline"
                         >
-                          Resume →
+                          {t("Resume →", "కొనసాగించు →", "जारी रखें →")}
                         </a>
                       )}
                     </td>

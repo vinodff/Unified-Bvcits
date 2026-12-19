@@ -17,7 +17,7 @@ import { pageItemsToText } from "./pdf-text";
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
-export type ExtractResult = { ok: true; text: string } | { ok: false; error: string };
+export type ExtractResult = { ok: true; text: string } | { ok: false; error: string; noText?: boolean };
 
 /** %PDF- — the only file signature we accept for the PDF path. */
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d];
@@ -80,7 +80,7 @@ export async function extractResumeText(file: File): Promise<ExtractResult> {
       const merged = await extractPdfLines(pdf);
 
       if (!merged.trim()) {
-        return { ok: false, error: "That PDF has no selectable text — it may be a scan. Paste your resume text instead." };
+        return { ok: false, noText: true, error: "That PDF has no selectable text — it may be a scan. Paste your resume text instead." };
       }
       return { ok: true, text: merged.slice(0, 40000) };
     } catch {

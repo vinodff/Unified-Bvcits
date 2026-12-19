@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Create (or reset) the demo accounts shown on the login page.
 //
-//   node scripts/seed-demo.mjs           create/refresh the four demo accounts
+//   node scripts/seed-demo.mjs           create/refresh the five local demo accounts
+//   node scripts/seed-demo.mjs --ensure-local  only add missing users and trusted claims
 //   node scripts/seed-demo.mjs --remove  delete them again
 //
 // These accounts exist so a reviewer can see what each role unlocks without
@@ -11,6 +12,7 @@
 // real data. A demo admin is a real admin.
 
 import { readFileSync } from "node:fs";
+import { parseEnv } from "node:util";
 import { createClient } from "@supabase/supabase-js";
 
 export const DEMO_PASSWORD = "BvcitsDemo#2026";
@@ -32,6 +34,7 @@ const ACCOUNTS = [
   { email: "demo.student@example.com", role: "student", fullName: "Demo Student", department: "CSE", extra: { roll_number: "DEMO-CSE-001", study_year: 3, section: "A" } },
   { email: "demo.parent@example.com", role: "parent", fullName: "Demo Parent", department: null, extra: {} },
   { email: "demo.faculty@example.com", role: "faculty", fullName: "Demo Faculty", department: "CSE", extra: { employee_id: "DEMO-EMP-001" } },
+  { email: "demo.hod@example.com", role: "faculty", bridgeRole: "hod", fullName: "Demo HoD", department: "CSE", extra: { employee_id: "DEMO-HOD-001" } },
   { email: "demo.admin@example.com", role: "admin", fullName: "Demo Administrator", department: null, extra: {} },
 ];
 
@@ -138,30 +141,44 @@ async function remove(supabase) {
   console.log(`  academic records: ${subjectIds.length} demo subjects (and their timetable slots) deleted`);
 }
 
-async function seed(supabase) {
+async function seed(supabase, ensureOnly) {
   const ids = {};
 
   for (const account of ACCOUNTS) {
     const existing = await findUserByEmail(supabase, account.email);
+    // The departmental approver has a faculty profile and a separate, trusted
+    // Auth claim. Keep their ID distinct from the faculty member teaching CS301.
+    const idKey = account.bridgeRole ?? account.role;
+    const claims = {
+      ...(account.department && { campus_department: account.department }),
+      ...(account.bridgeRole && { campus_role: account.bridgeRole }),
+    };
 
     if (existing) {
-      // Reset the password so a half-configured leftover account still works.
+      // Preserve administrator changes, including a revoked HOD assignment.
+      if (ensureOnly) continue;
       const { error } = await supabase.auth.admin.updateUserById(existing.id, {
-        password: DEMO_PASSWORD,
-        email_confirm: true,
+        app_metadata: { ...existing.app_metadata, ...claims },
+        password: DEMO_PASSWORD, email_confirm: true,
       });
       if (error) throw new Error(`${account.email}: ${error.message}`);
-      ids[account.role] = existing.id;
+      ids[idKey] = existing.id;
       console.log(`  ${account.email}: reset`);
     } else {
       const { data, error } = await supabase.auth.admin.createUser({
         email: account.email,
+        app_metadata: claims,
         password: DEMO_PASSWORD,
         email_confirm: true,
-        user_metadata: { full_name: account.fullName },
+        user_metadata: {
+          full_name: account.fullName,
+          ...(account.role === "student" && {
+            opportunity_preferences: JSON.parse(readFileSync(new URL("./demo-preferences.json", import.meta.url), "utf8")),
+          }),
+        },
       });
       if (error) throw new Error(`${account.email}: ${error.message}`);
-      ids[account.role] = data.user.id;
+      ids[idKey] = data.user.id;
       console.log(`  ${account.email}: created`);
     }
 
@@ -175,10 +192,13 @@ async function seed(supabase) {
         department: account.department,
         ...account.extra,
       })
-      .eq("id", ids[account.role]);
+      .eq("id", ids[idKey])
+      .select("id").single();
 
     if (profileError) throw new Error(`${account.email} profile: ${profileError.message}`);
   }
+
+  if (ensureOnly) return;
 
   // Authored by the demo faculty member so the announcements have a real author.
   const author = ids.faculty;
@@ -205,8 +225,7 @@ async function seed(supabase) {
 
   await seedAcademics(supabase, ids);
 
-  console.log(`\nPassword for every demo account: ${DEMO_PASSWORD}`);
-  console.log("Set NEXT_PUBLIC_DEMO_LOGINS=1 in .env.local to show them on /login.");
+  console.log("Demo accounts are ready. Select a role on the local sign-in page.");
 }
 
 /**
@@ -371,15 +390,23 @@ async function seedAcademics(supabase, ids) {
 }
 
 async function main() {
-  loadEnv();
-
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SECRET_KEY;
+  const ensureOnly = process.argv.includes("--ensure-local");
+  const localSetup = ensureOnly || process.argv.includes("--seed-local");
+  if (!localSetup) loadEnv();
+  const config = localSetup
+    ? parseEnv(readFileSync(new URL("../.data/local-supabase/app.env", import.meta.url), "utf8"))
+    : process.env;
+  const url = config.NEXT_PUBLIC_SUPABASE_URL;
+  const key = config.SUPABASE_SECRET_KEY;
   if (!url || !key) {
     console.error("NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY must be set in .env.local.");
     process.exit(1);
   }
 
+  if (localSetup ? url !== "http://127.0.0.1:54321" : !["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname)) {
+    throw new Error("Demo accounts can only be managed in a local Supabase project.");
+  }
+  if (localSetup && process.argv.includes("--remove")) throw new Error("Local setup cannot remove accounts.");
   const supabase = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -390,8 +417,8 @@ async function main() {
     return;
   }
 
-  console.log("Seeding demo accounts…");
-  await seed(supabase);
+  console.log(ensureOnly ? "Checking local demo roles…" : "Seeding demo accounts…");
+  await seed(supabase, ensureOnly);
 }
 
 main().catch((error) => {

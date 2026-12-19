@@ -356,7 +356,7 @@ export function BlogPostDetail({ id, onBack }: { id: string; onBack: () => void 
                       {img.sectionIndex != null ? ` #${img.sectionIndex}` : ""} · {img.width}×{img.height}
                     </span>
                     <Pill tone={img.photoBacked ? "success" : "neutral"}>
-                      {img.photoBacked ? "real photograph" : "brand graphic"}
+                      {img.sourceNote?.startsWith("AI-generated") ? "AI illustration" : img.photoBacked ? "real photograph" : "brand graphic"}
                     </Pill>
                     <span className="mt-1 block text-ink-muted">{img.sourceNote}</span>
                   </li>

@@ -1,23 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { processQuery } from "@/shared/campus-agent/engine";
-import { buildFactSheet, extractNumbers } from "@/shared/campus-agent/facts";
 import { HOD_DIRECTORY } from "@/shared/data/bvcits-bot-knowledge";
-import { resolveDepartment } from "@/shared/campus-agent/catalog";
-import { tokenize } from "@/shared/campus-agent/normalize";
+import { answerAssistant } from "@/shared/bridge/assistant";
+import { assistantLanguage } from "@/shared/campus-agent/language";
 import { EMPTY_CONTEXT, type ConversationContext } from "@/shared/campus-agent/types";
-import { generateNaturalReply, isGeminiConfigured, type GeminiTurn } from "@/backend/gemini";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /** Long enough for any real question; short enough to bound prompt cost and abuse. */
 const MAX_QUERY_LENGTH = 400;
-/** Turns of context sent to the model. Older turns add latency without adding much. */
-const MAX_HISTORY_TURNS = 6;
-
-// Fixed-window limiter. Per-instance and in-memory, which is the right size for this
-// deployment — it stops a single tab hammering the paid API. A multi-instance deployment
-// would need a shared store (Redis/Upstash) for this to hold globally.
+// Per-instance request limit for the public assistant.
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX = 25;
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
@@ -50,8 +42,6 @@ interface AssistantRequestBody {
   query?: unknown;
   language?: unknown;
   context?: unknown;
-  history?: unknown;
-  groundedOnly?: unknown;
 }
 
 function parseContext(value: unknown): ConversationContext {
@@ -64,51 +54,6 @@ function parseContext(value: unknown): ConversationContext {
   };
 }
 
-function parseHistory(value: unknown): GeminiTurn[] {
-  if (!Array.isArray(value)) return [];
-  return value
-    .filter(
-      (item): item is { role: string; text: string } =>
-        Boolean(item) &&
-        typeof item === "object" &&
-        typeof (item as { text?: unknown }).text === "string" &&
-        typeof (item as { role?: unknown }).role === "string",
-    )
-    .map((item) => ({
-      role: item.role === "model" ? ("model" as const) : ("user" as const),
-      text: item.text.slice(0, MAX_QUERY_LENGTH),
-    }))
-    .slice(-MAX_HISTORY_TURNS);
-}
-
-/** Strips markdown so the model sees prose, not formatting. */
-function toPlainText(markdown: string): string {
-  return markdown
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/[*_`#>]/g, "")
-    .replace(/\n{2,}/g, ". ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-/**
- * Rejects a reply that states a number we never supplied.
- *
- * Catches the failure that matters most — an invented fee, phone number or seat count.
- * It cannot catch a number written as words ("ముప్పై ఐదు వేలు"), which is exactly how the
- * model is asked to write them for speech, so this is a backstop rather than a proof.
- * The authoritative figure always remains visible in the deterministic card on screen.
- */
-function hasOnlyGroundedNumbers(candidate: string, facts: string, question: string): boolean {
-  const allowed = extractNumbers(`${facts}\n${question}`);
-  for (const number of extractNumbers(candidate)) {
-    // Small integers are ordinary speech ("2 years", "1 more"), not factual claims.
-    if (number.length <= 2) continue;
-    if (!allowed.has(number)) return false;
-  }
-  return true;
-}
-
 export async function POST(req: NextRequest) {
   if (isRateLimited(clientKeyFor(req))) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429 });
@@ -116,7 +61,9 @@ export async function POST(req: NextRequest) {
 
   let body: AssistantRequestBody;
   try {
-    body = (await req.json()) as AssistantRequestBody;
+    const value: unknown = await req.json();
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Expected an object");
+    body = value;
   } catch {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
@@ -129,68 +76,30 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "query is too long" }, { status: 400 });
   }
 
-  const language = body.language === "en" ? "en" : "te";
+  const language = assistantLanguage(body.language);
   const context = parseContext(body.context);
-  const history = parseHistory(body.history);
-
-  // Retrieval always runs first: it produces the facts, the links and the cards, and it
-  // is what the response falls back to whenever the model cannot be used.
-  const { reply, context: nextContext } = processQuery(query, context);
-  const dept = resolveDepartment(tokenize(query));
-  const facts = buildFactSheet(reply.topic, dept);
-
-  const groundedTelugu = reply.spokenTelugu;
-  const groundedEnglish = reply.spokenEnglish;
-
-  let naturalText = "";
-  let source: "gemini" | "grounded" = "grounded";
-  let rejection: string | undefined;
-  let model: string | undefined;
-
-  // The dashboard needs the source-backed answer only, including when an LLM key exists.
-  if (body.groundedOnly !== true && isGeminiConfigured()) {
-    const result = await generateNaturalReply({
-      question: query,
-      facts,
-      groundedAnswer: toPlainText(language === "te" ? reply.replyTelugu : reply.replyEnglish),
-      language,
-      history,
-    });
-    model = result.model;
-
-    if (result.text && hasOnlyGroundedNumbers(result.text, facts, query)) {
-      naturalText = result.text;
-      source = "gemini";
-    } else {
-      // A reply that states a number we never supplied is discarded outright — the
-      // templated answer is worth more than fluent phrasing with an invented figure.
-      rejection = result.rejection ?? "ungrounded-number";
-      if (rejection === "ungrounded-number") {
-        console.warn(`[assistant] discarded ${model ?? "model"} reply: ungrounded number`);
-      }
-    }
+  // Search published circulars only with the same role and department as the portal feed.
+  const latestCircular = /\b(?:latest|newest|most recent) (?:published )?(?:circular|notice)(?:s)?\b/i.test(query)
+    || /(?:తాజా|ఇటీవలి).*(?:సర్క్యులర్|ప్రకటన)|(?:नवीनतम|ताज़ा|ताजा).*(?:परिपत्र|सूचना)/u.test(query);
+  if (latestCircular) {
+    const [{ getSessionUser }, { bridgeActor }, { listPublished }] = await Promise.all([
+      import("@/backend/auth/server"), import("@/backend/bridge/permissions"), import("@/backend/bridge/circulars"),
+    ]);
+    const user = await getSessionUser();
+    const actor = user ? bridgeActor(user) : null;
+    const row = actor ? listPublished(actor, 1)[0] : undefined;
+    const en = row ? `Latest published circular · ${row.title}` : actor ? "There are no published circulars for your account." : "Sign in to view published circulars for your department.";
+    const te = row ? `తాజా ప్రచురిత సర్క్యులర్ · ${row.title}` : actor ? "మీ ఖాతాకు ప్రచురించిన సర్క్యులర్లు లేవు." : "మీ విభాగం సర్క్యులర్లను చూడటానికి సైన్ ఇన్ చేయండి.";
+    const hi = row ? `नवीनतम प्रकाशित परिपत्र · ${row.title}` : actor ? "आपके खाते के लिए कोई प्रकाशित परिपत्र नहीं है।" : "अपने विभाग के प्रकाशित परिपत्र देखने के लिए साइन इन करें।";
+    const title = language === "te" ? "ప్రచురించిన సర్క్యులర్లు" : language === "hi" ? "प्रकाशित परिपत्र" : "Published circulars";
+    return NextResponse.json({
+      replyEnglish: en, replyTelugu: te, replyHindi: hi,
+      spokenEnglish: en, spokenTelugu: te, spokenHindi: hi,
+      context, source: "grounded", quickReplies: [], actionCards: [],
+      citations: [{ title, url: "/dashboard/circulars" + (row ? "#" + row.id : "") }],
+    }, { headers: { "Cache-Control": "private, no-store" } });
   }
-
-  const spokenTelugu = source === "gemini" && language === "te" ? naturalText : groundedTelugu;
-  const spokenEnglish = source === "gemini" && language === "en" ? naturalText : groundedEnglish;
-
-  return NextResponse.json({
-    topic: reply.topic,
-    // Natural prose replaces the templated lead line, while the deterministic detail
-    // block below it keeps the exact figures and the real links.
-    replyTelugu: source === "gemini" && language === "te" ? naturalText : reply.replyTelugu,
-    replyEnglish: source === "gemini" && language === "en" ? naturalText : reply.replyEnglish,
-    detailTelugu: source === "gemini" ? reply.replyTelugu : undefined,
-    detailEnglish: source === "gemini" ? reply.replyEnglish : undefined,
-    spokenTelugu,
-    spokenEnglish,
-    actionCards: reply.actionCards,
-    quickReplies: reply.quickReplies,
-    isFallback: reply.isFallback,
-    context: nextContext,
-    source,
-    // Diagnostics only — never rendered to the visitor.
-    rejection,
-    model,
-  });
+  // Keep the cited record and the text sent to speech on the same answer path.
+  const answer = answerAssistant(query, language, context);
+  return NextResponse.json({ ...answer, source: "grounded" });
 }

@@ -10,24 +10,21 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /**
  * Save an opportunity, or move it along the application tracker.
  *
- * Authorization is enforced twice, as in the announcements actions. `can()`
- * gives a useful message; the real boundary is the RLS policy
- * `opportunity_saves_insert_own`, which pins user_id to auth.uid() — a crafted
- * request that skips this action still cannot write a row onto someone else's
- * account.
+ * `can()` checks the role. The `opportunity_saves_insert_own` RLS policy
+ * pins user_id to auth.uid() even when a request bypasses this action.
  *
  * The upsert is what makes this idempotent: clicking "Save" on something
  * already saved updates the status rather than raising a duplicate-key error.
  */
-export async function setSavedStatus(formData: FormData): Promise<void> {
+export async function setSavedStatus(formData: FormData): Promise<boolean> {
   const user = await getSessionUser();
-  if (!user || !can(user.role, "opportunities.read")) return;
+  if (!user || !can(user.role, "opportunities.read")) return false;
 
   const opportunityId = String(formData.get("opportunityId") ?? "");
-  if (!UUID.test(opportunityId)) return;
+  if (!UUID.test(opportunityId)) return false;
 
   const status = formData.get("status");
-  if (!isTrackerStatus(status)) return;
+  if (!isTrackerStatus(status)) return false;
 
   const supabase = await createClient();
   const { error } = await supabase.from("opportunity_saves").upsert(
@@ -35,18 +32,22 @@ export async function setSavedStatus(formData: FormData): Promise<void> {
     { onConflict: "user_id,opportunity_id" }
   );
 
-  if (error) console.error("[opportunities] save failed:", error.message);
+  if (error) {
+    console.error("[opportunities] save failed:", error.message);
+    return false;
+  }
 
   revalidatePath("/dashboard/opportunities");
+  return true;
 }
 
 /** Remove a saved opportunity entirely. */
-export async function removeSaved(formData: FormData): Promise<void> {
+export async function removeSaved(formData: FormData): Promise<boolean> {
   const user = await getSessionUser();
-  if (!user) return;
+  if (!user) return false;
 
   const opportunityId = String(formData.get("opportunityId") ?? "");
-  if (!UUID.test(opportunityId)) return;
+  if (!UUID.test(opportunityId)) return false;
 
   const supabase = await createClient();
   // RLS restricts the delete to this user's own row; the eq() on user_id is
@@ -57,7 +58,11 @@ export async function removeSaved(formData: FormData): Promise<void> {
     .eq("opportunity_id", opportunityId)
     .eq("user_id", user.id);
 
-  if (error) console.error("[opportunities] unsave failed:", error.message);
+  if (error) {
+    console.error("[opportunities] unsave failed:", error.message);
+    return false;
+  }
 
   revalidatePath("/dashboard/opportunities");
+  return true;
 }

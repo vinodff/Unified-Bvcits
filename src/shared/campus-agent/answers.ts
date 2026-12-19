@@ -561,9 +561,9 @@ export function answerGreeting(): AgentReply {
   return {
     topic: "greeting",
     replyTelugu: `నమస్కారం! 🙏 BVCITS గురించి ఏమైనా అడగండి — ఫీజు, HOD, ప్లేస్‌మెంట్స్, అడ్మిషన్.`,
-    replyEnglish: `Namaskaram! 🙏 Ask me anything about BVCITS — fees, HODs, placements, admissions.`,
+    replyEnglish: "Hello! Ask me about BVCITS fees, admissions, placements or campus directions.",
     spokenTelugu: `నమస్కారం! ఏం కావాలో అడగండి.`,
-    spokenEnglish: `Namaskaram! What would you like to know?`,
+    spokenEnglish: "Hello! What would you like to know about BVCITS?",
     actionCards: [],
     quickReplies: [
       qr("💰 ఫీజు", "💰 Fee", "fee structure"),

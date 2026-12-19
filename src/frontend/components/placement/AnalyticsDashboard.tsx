@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useT } from "@/frontend/components/i18n/lang-context";
 
 interface StatsPayload {
   paper: { id: string; title: string; examName: string; totalMarks: number };
@@ -28,6 +29,7 @@ interface StatsPayload {
 }
 
 export function AnalyticsDashboard() {
+  const t = useT();
   const [papers, setPapers] = useState<Array<{ id: string; title: string }>>([]);
   const [paperId, setPaperId] = useState<string | null>(null);
   const [stats, setStats] = useState<StatsPayload | null>(null);
@@ -43,7 +45,7 @@ export function AnalyticsDashboard() {
       setPapers(payload.papers);
       if (payload.papers.length > 0 && !paperId) setPaperId(payload.papers[0].id);
     } catch {
-      setError("Could not load papers.");
+      setError(t("Could not load papers.", "ప్రశ్నపత్రాలు లోడ్ కాలేదు.", "प्रश्नपत्र लोड नहीं हुए।"));
     }
   }, [paperId]);
 
@@ -56,12 +58,12 @@ export function AnalyticsDashboard() {
     try {
       const response = await fetch(`/api/placement/stats?paperId=${encodeURIComponent(selectedId)}`);
       if (!response.ok) {
-        setError("Could not load analytics.");
+        setError(t("Could not load analytics.", "విశ్లేషణ లోడ్ కాలేదు.", "विश्लेषण लोड नहीं हुआ।"));
         return;
       }
       setStats((await response.json()) as StatsPayload);
     } catch {
-      setError("Network error while loading analytics.");
+      setError(t("Network error while loading analytics.", "విశ్లేషణ లోడ్ చేసేటప్పుడు నెట్‌వర్క్ లోపం.", "विश्लेषण लोड करते समय नेटवर्क त्रुटि।"));
     }
   }, []);
 
@@ -78,7 +80,7 @@ export function AnalyticsDashboard() {
       {error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
       <label className="flex items-center gap-2 text-sm text-ink-muted">
-        Paper
+        {t("Paper", "ప్రశ్నపత్రం", "प्रश्नपत्र")}
         <select
           value={paperId ?? ""}
           onChange={(event) => setPaperId(event.target.value)}
@@ -94,21 +96,21 @@ export function AnalyticsDashboard() {
 
       {!stats ? (
         <div className="rounded-2xl border border-dashed border-surface-border bg-white p-10 text-center text-sm text-ink-muted">
-          {papers.length === 0 ? "No papers yet — analytics appear once students attempt a published paper." : "Loading analytics…"}
+          {papers.length === 0 ? t("No papers yet — analytics appear once students attempt a published paper.", "ఇంకా ప్రశ్నపత్రాలు లేవు — విద్యార్థులు ప్రచురించిన పత్రం రాసిన తర్వాత విశ్లేషణ కనిపిస్తుంది.", "अभी कोई प्रश्नपत्र नहीं — विद्यार्थियों के प्रकाशित प्रश्नपत्र देने पर विश्लेषण दिखेगा।") : t("Loading analytics…", "విశ్లేషణ లోడ్ అవుతోంది…", "विश्लेषण लोड हो रहा है…")}
         </div>
       ) : (
         <>
           {/* Summary cards */}
           <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {[
-              [String(stats.summary.totalAttempts), "Attempts"],
-              [`${stats.summary.avgPercent}%`, "Average score"],
-              [stats.summary.highestPercent === null ? "—" : `${stats.summary.highestPercent}%`, "Highest score"],
+              [String(stats.summary.totalAttempts), t("Attempts", "ప్రయత్నాలు", "प्रयास")],
+              [`${stats.summary.avgPercent}%`, t("Average score", "సగటు స్కోరు", "औसत अंक")],
+              [stats.summary.highestPercent === null ? "—" : `${stats.summary.highestPercent}%`, t("Highest score", "అత్యధిక స్కోరు", "उच्चतम अंक")],
               [
                 stats.summary.avgTimeSec === null
                   ? "—"
                   : `${Math.floor(stats.summary.avgTimeSec / 60)}m ${stats.summary.avgTimeSec % 60}s`,
-                "Average time",
+                t("Average time", "సగటు సమయం", "औसत समय"),
               ],
             ].map(([value, label]) => (
               <div key={label} className="rounded-2xl border border-surface-border bg-white p-5 shadow-card">
@@ -120,7 +122,7 @@ export function AnalyticsDashboard() {
 
           {/* Distribution */}
           <section className="rounded-2xl border border-surface-border bg-white p-6 shadow-card">
-            <h2 className="font-display text-lg font-bold text-navy">Score distribution</h2>
+            <h2 className="font-display text-lg font-bold text-navy">{t("Score distribution", "స్కోరు పంపిణీ", "अंक वितरण")}</h2>
             <div className="mt-4 flex h-40 items-end gap-4">
               {stats.distribution.map((band) => (
                 <div key={band.label} className="flex flex-1 flex-col items-center gap-2">
@@ -138,15 +140,15 @@ export function AnalyticsDashboard() {
           <div className="grid gap-6 lg:grid-cols-2">
             {/* Topic performance */}
             <section className="rounded-2xl border border-surface-border bg-white p-6 shadow-card">
-              <h2 className="font-display text-lg font-bold text-navy">Topic performance</h2>
-              {stats.topics.length === 0 && <p className="mt-3 text-sm text-ink-muted">No answer data yet.</p>}
+              <h2 className="font-display text-lg font-bold text-navy">{t("Topic performance", "అంశాల వారీ ప్రదర్శన", "विषयवार प्रदर्शन")}</h2>
+              {stats.topics.length === 0 && <p className="mt-3 text-sm text-ink-muted">{t("No answer data yet.", "ఇంకా జవాబుల డేటా లేదు.", "अभी उत्तर डेटा नहीं।")}</p>}
               <div className="mt-4 space-y-3">
                 {stats.topics.map((topic) => (
                   <div key={topic.topic}>
                     <div className="flex items-center justify-between text-sm">
                       <span className="font-medium text-navy">{topic.topic}</span>
                       <span className="text-xs text-ink-muted">
-                        {topic.accuracy}% acc · {topic.avgTimeSec === null ? "—" : `${topic.avgTimeSec}s`} avg
+                        {topic.accuracy}% {t("acc", "ఖచ్చితత్వం", "सटीकता")} · {topic.avgTimeSec === null ? "—" : `${topic.avgTimeSec}s`} {t("avg", "సగటు", "औसत")}
                       </span>
                     </div>
                     <div className="mt-1.5 flex gap-1">
@@ -162,9 +164,9 @@ export function AnalyticsDashboard() {
 
             {/* Violations */}
             <section className="rounded-2xl border border-surface-border bg-white p-6 shadow-card">
-              <h2 className="font-display text-lg font-bold text-navy">Proctoring alerts</h2>
+              <h2 className="font-display text-lg font-bold text-navy">{t("Proctoring alerts", "పర్యవేక్షణ హెచ్చరికలు", "निगरानी चेतावनियाँ")}</h2>
               {stats.violationTypes.length === 0 && (
-                <p className="mt-3 text-sm text-ink-muted">No alerts recorded. Clean sessions.</p>
+                <p className="mt-3 text-sm text-ink-muted">{t("No alerts recorded. Clean sessions.", "హెచ్చరికలు లేవు. శుభ్రమైన సెషన్లు.", "कोई चेतावनी नहीं। साफ़ सत्र।")}</p>
               )}
               <div className="mt-4 space-y-3">
                 {stats.violationTypes.map((violation) => (
@@ -185,11 +187,11 @@ export function AnalyticsDashboard() {
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="border-b border-surface-border bg-surface-grey text-xs uppercase tracking-wider text-ink-muted">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Student</th>
-                  <th className="px-4 py-3 font-semibold">Score</th>
-                  <th className="px-4 py-3 font-semibold">Time</th>
-                  <th className="px-4 py-3 font-semibold">Alerts</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3 font-semibold">{t("Student", "విద్యార్థి", "विद्यार्थी")}</th>
+                  <th className="px-4 py-3 font-semibold">{t("Score", "స్కోరు", "अंक")}</th>
+                  <th className="px-4 py-3 font-semibold">{t("Time", "సమయం", "समय")}</th>
+                  <th className="px-4 py-3 font-semibold">{t("Alerts", "హెచ్చరికలు", "चेतावनियाँ")}</th>
+                  <th className="px-4 py-3 font-semibold">{t("Status", "స్థితి", "स्थिति")}</th>
                   <th className="px-4 py-3" />
                 </tr>
               </thead>
@@ -225,7 +227,7 @@ export function AnalyticsDashboard() {
                         href={`/placement-portal/result/${attempt.id}`}
                         className="text-sm font-semibold text-crimson hover:underline"
                       >
-                        View →
+                        {t("View →", "చూడండి →", "देखें →")}
                       </a>
                     </td>
                   </tr>

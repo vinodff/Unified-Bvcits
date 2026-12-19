@@ -73,6 +73,8 @@ export interface OpportunityCandidate {
   description?: string | null;
   /** ISO date (YYYY-MM-DD). Null when the source states no deadline. */
   deadline?: string | null;
+  /** Exact cutoff, only when supplied by a live registration feed. */
+  closesAt?: string | null;
   postedAt?: string | null;
 }
 

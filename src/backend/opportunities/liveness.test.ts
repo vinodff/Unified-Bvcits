@@ -1,16 +1,87 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   FAILURE_LIMIT,
+  checkLiveness,
   extractValidThrough,
   findTombstone,
   judge,
   nextFailureCount,
+  readHtml,
+  safeFetchPage,
   shouldRetire,
   visibleText,
   type ProbeOutcome,
 } from "./liveness";
 
 const NOW = new Date("2026-09-04T10:00:00.000Z");
+
+describe("bounded opportunity requests", () => {
+  const url = "https://jobs.lever.co/board/123";
+  afterEach(() => vi.unstubAllGlobals());
+
+  test.each([
+    "https://127.0.0.1/",
+    "http://jobs.lever.co/abc",
+    "https://jobs.lever.co.example.com/abc",
+    "https://jobs.lever.co:8080/abc",
+    "https://user:password@jobs.lever.co/abc",
+    "https://bit.ly/foo",
+  ])("rejects untrusted initial or redirected URLs before requesting them (%s)", async (unsafe) => {
+    const mock = vi.fn(async () => Response.redirect(unsafe, 302));
+    vi.stubGlobal("fetch", mock);
+    const signal = new AbortController().signal;
+    await expect(safeFetchPage(unsafe, signal)).rejects.toThrow("Untrusted");
+    expect(mock).not.toHaveBeenCalled();
+    await expect(safeFetchPage(url, signal)).rejects.toThrow("Untrusted");
+    expect(mock).toHaveBeenCalledExactlyOnceWith(url, expect.objectContaining({ redirect: "manual", signal }));
+  });
+
+  test("follows safe relative and cross-board redirects within a single time budget", async () => {
+    const mock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 301, headers: { location: "/new" } }))
+      .mockResolvedValueOnce(Response.redirect("https://jobs.ashbyhq.com/board/123", 307))
+      .mockResolvedValueOnce(new Response("Apply"));
+    vi.stubGlobal("fetch", mock);
+    const signal = new AbortController().signal;
+    expect(await (await safeFetchPage(url, signal)).text()).toBe("Apply");
+    expect(mock).toHaveBeenNthCalledWith(2, "https://jobs.lever.co/new", expect.objectContaining({ signal }));
+    expect(mock).toHaveBeenNthCalledWith(3, "https://jobs.ashbyhq.com/board/123", expect.objectContaining({ signal }));
+  });
+
+  test("halts redirect loops and counts them as inconclusive", async () => {
+    const mock = vi.fn(async () => Response.redirect(url));
+    vi.stubGlobal("fetch", mock);
+    expect((await checkLiveness(url, NOW)).verdict).toBe("unreachable");
+    expect(mock).toHaveBeenCalledTimes(5);
+  });
+
+  test("the 404 control uses the same signal and cannot follow untrusted redirects", async () => {
+    const mock = vi.fn()
+      .mockResolvedValueOnce(new Response("missing", { status: 404 }))
+      .mockResolvedValueOnce(Response.redirect("https://untrusted.example/"));
+    vi.stubGlobal("fetch", mock);
+    await checkLiveness(url, NOW);
+    expect(mock).toHaveBeenCalledTimes(2);
+    expect(mock.mock.calls[1][1].signal).toBe(mock.mock.calls[0][1].signal);
+  });
+
+  test("limits UTF-8 bytes across chunks and cancels an unfinished response", async () => {
+    const bytes = new TextEncoder().encode("é".repeat(200_100));
+    const cancel = vi.fn();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes.subarray(0, 3));
+        controller.enqueue(bytes.subarray(3));
+      },
+      cancel,
+    });
+    const html = await readHtml(new Response(body));
+    expect(html.length).toBe(200_000);
+    expect(html).not.toContain("�");
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(await readHtml(new Response(null))).toBe("");
+  });
+});
 
 /** A live page: 200, real content, nothing expiring. */
 function live(overrides: Partial<ProbeOutcome> = {}): ProbeOutcome {

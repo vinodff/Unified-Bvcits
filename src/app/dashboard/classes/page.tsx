@@ -5,6 +5,7 @@ import { createClient, getSessionUser } from "@/backend/auth/server";
 import { can } from "@/shared/auth/roles";
 import { LayoutGrid, ClipboardCheck, GraduationCap, Clock } from "@/frontend/components/ui/icons";
 import { SectionCard, EmptyState } from "@/frontend/components/dashboard/ui";
+import { pageLanguage, type Translate } from "@/backend/i18n/page";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,10 @@ interface SlotRow {
   subjects: { id: string; code: string; name: string } | { id: string; code: string; name: string }[] | null;
 }
 
-const DAYS = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+function shortDay(day: number, t: Translate): string {
+  return ["", t("Mon", "సోమ", "सोम"), t("Tue", "మంగళ", "मंगल"), t("Wed", "బుధ", "बुध"),
+    t("Thu", "గురు", "गुरु"), t("Fri", "శుక్ర", "शुक्र"), t("Sat", "శని", "शनि")][day] ?? "";
+}
 
 function one<T>(value: T | T[] | null): T | null {
   if (!value) return null;
@@ -34,6 +38,7 @@ export default async function ClassesPage() {
   const user = await getSessionUser();
   if (!user) return null;
   if (!can(user.role, "academics.record")) notFound();
+  const { lang, t } = await pageLanguage();
 
   const supabase = await createClient();
   // Readable directly via the caller's own session: timetable_slots grants
@@ -60,49 +65,49 @@ export default async function ClassesPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div lang={lang} className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-navy">My Classes</h1>
-        <p className="mt-1 text-sm text-ink-muted">Mark attendance and enter results for the classes assigned to you on the timetable.</p>
+        <h1 className="text-2xl font-bold text-navy">{t("My Classes", "నా తరగతులు", "मेरी कक्षाएँ")}</h1>
+        <p className="mt-1 text-sm text-ink-muted">{t("Mark attendance and enter results for the classes assigned to you on the timetable.", "టైమ్‌టేబుల్‌లో మీకు కేటాయించిన తరగతులకు హాజరు, ఫలితాలు నమోదు చేయండి.", "समय सारणी में आपको दी गई कक्षाओं की उपस्थिति और परिणाम दर्ज करें।")}</p>
       </div>
 
       {error && (
         <p role="alert" className="rounded-md border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">
-          Could not load your classes: {error.message}
+          {t("Could not load your classes. Try again shortly.", "మీ తరగతులు లోడ్ కాలేదు. కాసేపటి తర్వాత ప్రయత్నించండి.", "आपकी कक्षाएँ लोड नहीं हुईं। थोड़ी देर बाद प्रयास करें।")}
         </p>
       )}
 
       {!error && byClass.size === 0 ? (
         <EmptyState
           icon={<LayoutGrid className="h-8 w-8" />}
-          text="No classes are assigned to you on the timetable yet. Ask an administrator to add you to a slot."
+          text={t("No classes are assigned to you on the timetable yet. Ask an administrator to add you to a slot.", "టైమ్‌టేబుల్‌లో మీకు ఇంకా తరగతులు కేటాయించలేదు. నిర్వాహకులను అడగండి.", "समय सारणी में अभी आपको कोई कक्षा नहीं दी गई है। प्रशासक से जोड़ने को कहें।")}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {[...byClass.values()].map((row) => (
             <SectionCard
               key={row.id}
-              title={`${row.department} · Y${row.study_year} · ${row.section}`}
+              title={`${row.department} · ${t("Y", "సం", "वर्ष")}${row.study_year} · ${row.section}`}
               icon={<GraduationCap className="h-4 w-4" />}
             >
               <p className="font-semibold text-navy">
                 {row.subject.code} — {row.subject.name}
               </p>
               <p className="mt-1 flex items-center gap-1 text-xs text-ink-muted">
-                <Clock className="h-3.5 w-3.5" /> {DAYS[row.day_of_week]} · {row.start_time.slice(0, 5)}
+                <Clock className="h-3.5 w-3.5" /> {shortDay(row.day_of_week, t)} · {row.start_time.slice(0, 5)}
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Link
                   href={`/dashboard/classes/${row.id}/attendance`}
                   className="inline-flex items-center gap-1.5 rounded-md bg-crimson px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-crimson-700"
                 >
-                  <ClipboardCheck className="h-3.5 w-3.5" /> Mark attendance
+                  <ClipboardCheck className="h-3.5 w-3.5" /> {t("Mark attendance", "హాజరు నమోదు", "उपस्थिति दर्ज करें")}
                 </Link>
                 <Link
                   href={`/dashboard/classes/${row.id}/results`}
                   className="inline-flex items-center gap-1.5 rounded-md border border-surface-border px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-crimson hover:text-crimson"
                 >
-                  <GraduationCap className="h-3.5 w-3.5" /> Enter results
+                  <GraduationCap className="h-3.5 w-3.5" /> {t("Enter results", "ఫలితాలు నమోదు", "परिणाम दर्ज करें")}
                 </Link>
               </div>
             </SectionCard>

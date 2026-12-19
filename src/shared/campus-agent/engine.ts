@@ -7,6 +7,7 @@
 // memory of the department, so every follow-up reset to the B.Tech default.
 
 import { tokenize } from "./normalize";
+import { campusMapAnswer, type CampusMapAnswer } from "./map";
 import { resolveDepartment } from "./catalog";
 import { isBackchannel, matchTopics } from "./intents";
 import {
@@ -72,7 +73,7 @@ function deptFromKey(key: string | undefined): DeptEntity | undefined {
 }
 
 export interface ProcessResult {
-  reply: AgentReply;
+  reply: AgentReply | CampusMapAnswer;
   context: ConversationContext;
 }
 
@@ -86,6 +87,8 @@ export function processQuery(
   rawInput: string,
   context: ConversationContext = EMPTY_CONTEXT,
 ): ProcessResult {
+  const map = campusMapAnswer(rawInput, context);
+  if (map) return { reply: map, context: map.context };
   const tokens = tokenize(rawInput);
   const nextTurn = context.turnCount + 1;
 

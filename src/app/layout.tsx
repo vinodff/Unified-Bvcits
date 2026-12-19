@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/inter";
-import "@fontsource-variable/manrope";
-import "@fontsource-variable/fraunces";
+// Bundle the portal fonts so a cold start works without access to Google Fonts.
+import "@fontsource-variable/inter/index.css";
+import "@fontsource-variable/manrope/index.css";
+import "@fontsource-variable/fraunces/index.css";
 import "@fontsource-variable/fraunces/wght-italic.css";
 import "./globals.css";
 import AppChrome from "@/frontend/components/layout/AppChrome";
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" data-scroll-behavior="smooth">
       <body className="min-h-screen bg-white font-sans">
         <a
           href="#main"

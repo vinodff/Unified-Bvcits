@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { can, isUserRole } from "@/shared/auth/roles";
 import { requiredCapability } from "@/backend/auth/route-guards";
+import { safeNext } from "@/shared/auth/return-path";
 
 /**
  * Two jobs:
@@ -11,10 +12,8 @@ import { requiredCapability } from "@/backend/auth/route-guards";
  *     session would expire mid-visit and log the user out.
  *  2. Keep unauthenticated visitors out of private /dashboard subpages. The index is a public agent catalog.
  *
- * The role check is deliberately NOT here. Middleware runs on the edge and
- * would need a database round trip per request to resolve a role; each
- * dashboard page resolves it once via getSessionUser() instead. Middleware
- * answers "signed in?", pages answer "allowed?".
+ * Capability-specific routes also check the profile before rendering.
+ * Pages independently enforce their own role requirements.
  */
 const PROTECTED_PREFIXES = [
   "/dashboard",
@@ -62,16 +61,22 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
-  const isProtected = pathname !== "/dashboard" && PROTECTED_PREFIXES.some(
+  function redirectTo(path: string) {
+    const target = new URL(path, request.url);
+    const redirect = NextResponse.redirect(target);
+    // getUser can rotate session cookies on the very request that redirects.
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+    return redirect;
+  }
+  const isProtected = PROTECTED_PREFIXES.some(
     (p) => pathname === p || pathname.startsWith(`${p}/`)
   );
 
   if (isProtected && !user) {
-    const redirect = request.nextUrl.clone();
-    redirect.pathname = "/login";
-    // Bring them back where they were headed once they sign in.
-    redirect.searchParams.set("next", pathname);
-    return NextResponse.redirect(redirect);
+    const params = new URLSearchParams(request.nextUrl.search);
+    params.delete("_rsc");
+    const next = safeNext(pathname + (params.size ? "?" + params : ""));
+    return redirectTo("/login?" + new URLSearchParams({ next }));
   }
 
   /*
@@ -100,18 +105,17 @@ export async function proxy(request: NextRequest) {
     const role = profile?.is_active === true && isUserRole(profile.role) ? profile.role : null;
 
     if (!can(role, capability)) {
-      const redirect = request.nextUrl.clone();
-      redirect.pathname = "/dashboard";
-      redirect.search = "?denied=1";
-      return NextResponse.redirect(redirect);
+      return redirectTo("/dashboard?denied=1");
     }
   }
 
   if (user && AUTH_PAGES.includes(pathname)) {
-    const redirect = request.nextUrl.clone();
-    redirect.pathname = "/dashboard";
-    redirect.search = "";
-    return NextResponse.redirect(redirect);
+    // An inactive account can still have a valid cookie. Allow switching
+    // accounts instead of bouncing between the dashboard and sign-in.
+    const { data } = await supabase.from("profiles").select("is_active,role").eq("id",user.id).maybeSingle();
+    if (!data?.is_active || !isUserRole(data.role)) return response;
+    const destinations = request.nextUrl.searchParams.getAll("next");
+    return redirectTo(safeNext(destinations.length === 1 ? destinations[0] : null));
   }
 
   return response;

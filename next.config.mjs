@@ -20,6 +20,10 @@ const nextConfig = {
     NEXT_PUBLIC_HERO_FRAMES: String(hasFrames("hero-sequence", 162)),
     NEXT_PUBLIC_PLACEMENT_FRAMES: String(hasFrames("whiteai-sequence", 180)),
   },
+  // The loopback demo runs alongside the main site. Keep its dev cache in memory.
+  ...(process.env.NEXT_PUBLIC_DEMO_LOGINS === "1" && {
+    experimental: { turbopackFileSystemCacheForDev: false },
+  }),
   images: {
     qualities: [75, 80, 82, 95],
     remotePatterns: [
@@ -38,7 +42,7 @@ const nextConfig = {
   // Google voice, plus an uncaughtException in the server log.
   // PGlite (CampusBridge local database) ships a WASM Postgres plus data files it loads
   // from its own package directory, so it and the pg driver are required at runtime.
-  serverExternalPackages: ["xlsx", "ws", "@electric-sql/pglite", "pg"],
+  serverExternalPackages: ["xlsx", "ws", "@electric-sql/pglite", "pg", "playwright-core"],
 };
 
 export default nextConfig;

@@ -1,3 +1,5 @@
+import { DEFAULT_VOICE_LANGUAGE, type VoiceLang } from "./campus-agent/language";
+
 /**
  * Shared limits for the spoken-reply path.
  *
@@ -52,24 +54,29 @@ export function trimToWordBoundary(text: string, max: number): string {
 /**
  * Rewrites symbols a speech engine would read out wrong.
  *
- * This *grows* the text — "₹" becomes seven characters, "LPA" becomes thirteen — so it has
- * to run before anything measures a chunk against a budget. Expanding on the server
- * afterwards is what let a chunk sized at the limit arrive over it.
+ * The spoken units take more space than their symbols. Expand them in the
+ * selected language before measuring chunks so the server never cuts off a reply.
  *
  * Idempotent: applying it to already-expanded text is a no-op, so the route can run it
  * again on input that never went through the chunker (a direct or cached request).
  */
-export function expandForSpeech(text: string): string {
-  return text.replace(/₹/g, "రూపాయలు ").replace(/LPA/gi, "లక్షల రూపాయలు");
+export function expandForSpeech(text: string, lang: VoiceLang = DEFAULT_VOICE_LANGUAGE): string {
+  const [currency, packageUnit] = {
+    "en-IN": ["rupees ", "lakh rupees per year"],
+    "hi-IN": ["रुपये ", "लाख रुपये प्रति वर्ष"],
+    "te-IN": ["రూపాయలు ", "లక్షల రూపాయలు"],
+  }[lang];
+  return text.replace(/₹/g, currency).replace(/(\d)LPA\b/gi, "$1 LPA").replace(/\bLPA\b/gi, packageUnit);
 }
 
 /** Strips markup and emoji, then expands symbols. Shared by the chunker and the route. */
-export function cleanForSpeech(text: string): string {
+export function cleanForSpeech(text: string, lang: VoiceLang = DEFAULT_VOICE_LANGUAGE): string {
   return expandForSpeech(
     text
       .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1") // markdown links → label
       .replace(/[*_#`~>•]/g, "")
       .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ""), // emoji
+    lang,
   )
     .replace(/\s+/g, " ")
     .trim();
@@ -85,8 +92,8 @@ export function cleanForSpeech(text: string): string {
  * Sentences are kept intact; only a sentence that is itself over the limit gets split.
  * "।" is the Devanagari danda, used as a full stop in Indic text.
  */
-export function chunkForSpeech(text: string): string[] {
-  const clean = cleanForSpeech(text);
+export function chunkForSpeech(text: string, lang: VoiceLang = DEFAULT_VOICE_LANGUAGE): string[] {
+  const clean = cleanForSpeech(text, lang);
 
   if (!clean) return [];
   if (clean.length <= TTS_CHUNK_LIMIT) return [clean];

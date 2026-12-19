@@ -2,9 +2,8 @@
 // navigation, grouped so nothing became unreachable when the header switched to
 // the stakeholder model.
 //
-// `live: true` marks routes that are fully built pages in this app. Everything
-// else still renders the migration notice at app/[...slug]/page.tsx, and is
-// labelled as such on /others rather than pretending to be finished.
+// `live: true` marks fully built pages. The remaining institute resources
+// point to the published site using its original menu paths.
 //
 // Grounded in docs/SITEMAP.md.
 
@@ -29,6 +28,7 @@ export const legacySections: LegacySection[] = [
     description: "Identity, leadership and the public-facing pages about BVCITS itself.",
     links: [
       { label: "About Us", href: "/about-us", live: true },
+      { label: "3D Campus Map", href: "/campus-map", live: true },
       { label: "Vision & Mission", href: "/about-us#vision-mission", live: true },
       { label: "Core Values", href: "/about-us#core-values", live: true },
       { label: "Organisation Structure", href: "/about-us#organisation", live: true },
@@ -177,3 +177,29 @@ export const legacySections: LegacySection[] = [
 ];
 
 export const legacyLinkCount = legacySections.reduce((n, s) => n + s.links.length, 0);
+
+// The published library and old-paper pages are nested under different paths.
+// Only entries in this directory may become an external destination.
+const libraryPages = new Set([
+  "/about-librarian", "/central-library-library-information-cell", "/general-rules",
+  "/library-facilities", "/library-timings", "/services",
+]);
+const archive = new Map<string, string>();
+for (const { links } of legacySections) {
+  for (const { href, live, external } of links) {
+    if (live || external) continue;
+    const path = libraryPages.has(href) ? "/library" + href
+      : href === "/examinations/old-question-papers"
+        ? "/examinations/autonomous-exam-portal/old-question-papers" : href;
+    archive.set(href, "https://bvcits.edu.in" + path + "/");
+  }
+}
+
+export function publishedHref(href: string): string {
+  return archive.get(href) ?? href;
+}
+
+export function publishedLink<T extends { href: string; external?: boolean }>(link: T): T {
+  const href = archive.get(link.href);
+  return href ? { ...link, href, external: true } : link;
+}

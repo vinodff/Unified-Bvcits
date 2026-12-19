@@ -17,6 +17,8 @@ import {
 } from "@/frontend/components/ui/icons";
 import BatchList, { type BatchRow } from "./batch-list";
 import UploadPanel from "./upload-panel";
+import { pageLanguage, type Translate } from "@/backend/i18n/page";
+import type { Lang } from "@/shared/bridge/shared";
 
 export const dynamic = "force-dynamic";
 
@@ -37,16 +39,15 @@ export const metadata: Metadata = {
 export default async function ResultsAdminPage() {
   const user = await getSessionUser();
   if (!user || !can(user.role, "results.publish")) notFound();
+  const { lang, t } = await pageLanguage();
 
   if (!isSupabaseAdminConfigured()) {
     return (
-      <Shell>
+      <Shell lang={lang} t={t}>
         <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          The results portal needs <code className="font-mono">SUPABASE_SECRET_KEY</code> in{" "}
-          <code className="font-mono">.env.local</code> before sheets can be imported. See{" "}
-          <Link href="/docs" className="underline">
-            docs/SUPABASE.md
-          </Link>
+          {t("The results portal needs", "ఫలితాల పోర్టల్‌కు", "परिणाम पोर्टल के लिए")} <code className="font-mono">SUPABASE_SECRET_KEY</code>{" "}
+          <code className="font-mono">.env.local</code> {t("before sheets can be imported. See", "లో ఉండాలి. చూడండి", "में होना चाहिए। देखें")}{" "}
+          <code>docs/SUPABASE.md</code>
           .
         </p>
       </Shell>
@@ -96,44 +97,44 @@ export default async function ResultsAdminPage() {
   const totalStudents = await countStudents(supabase);
 
   return (
-    <Shell>
+    <Shell lang={lang} t={t}>
       {error && (
         <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          Could not load existing batches: {error.message}
+          {t("Could not load existing batches. Try again shortly.", "ఉన్న బ్యాచ్‌లు లోడ్ కాలేదు. కాసేపటి తర్వాత ప్రయత్నించండి.", "मौजूदा बैच लोड नहीं हुए। थोड़ी देर बाद प्रयास करें।")}
         </p>
       )}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatTile
           icon={<FileSpreadsheet className="h-5 w-5" />}
-          label="Live notifications"
+          label={t("Live notifications", "ప్రస్తుత ప్రకటనలు", "सक्रिय सूचनाएँ")}
           value={String(published.length)}
-          hint={`${batches.length} batch${batches.length === 1 ? "" : "es"} total`}
+          hint={t(`${batches.length} batch${batches.length === 1 ? "" : "es"} total`, `మొత్తం ${batches.length} బ్యాచ్‌లు`, `कुल ${batches.length} बैच`)}
           tone="gold"
         />
         <StatTile
           icon={<Users className="h-5 w-5" />}
-          label="Students on file"
+          label={t("Students on file", "నమోదైన విద్యార్థులు", "दर्ज विद्यार्थी")}
           value={totalStudents.toLocaleString()}
-          hint="Hall tickets that can sign in"
+          hint={t("Hall tickets that can sign in", "సైన్ ఇన్ చేయగల హాల్ టికెట్లు", "साइन इन कर सकने वाले हॉल टिकट")}
           delayMs={60}
         />
         <StatTile
           icon={<GraduationCap className="h-5 w-5" />}
-          label="Published rows"
+          label={t("Published rows", "ప్రచురించిన వరుసలు", "प्रकाशित पंक्तियाँ")}
           value={published.reduce((sum, b) => sum + b.rowCount, 0).toLocaleString()}
-          hint="Subject results students can see"
+          hint={t("Subject results students can see", "విద్యార్థులు చూడగల సబ్జెక్టు ఫలితాలు", "विद्यार्थी देख सकने वाले विषय परिणाम")}
           tone="success"
           delayMs={120}
         />
       </div>
 
-      <SectionCard title="Upload a results sheet" icon={<UploadCloud className="h-4 w-4" />}>
-        <UploadPanel />
+      <SectionCard title={t("Upload a results sheet", "ఫలితాల షీట్ అప్‌లోడ్ చేయండి", "परिणाम शीट अपलोड करें")} icon={<UploadCloud className="h-4 w-4" />}>
+        <UploadPanel lang={lang} />
       </SectionCard>
 
       <SectionCard
-        title="Uploaded batches"
+        title={t("Uploaded batches", "అప్‌లోడ్ చేసిన బ్యాచ్‌లు", "अपलोड किए गए बैच")}
         icon={<FileSpreadsheet className="h-4 w-4" />}
         action={
           <Link
@@ -141,29 +142,31 @@ export default async function ResultsAdminPage() {
             target="_blank"
             className="inline-flex items-center gap-1.5 text-sm font-medium text-crimson-700 hover:underline"
           >
-            Open student lookup
+            {t("Open student lookup", "విద్యార్థి శోధన తెరవండి", "विद्यार्थी खोज खोलें")}
             <ExternalLink className="h-3.5 w-3.5" aria-hidden />
           </Link>
         }
       >
-        <BatchList batches={batches} />
+        <BatchList batches={batches} lang={lang} />
       </SectionCard>
 
       <aside className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
         <h2 className="flex items-center gap-2 text-sm font-bold text-amber-900">
           <ShieldAlert className="h-4 w-4" aria-hidden />
-          What hall ticket lookup does and does not protect
+          {t("What hall ticket lookup does and does not protect", "హాల్ టికెట్ శోధన ఏమి రక్షిస్తుంది, ఏమి రక్షించదు", "हॉल टिकट खोज क्या सुरक्षित करती है और क्या नहीं")}
         </h2>
         <ul className="mt-2 space-y-1.5 text-sm text-amber-900">
           <li>
-            Hall ticket numbers run in sequence, so this is a convenience gate, not
-            a password. It is the same trade-off many university results portals make.
+            {t("Hall ticket numbers run in sequence, so this is a convenience gate, not a password. It is the same trade-off many university results portals make.",
+              "హాల్ టికెట్ నంబర్లు వరుసగా ఉంటాయి, కాబట్టి ఇది సౌకర్యం కోసమే, పాస్‌వర్డ్ కాదు. చాలా విశ్వవిద్యాలయ ఫలితాల పోర్టళ్లు ఇలాగే చేస్తాయి.",
+              "हॉल टिकट नंबर क्रम में होते हैं, इसलिए यह सुविधा के लिए है, पासवर्ड नहीं। कई विश्वविद्यालय परिणाम पोर्टल यही करते हैं।")}
           </li>
           <li>
-            The lookup is rate limited, and returns
-            only the one student&rsquo;s rows — there is no list to page through.
+            {t("The lookup is rate limited, and returns only the one student’s rows — there is no list to page through.",
+              "శోధనకు పరిమితి ఉంది, ఒక విద్యార్థి వివరాలు మాత్రమే చూపుతుంది — జాబితా చూడలేరు.",
+              "खोज की सीमा तय है और केवल एक विद्यार्थी की पंक्तियाँ दिखती हैं — कोई सूची नहीं।")}
           </li>
-          <li>Do not put anything in these sheets that should not be readable by someone with a hall ticket.</li>
+          <li>{t("Do not put anything in these sheets that should not be readable by someone with a hall ticket.", "హాల్ టికెట్ ఉన్నవారు చదవకూడని ఏదీ ఈ షీట్లలో పెట్టకండి.", "इन शीटों में ऐसा कुछ न डालें जो हॉल टिकट वाले को नहीं दिखना चाहिए।")}</li>
         </ul>
       </aside>
     </Shell>
@@ -175,9 +178,9 @@ async function countStudents(supabase: ReturnType<typeof getServiceClient>): Pro
   return count ?? 0;
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ children, lang, t }: { children: React.ReactNode; lang: Lang; t: Translate }) {
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6 lg:px-8">
+    <div lang={lang} className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6 lg:px-8">
       <header>
         {/*
           This page lives under /admin, outside the dashboard shell and its
@@ -189,13 +192,15 @@ function Shell({ children }: { children: React.ReactNode }) {
           className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted transition hover:text-crimson-700"
         >
           <ChevronLeft className="h-4 w-4" aria-hidden />
-          Back to dashboard
+          {t("Back to dashboard", "డాష్‌బోర్డ్‌కు తిరిగి", "डैशबोर्ड पर वापस")}
         </Link>
-        <h1 className="mt-3 text-2xl font-bold text-navy">Results upload</h1>
+        <h1 className="mt-3 text-2xl font-bold text-navy">{t("Results upload", "ఫలితాల అప్‌లోడ్", "परिणाम अपलोड")}</h1>
         <p className="mt-1 max-w-3xl text-sm text-ink-muted">
-          Drop the examination branch&rsquo;s spreadsheet in and it becomes a draft batch. Review the numbers, then
-          publish — students then look their marks up at{" "}
-          <span className="font-mono text-ink">/students/results</span> with their hall ticket number. No student accounts required.
+          {t("Drop the examination branch’s spreadsheet in and it becomes a draft batch. Review the numbers, then publish — students then look their marks up at",
+            "పరీక్షల విభాగం స్ప్రెడ్‌షీట్ వేస్తే అది ముసాయిదా బ్యాచ్ అవుతుంది. సంఖ్యలు సరిచూసి ప్రచురించండి — విద్యార్థులు హాల్ టికెట్ నంబర్‌తో",
+            "परीक्षा विभाग की स्प्रेडशीट डालते ही वह मसौदा बैच बन जाती है। संख्याएँ जाँचकर प्रकाशित करें — विद्यार्थी हॉल टिकट नंबर से")}{" "}
+          <span className="font-mono text-ink">/students/results</span>{" "}
+          {t("with their hall ticket number. No student accounts required.", "లో తమ మార్కులు చూడవచ్చు. విద్యార్థి ఖాతాలు అవసరం లేదు.", "पर अंक देख सकते हैं। विद्यार्थी खाते ज़रूरी नहीं।")}
         </p>
       </header>
       {children}

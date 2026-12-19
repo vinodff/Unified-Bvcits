@@ -8,6 +8,11 @@ import type { Capability } from "@/shared/auth/roles";
  * /dashboard/users is matched before any broader /dashboard rule would be.
  */
 export const ROUTE_CAPABILITIES: ReadonlyArray<{ prefix: string; capability: Capability }> = [
+  { prefix: "/dashboard/classes", capability: "academics.record" },
+  { prefix: "/dashboard/academics", capability: "academics.manage" },
+  { prefix: "/dashboard/opportunities/agent", capability: "opportunities.moderate" },
+  { prefix: "/dashboard/feeds", capability: "opportunities.moderate" },
+  { prefix: "/dashboard/certificates", capability: "certificates.generate" },
   { prefix: "/dashboard/users", capability: "users.manage" },
   { prefix: "/dashboard/enquiries", capability: "enquiries.read" },
   { prefix: "/dashboard/insights", capability: "assistant.insights" },

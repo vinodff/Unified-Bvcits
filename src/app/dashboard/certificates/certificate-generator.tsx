@@ -1,5 +1,7 @@
 "use client";
 
+import type { Lang } from "@/shared/bridge/shared";
+import { LangProvider, useT } from "@/frontend/components/i18n/lang-context";
 import { useCallback, useRef, useState, useEffect } from "react";
 import {
   Award,
@@ -24,11 +26,11 @@ import { saveBatch, type SaveBatchInput } from "./actions";
 
 type Step = 1 | 2 | 3 | 4;
 
-const STEP_LABELS: Record<Step, string> = {
-  1: "Template",
-  2: "Data",
-  3: "Generate",
-  4: "Export",
+const STEP_LABELS: Record<Step, [string, string, string]> = {
+  1: ["Template", "టెంప్లేట్", "टेम्पलेट"],
+  2: ["Data", "డేటా", "डेटा"],
+  3: ["Generate", "రూపొందించు", "बनाएँ"],
+  4: ["Export", "ఎగుమతి", "निर्यात"],
 };
 
 const panelCls = "rounded-2xl border border-surface-border bg-white p-5 sm:p-6 shadow-card";
@@ -39,7 +41,16 @@ const btnPrimary =
 const btnSecondary =
   "inline-flex items-center gap-2 rounded-xl border border-surface-border bg-white px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-surface-subtle disabled:opacity-40";
 
-export function CertificateGenerator() {
+export function CertificateGenerator({ lang }: { lang: Lang }) {
+  return (
+    <LangProvider value={lang}>
+      <Generator />
+    </LangProvider>
+  );
+}
+
+function Generator() {
+  const t = useT();
   const [step, setStep] = useState<Step>(1);
 
   // Step 1: Template
@@ -259,9 +270,9 @@ export function CertificateGenerator() {
             <Award className="h-6 w-6 text-crimson" />
           </div>
           <div>
-            <h1 className="text-lg font-bold text-navy">Bulk Certificate Generator</h1>
+            <h1 className="text-lg font-bold text-navy">{t("Bulk Certificate Generator", "బల్క్ సర్టిఫికెట్ జనరేటర్", "बल्क प्रमाणपत्र जनरेटर")}</h1>
             <p className="text-sm text-ink-muted">
-              Upload a background image and Excel data to generate certificates with QR verification.
+              {t("Upload a background image and Excel data to generate certificates with QR verification.", "నేపథ్య చిత్రం, Excel డేటా అప్‌లోడ్ చేసి QR ధృవీకరణతో సర్టిఫికెట్లు రూపొందించండి.", "पृष्ठभूमि चित्र और Excel डेटा अपलोड करके QR सत्यापन वाले प्रमाणपत्र बनाएँ।")}
             </p>
           </div>
         </div>
@@ -272,6 +283,7 @@ export function CertificateGenerator() {
             <button
               key={s}
               type="button"
+              aria-label={t(...STEP_LABELS[s])}
               onClick={() => {
                 if (s === 1) setStep(1);
                 if (s === 2 && canGoTo2) setStep(2);
@@ -296,7 +308,7 @@ export function CertificateGenerator() {
               }`}>
                 {step > s ? "✓" : s}
               </span>
-              <span className="hidden sm:inline">{STEP_LABELS[s]}</span>
+              <span className="hidden sm:inline">{t(...STEP_LABELS[s])}</span>
             </button>
           ))}
         </div>
@@ -308,7 +320,7 @@ export function CertificateGenerator() {
           <div className={panelCls}>
             <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-ink-soft">
               <UploadCloud className="h-4 w-4" />
-              Background Image
+              {t("Background Image", "నేపథ్య చిత్రం", "पृष्ठभूमि चित्र")}
             </h2>
 
             <div
@@ -320,12 +332,12 @@ export function CertificateGenerator() {
                 <div>
                   <img
                     src={previewDataUrl || bgImageUrl}
-                    alt="Certificate preview"
+                    alt={t("Certificate preview", "సర్టిఫికెట్ ప్రివ్యూ", "प्रमाणपत्र पूर्वावलोकन")}
                     className="mx-auto max-h-[500px] w-full object-contain rounded-lg border border-surface-border shadow-sm"
                   />
                   <p className="mt-2 text-xs text-ink-muted">{bgFileName}</p>
                   <label className="mt-2 inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-crimson hover:underline">
-                    Change image
+                    {t("Change image", "చిత్రం మార్చండి", "चित्र बदलें")}
                     <input type="file" accept="image/*" onChange={handleBgUpload} className="sr-only" />
                   </label>
                 </div>
@@ -333,10 +345,10 @@ export function CertificateGenerator() {
                 <label className="cursor-pointer">
                   <UploadCloud className="mx-auto h-8 w-8 text-ink-faint" />
                   <p className="mt-2 text-sm text-ink-muted">
-                    Drag & drop your certificate background or{" "}
-                    <span className="font-semibold text-crimson">click to upload</span>
+                    {t("Drag & drop your certificate background or", "సర్టిఫికెట్ నేపథ్యాన్ని లాగి వదలండి లేదా", "प्रमाणपत्र पृष्ठभूमि खींचकर छोड़ें या")}{" "}
+                    <span className="font-semibold text-crimson">{t("click to upload", "అప్‌లోడ్ చేయడానికి క్లిక్ చేయండి", "अपलोड के लिए क्लिक करें")}</span>
                   </p>
-                  <p className="mt-1 text-xs text-ink-faint">PNG, JPG, or WEBP</p>
+                  <p className="mt-1 text-xs text-ink-faint">PNG, JPG, WEBP</p>
                   <input type="file" accept="image/*" onChange={handleBgUpload} className="sr-only" />
                 </label>
               )}
@@ -344,9 +356,9 @@ export function CertificateGenerator() {
           </div>
 
           <div className={panelCls}>
-            <h2 className="text-sm font-bold uppercase tracking-wide text-ink-soft">Certificate Text Template</h2>
+            <h2 className="text-sm font-bold uppercase tracking-wide text-ink-soft">{t("Certificate Text Template", "సర్టిఫికెట్ వచన టెంప్లేట్", "प्रमाणपत्र पाठ टेम्पलेट")}</h2>
             <p className="mt-1 text-xs text-ink-muted">
-              Use placeholders that will be replaced with data from the Excel sheet.
+              {t("Use placeholders that will be replaced with data from the Excel sheet.", "Excel షీట్ డేటాతో మారే ప్లేస్‌హోల్డర్లు వాడండి.", "ऐसे प्लेसहोल्डर लिखें जो Excel शीट के डेटा से बदलेंगे।")}
             </p>
 
             <div className="mt-3 flex flex-wrap gap-1.5">
@@ -369,6 +381,7 @@ export function CertificateGenerator() {
             </div>
 
             <textarea
+              aria-label={t("Certificate Text Template", "సర్టిఫికెట్ వచన టెంప్లేట్", "प्रमाणपत्र पाठ टेम्पलेट")}
               value={config.templateText}
               onChange={(e) => setConfig((prev) => ({ ...prev, templateText: e.target.value }))}
               rows={6}
@@ -378,8 +391,9 @@ export function CertificateGenerator() {
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="text-xs font-semibold text-ink-soft">Event / Workshop Title</label>
+                <label className="text-xs font-semibold text-ink-soft">{t("Event / Workshop Title", "ఈవెంట్ / వర్క్‌షాప్ శీర్షిక", "कार्यक्रम / कार्यशाला शीर्षक")}</label>
                 <input
+                  aria-label={t("Event / Workshop Title", "ఈవెంట్ / వర్క్‌షాప్ శీర్షిక", "कार्यक्रम / कार्यशाला शीर्षक")}
                   type="text"
                   value={config.eventTitle}
                   onChange={(e) => setConfig((prev) => ({ ...prev, eventTitle: e.target.value }))}
@@ -388,8 +402,9 @@ export function CertificateGenerator() {
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-ink-soft">Event Date</label>
+                <label className="text-xs font-semibold text-ink-soft">{t("Event Date", "ఈవెంట్ తేదీ", "कार्यक्रम तिथि")}</label>
                 <input
+                  aria-label={t("Event Date", "ఈవెంట్ తేదీ", "कार्यक्रम तिथि")}
                   type="text"
                   value={config.eventDate}
                   onChange={(e) => setConfig((prev) => ({ ...prev, eventDate: e.target.value }))}
@@ -401,12 +416,13 @@ export function CertificateGenerator() {
           </div>
 
           <div className={panelCls}>
-            <h2 className="text-sm font-bold uppercase tracking-wide text-ink-soft">Styling Options</h2>
+            <h2 className="text-sm font-bold uppercase tracking-wide text-ink-soft">{t("Styling Options", "శైలి ఎంపికలు", "शैली विकल्प")}</h2>
 
             <div className="mt-3 grid gap-4 sm:grid-cols-3">
               <div>
-                <label className="text-xs font-semibold text-ink-soft">Font Size</label>
+                <label className="text-xs font-semibold text-ink-soft">{t("Font Size", "ఫాంట్ పరిమాణం", "फ़ॉन्ट आकार")}</label>
                 <input
+                  aria-label={t("Font Size", "ఫాంట్ పరిమాణం", "फ़ॉन्ट आकार")}
                   type="number"
                   value={config.fontSize}
                   onChange={(e) => setConfig((prev) => ({ ...prev, fontSize: Number(e.target.value) }))}
@@ -416,8 +432,9 @@ export function CertificateGenerator() {
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-ink-soft">Font Family</label>
+                <label className="text-xs font-semibold text-ink-soft">{t("Font Family", "ఫాంట్ కుటుంబం", "फ़ॉन्ट परिवार")}</label>
                 <select
+                  aria-label={t("Font Family", "ఫాంట్ కుటుంబం", "फ़ॉन्ट परिवार")}
                   value={config.fontFamily}
                   onChange={(e) => setConfig((prev) => ({ ...prev, fontFamily: e.target.value }))}
                   className={`mt-1 ${inputCls}`}
@@ -431,15 +448,17 @@ export function CertificateGenerator() {
                 </select>
               </div>
               <div>
-                <label className="text-xs font-semibold text-ink-soft">Text Colour</label>
+                <label className="text-xs font-semibold text-ink-soft">{t("Text Colour", "వచన రంగు", "पाठ का रंग")}</label>
                 <div className="mt-1 flex items-center gap-2">
                   <input
+                    aria-label={t("Text Colour", "వచన రంగు", "पाठ का रंग")}
                     type="color"
                     value={config.color}
                     onChange={(e) => setConfig((prev) => ({ ...prev, color: e.target.value }))}
                     className="h-10 w-10 cursor-pointer rounded border border-surface-border"
                   />
                   <input
+                    aria-label={t("Text Colour", "వచన రంగు", "पाठ का रंग")}
                     type="text"
                     value={config.color}
                     onChange={(e) => setConfig((prev) => ({ ...prev, color: e.target.value }))}
@@ -451,8 +470,9 @@ export function CertificateGenerator() {
 
             <div className="mt-4 grid gap-4 sm:grid-cols-3">
               <div>
-                <label className="text-xs font-semibold text-ink-soft">Text Y Position (%)</label>
+                <label className="text-xs font-semibold text-ink-soft">{t("Text Y Position (%)", "వచన Y స్థానం (%)", "पाठ Y स्थिति (%)")}</label>
                 <input
+                  aria-label={t("Text Y Position (%)", "వచన Y స్థానం (%)", "पाठ Y स्थिति (%)")}
                   type="range"
                   min="0.2"
                   max="0.85"
@@ -464,20 +484,22 @@ export function CertificateGenerator() {
                 <p className="text-center text-xs text-ink-muted">{Math.round(config.bodyY * 100)}%</p>
               </div>
               <div>
-                <label className="text-xs font-semibold text-ink-soft">QR Code Position</label>
+                <label className="text-xs font-semibold text-ink-soft">{t("QR Code Position", "QR కోడ్ స్థానం", "QR कोड स्थिति")}</label>
                 <select
+                  aria-label={t("QR Code Position", "QR కోడ్ స్థానం", "QR कोड स्थिति")}
                   value={config.qrPosition}
                   onChange={(e) => setConfig((prev) => ({ ...prev, qrPosition: e.target.value as TemplateConfig["qrPosition"] }))}
                   className={`mt-1 ${inputCls}`}
                 >
-                  <option value="bottom-right">Bottom Right</option>
-                  <option value="bottom-left">Bottom Left</option>
-                  <option value="none">No QR Code</option>
+                  <option value="bottom-right">{t("Bottom Right", "కింద కుడి", "नीचे दाएँ")}</option>
+                  <option value="bottom-left">{t("Bottom Left", "కింద ఎడమ", "नीचे बाएँ")}</option>
+                  <option value="none">{t("No QR Code", "QR కోడ్ లేదు", "QR कोड नहीं")}</option>
                 </select>
               </div>
               <div>
-                <label className="text-xs font-semibold text-ink-soft">QR Code Size (px)</label>
+                <label className="text-xs font-semibold text-ink-soft">{t("QR Code Size (px)", "QR కోడ్ పరిమాణం (px)", "QR कोड आकार (px)")}</label>
                 <input
+                  aria-label={t("QR Code Size (px)", "QR కోడ్ పరిమాణం (px)", "QR कोड आकार (px)")}
                   type="number"
                   value={config.qrSize}
                   onChange={(e) => setConfig((prev) => ({ ...prev, qrSize: Number(e.target.value) }))}
@@ -496,7 +518,7 @@ export function CertificateGenerator() {
               onClick={() => setStep(2)}
               className={btnPrimary}
             >
-              Next: Upload Data
+              {t("Next: Upload Data", "తదుపరి: డేటా అప్‌లోడ్", "आगे: डेटा अपलोड")}
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
@@ -509,10 +531,10 @@ export function CertificateGenerator() {
           <div className={panelCls}>
             <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-ink-soft">
               <FileSpreadsheet className="h-4 w-4" />
-              Upload Student Data
+              {t("Upload Student Data", "విద్యార్థుల డేటా అప్‌లోడ్", "विद्यार्थी डेटा अपलोड")}
             </h2>
             <p className="mt-1 text-xs text-ink-muted">
-              Upload an Excel file with columns: <strong>Name</strong>, <strong>Roll Number</strong>, <strong>Branch</strong>
+              {t("Upload an Excel file with columns:", "ఈ కాలమ్‌లతో Excel ఫైల్ అప్‌లోడ్ చేయండి:", "इन कॉलम वाली Excel फ़ाइल अपलोड करें:")} <strong>Name</strong>, <strong>Roll Number</strong>, <strong>Branch</strong>
             </p>
 
             <div
@@ -523,10 +545,10 @@ export function CertificateGenerator() {
               <label className="cursor-pointer">
                 <FileSpreadsheet className="mx-auto h-8 w-8 text-ink-faint" />
                 <p className="mt-2 text-sm text-ink-muted">
-                  Drag & drop Excel file or{" "}
-                  <span className="font-semibold text-crimson">click to upload</span>
+                  {t("Drag & drop Excel file or", "Excel ఫైల్‌ను లాగి వదలండి లేదా", "Excel फ़ाइल खींचकर छोड़ें या")}{" "}
+                  <span className="font-semibold text-crimson">{t("click to upload", "అప్‌లోడ్ చేయడానికి క్లిక్ చేయండి", "अपलोड के लिए क्लिक करें")}</span>
                 </p>
-                <p className="mt-1 text-xs text-ink-faint">.xlsx or .xls</p>
+                <p className="mt-1 text-xs text-ink-faint">.xlsx / .xls</p>
                 <input
                   type="file"
                   accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
@@ -544,7 +566,7 @@ export function CertificateGenerator() {
               <div className="mt-3">
                 <p className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
                   <CheckCircle2 className="h-4 w-4" />
-                  Loaded {rows.length.toLocaleString()} students from {excelFileName}
+                  {t(`Loaded ${rows.length.toLocaleString()} students from ${excelFileName}`, `${excelFileName} నుండి ${rows.length.toLocaleString()} విద్యార్థులు లోడ్ అయ్యారు`, `${excelFileName} से ${rows.length.toLocaleString()} विद्यार्थी लोड हुए`)}
                 </p>
 
                 {/* Preview table */}
@@ -553,9 +575,9 @@ export function CertificateGenerator() {
                     <thead>
                       <tr className="bg-surface-subtle text-left">
                         <th className="px-3 py-2 font-semibold text-ink-soft">#</th>
-                        <th className="px-3 py-2 font-semibold text-ink-soft">Name</th>
-                        <th className="px-3 py-2 font-semibold text-ink-soft">Roll Number</th>
-                        <th className="px-3 py-2 font-semibold text-ink-soft">Branch</th>
+                        <th className="px-3 py-2 font-semibold text-ink-soft">{t("Name", "పేరు", "नाम")}</th>
+                        <th className="px-3 py-2 font-semibold text-ink-soft">{t("Roll Number", "రోల్ నంబర్", "रोल नंबर")}</th>
+                        <th className="px-3 py-2 font-semibold text-ink-soft">{t("Branch", "బ్రాంచ్", "शाखा")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -571,7 +593,7 @@ export function CertificateGenerator() {
                   </table>
                   {rows.length > 10 && (
                     <p className="border-t border-surface-border bg-surface-subtle px-3 py-2 text-center text-xs text-ink-muted">
-                      … and {(rows.length - 10).toLocaleString()} more
+                      {t(`… and ${(rows.length - 10).toLocaleString()} more`, `… మరో ${(rows.length - 10).toLocaleString()}`, `… और ${(rows.length - 10).toLocaleString()}`)}
                     </p>
                   )}
                 </div>
@@ -582,7 +604,7 @@ export function CertificateGenerator() {
           <div className="flex items-center justify-between">
             <button type="button" onClick={() => setStep(1)} className={btnSecondary}>
               <ChevronLeft className="h-4 w-4" />
-              Back
+              {t("Back", "వెనక్కి", "वापस")}
             </button>
             <button
               type="button"
@@ -590,7 +612,7 @@ export function CertificateGenerator() {
               onClick={() => setStep(3)}
               className={btnPrimary}
             >
-              Next: Generate
+              {t("Next: Generate", "తదుపరి: రూపొందించండి", "आगे: बनाएँ")}
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
@@ -603,13 +625,13 @@ export function CertificateGenerator() {
           <div className={panelCls}>
             <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-ink-soft">
               <Award className="h-4 w-4" />
-              Generate Certificates
+              {t("Generate Certificates", "సర్టిఫికెట్లు రూపొందించండి", "प्रमाणपत्र बनाएँ")}
             </h2>
 
             {/* Preview of template with first row */}
             {bgImageUrl && rows.length > 0 && certificates.length === 0 && !generating && (
               <div className="mt-3">
-                <p className="text-xs text-ink-muted">Preview with first student&apos;s data:</p>
+                <p className="text-xs text-ink-muted">{t("Preview with first student’s data:", "మొదటి విద్యార్థి డేటాతో ప్రివ్యూ:", "पहले विद्यार्थी के डेटा से पूर्वावलोकन:")}</p>
                 <div className="mt-2 rounded-xl border border-surface-border bg-surface-subtle p-3">
                   <p className="whitespace-pre-wrap text-sm text-ink">
                     {fillTemplate(config.templateText, rows[0], config.eventTitle, config.eventDate)}
@@ -625,7 +647,7 @@ export function CertificateGenerator() {
                 </p>
                 <button type="button" onClick={handleGenerate} className={btnPrimary}>
                   <Award className="h-4 w-4" />
-                  Generate All Certificates
+                  {t("Generate All Certificates", "అన్ని సర్టిఫికెట్లు రూపొందించండి", "सभी प्रमाणपत्र बनाएँ")}
                 </button>
               </div>
             )}
@@ -635,8 +657,7 @@ export function CertificateGenerator() {
                 <div className="flex items-center gap-3">
                   <Loader2 className="h-5 w-5 animate-spin text-crimson" />
                   <p className="text-sm font-semibold text-ink">
-                    Generating certificate {genProgress.done.toLocaleString()} of{" "}
-                    {genProgress.total.toLocaleString()}…
+                    {t(`Generating certificate ${genProgress.done.toLocaleString()} of ${genProgress.total.toLocaleString()}…`, `${genProgress.total.toLocaleString()}లో ${genProgress.done.toLocaleString()}వ సర్టిఫికెట్ రూపొందుతోంది…`, `${genProgress.total.toLocaleString()} में से ${genProgress.done.toLocaleString()} प्रमाणपत्र बन रहा है…`)}
                   </p>
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-surface-border">
@@ -654,12 +675,13 @@ export function CertificateGenerator() {
                 <div className="flex items-center justify-between">
                   <p className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
                     <CheckCircle2 className="h-4 w-4" />
-                    Generated {certificates.length.toLocaleString()} certificates
+                    {t(`Generated ${certificates.length.toLocaleString()} certificates`, `${certificates.length.toLocaleString()} సర్టిఫికెట్లు రూపొందాయి`, `${certificates.length.toLocaleString()} प्रमाणपत्र बने`)}
                   </p>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setPreviewIndex((i) => Math.max(0, i - 1))}
+                      aria-label={t("Previous certificate", "మునుపటి సర్టిఫికెట్", "पिछला प्रमाणपत्र")}
                       disabled={previewIndex === 0}
                       className={btnSecondary}
                     >
@@ -671,6 +693,7 @@ export function CertificateGenerator() {
                     <button
                       type="button"
                       onClick={() => setPreviewIndex((i) => Math.min(certificates.length - 1, i + 1))}
+                      aria-label={t("Next certificate", "తదుపరి సర్టిఫికెట్", "अगला प्रमाणपत्र")}
                       disabled={previewIndex >= certificates.length - 1}
                       className={btnSecondary}
                     >
@@ -683,7 +706,7 @@ export function CertificateGenerator() {
                   <div className="overflow-hidden rounded-xl border border-surface-border shadow-sm">
                     <img
                       src={certificates[previewIndex].imageDataUrl}
-                      alt={`Certificate for ${certificates[previewIndex].studentName}`}
+                      alt={t(`Certificate for ${certificates[previewIndex].studentName}`, `${certificates[previewIndex].studentName} సర్టిఫికెట్`, `${certificates[previewIndex].studentName} का प्रमाणपत्र`)}
                       className="w-full"
                     />
                   </div>
@@ -707,11 +730,11 @@ export function CertificateGenerator() {
           <div className="flex items-center justify-between">
             <button type="button" onClick={() => setStep(2)} className={btnSecondary}>
               <ChevronLeft className="h-4 w-4" />
-              Back
+              {t("Back", "వెనక్కి", "वापस")}
             </button>
             {certificates.length > 0 && (
               <button type="button" onClick={() => setStep(4)} className={btnPrimary}>
-                Next: Export
+                {t("Next: Export", "తదుపరి: ఎగుమతి", "आगे: निर्यात")}
                 <ChevronRight className="h-4 w-4" />
               </button>
             )}
@@ -725,7 +748,7 @@ export function CertificateGenerator() {
           <div className={panelCls}>
             <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-ink-soft">
               <Download className="h-4 w-4" />
-              Export Certificates
+              {t("Export Certificates", "సర్టిఫికెట్లు ఎగుమతి", "प्रमाणपत्र निर्यात करें")}
             </h2>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -739,8 +762,8 @@ export function CertificateGenerator() {
                 className="flex flex-col items-center gap-2 rounded-xl border border-surface-border p-5 text-center transition hover:border-crimson/40 hover:bg-crimson/5"
               >
                 <FileDown className="h-8 w-8 text-crimson" />
-                <span className="text-sm font-bold text-navy">Download Current</span>
-                <span className="text-xs text-ink-muted">Single PDF of the previewed certificate</span>
+                <span className="text-sm font-bold text-navy">{t("Download Current", "ప్రస్తుతది డౌన్‌లోడ్", "वर्तमान डाउनलोड करें")}</span>
+                <span className="text-xs text-ink-muted">{t("Single PDF of the previewed certificate", "ప్రివ్యూ సర్టిఫికెట్ ఒక PDF", "पूर्वावलोकन प्रमाणपत्र की एक PDF")}</span>
               </button>
 
               {/* Group PDF */}
@@ -751,9 +774,9 @@ export function CertificateGenerator() {
                 className="flex flex-col items-center gap-2 rounded-xl border border-surface-border p-5 text-center transition hover:border-crimson/40 hover:bg-crimson/5"
               >
                 <PackageOpen className="h-8 w-8 text-crimson" />
-                <span className="text-sm font-bold text-navy">Group PDF</span>
+                <span className="text-sm font-bold text-navy">{t("Group PDF", "గ్రూప్ PDF", "समूह PDF")}</span>
                 <span className="text-xs text-ink-muted">
-                  All {certificates.length.toLocaleString()} certificates in one file
+                  {t(`All ${certificates.length.toLocaleString()} certificates in one file`, `మొత్తం ${certificates.length.toLocaleString()} సర్టిఫికెట్లు ఒకే ఫైల్‌లో`, `सभी ${certificates.length.toLocaleString()} प्रमाणपत्र एक फ़ाइल में`)}
                 </span>
               </button>
 
@@ -765,11 +788,11 @@ export function CertificateGenerator() {
                 className="flex flex-col items-center gap-2 rounded-xl border border-surface-border p-5 text-center transition hover:border-crimson/40 hover:bg-crimson/5"
               >
                 <FileSpreadsheet className="h-8 w-8 text-crimson" />
-                <span className="text-sm font-bold text-navy">Individual PDFs</span>
+                <span className="text-sm font-bold text-navy">{t("Individual PDFs", "వ్యక్తిగత PDFలు", "अलग-अलग PDF")}</span>
                 <span className="text-xs text-ink-muted">
                   {certificates.length <= 100
-                    ? "Separate file per student (by roll number)"
-                    : "Downloads as group PDF for large sets"}
+                    ? t("Separate file per student (by roll number)", "ప్రతి విద్యార్థికి వేరే ఫైల్ (రోల్ నంబర్‌తో)", "हर विद्यार्थी की अलग फ़ाइल (रोल नंबर से)")
+                    : t("Downloads as group PDF for large sets", "పెద్ద సెట్లకు గ్రూప్ PDFగా డౌన్‌లోడ్", "बड़े सेट के लिए समूह PDF के रूप में डाउनलोड")}
                 </span>
               </button>
             </div>
@@ -796,11 +819,10 @@ export function CertificateGenerator() {
           <div className={panelCls}>
             <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-ink-soft">
               <QrCode className="h-4 w-4" />
-              Verification & Database
+              {t("Verification & Database", "ధృవీకరణ & డేటాబేస్", "सत्यापन और डेटाबेस")}
             </h2>
             <p className="mt-1 text-xs text-ink-muted">
-              Save certificate records to the database so the QR code verification page works. Each certificate
-              gets a unique number and a scannable QR code linking to the public verification page.
+              {t("Save certificate records to the database so the QR code verification page works. Each certificate gets a unique number and a scannable QR code linking to the public verification page.", "QR ధృవీకరణ పేజీ పనిచేయడానికి సర్టిఫికెట్ రికార్డులను డేటాబేస్‌లో సేవ్ చేయండి. ప్రతి సర్టిఫికెట్‌కు ప్రత్యేక నంబర్, పబ్లిక్ ధృవీకరణ పేజీకి లింక్ చేసే QR కోడ్ ఉంటాయి.", "QR सत्यापन पेज चलाने के लिए प्रमाणपत्र रिकॉर्ड डेटाबेस में सहेजें। हर प्रमाणपत्र को एक विशिष्ट नंबर और सार्वजनिक सत्यापन पेज से जुड़ा QR कोड मिलता है।")}
             </p>
 
             <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -813,17 +835,17 @@ export function CertificateGenerator() {
                 {saving ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Saving…
+                    {t("Saving…", "సేవ్ అవుతోంది…", "सहेजा जा रहा है…")}
                   </>
                 ) : saveResult?.ok ? (
                   <>
                     <CheckCircle2 className="h-4 w-4" />
-                    Saved {saveResult.count?.toLocaleString()} records
+                    {t(`Saved ${saveResult.count?.toLocaleString()} records`, `${saveResult.count?.toLocaleString()} రికార్డులు సేవ్ అయ్యాయి`, `${saveResult.count?.toLocaleString()} रिकॉर्ड सहेजे गए`)}
                   </>
                 ) : (
                   <>
                     <QrCode className="h-4 w-4" />
-                    Save to Database for Verification
+                    {t("Save to Database for Verification", "ధృవీకరణ కోసం డేటాబేస్‌లో సేవ్ చేయండి", "सत्यापन के लिए डेटाबेस में सहेजें")}
                   </>
                 )}
               </button>
@@ -838,11 +860,12 @@ export function CertificateGenerator() {
           {certificates.length > 0 && (
             <div className={panelCls}>
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold uppercase tracking-wide text-ink-soft">Preview</h2>
+                <h2 className="text-sm font-bold uppercase tracking-wide text-ink-soft">{t("Preview", "ప్రివ్యూ", "पूर्वावलोकन")}</h2>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setPreviewIndex((i) => Math.max(0, i - 1))}
+                      aria-label={t("Previous certificate", "మునుపటి సర్టిఫికెట్", "पिछला प्रमाणपत्र")}
                     disabled={previewIndex === 0}
                     className={btnSecondary}
                   >
@@ -854,6 +877,7 @@ export function CertificateGenerator() {
                   <button
                     type="button"
                     onClick={() => setPreviewIndex((i) => Math.min(certificates.length - 1, i + 1))}
+                      aria-label={t("Next certificate", "తదుపరి సర్టిఫికెట్", "अगला प्रमाणपत्र")}
                     disabled={previewIndex >= certificates.length - 1}
                     className={btnSecondary}
                   >
@@ -866,7 +890,7 @@ export function CertificateGenerator() {
                 <div className="mt-3 overflow-hidden rounded-xl border border-surface-border shadow-sm">
                   <img
                     src={certificates[previewIndex].imageDataUrl}
-                    alt={`Certificate for ${certificates[previewIndex].studentName}`}
+                    alt={t(`Certificate for ${certificates[previewIndex].studentName}`, `${certificates[previewIndex].studentName} సర్టిఫికెట్`, `${certificates[previewIndex].studentName} का प्रमाणपत्र`)}
                     className="w-full"
                   />
                 </div>
@@ -888,7 +912,7 @@ export function CertificateGenerator() {
                   }}
                   className="font-semibold text-crimson hover:underline"
                 >
-                  Download this PDF
+                  {t("Download this PDF", "ఈ PDF డౌన్‌లోడ్", "यह PDF डाउनलोड करें")}
                 </button>
               </div>
             </div>
@@ -897,7 +921,7 @@ export function CertificateGenerator() {
           <div className="flex items-center justify-between">
             <button type="button" onClick={() => setStep(3)} className={btnSecondary}>
               <ChevronLeft className="h-4 w-4" />
-              Back
+              {t("Back", "వెనక్కి", "वापस")}
             </button>
           </div>
         </div>

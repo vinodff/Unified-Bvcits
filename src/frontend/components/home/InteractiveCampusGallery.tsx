@@ -5,6 +5,7 @@ import Image from "next/image";
 import { motion, useScroll, useTransform, useSpring } from "motion/react";
 import { ArrowRight } from "@/frontend/components/ui/icons";
 import Link from "next/link";
+import { publishedHref } from "@/shared/data/legacy-index";
 
 export function InteractiveCampusGallery({ images }: { images: string[] }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -60,7 +61,7 @@ export function InteractiveCampusGallery({ images }: { images: string[] }) {
             Experience campus beyond boundaries. A vibrant ecosystem of culture, technology, and connection.
           </p>
           <div className="mt-12 pointer-events-auto">
-            <Link href="/campus-life" className="btn bg-gold-500 text-navy hover:bg-gold-400 hover:-translate-y-1 transition-all duration-300 px-8 py-4 rounded-full font-bold shadow-xl shadow-gold-500/20 group flex items-center gap-2">
+            <Link href={publishedHref("/campus-life")} className="btn bg-gold-500 text-navy hover:bg-gold-400 hover:-translate-y-1 transition-all duration-300 px-8 py-4 rounded-full font-bold shadow-xl shadow-gold-500/20 group flex items-center gap-2">
               Explore Campus Life <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
             </Link>
           </div>

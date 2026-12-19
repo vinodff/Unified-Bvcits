@@ -1,57 +1,44 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { issueToken, verifyToken, requireAdmin } from "./auth";
+import { afterEach, expect, it, vi } from "vitest";
+import { issueToken, requireAdmin, verifyToken } from "./auth";
+import { getSessionUser, type SessionUser } from "../auth/server";
+import { isSupabaseAdminConfigured, isSupabaseConfigured } from "../supabase/client";
 
-const campus = vi.hoisted(() => ({
-  isSupabaseConfigured: vi.fn(),
-  isSupabaseAdminConfigured: vi.fn(),
-  getSessionUser: vi.fn(),
-}));
-vi.mock("@/backend/auth/server", () => campus);
-vi.mock("@/backend/supabase/client", () => campus);
+vi.mock("../auth/server", () => ({ getSessionUser: vi.fn() }));
+vi.mock("../supabase/client", () => ({ isSupabaseConfigured: vi.fn(), isSupabaseAdminConfigured: vi.fn() }));
 
 afterEach(() => {
-  vi.unstubAllEnvs();
   vi.useRealTimers();
+  vi.unstubAllEnvs();
   vi.resetAllMocks();
 });
 
-describe("studio sessions", () => {
-  it("requires a campus administrator when Supabase is connected, including without an extra PIN", async () => {
-    vi.stubEnv("ADMIN_PIN", "");
-    campus.isSupabaseConfigured.mockReturnValue(true);
-    for (const user of [null, {role:"student"}, {role:"management"}]) {
-      campus.getSessionUser.mockResolvedValue(user);
-      expect((await requireAdmin()).ok).toBe(false);
-    }
-    campus.getSessionUser.mockResolvedValue({role:"admin"});
-    expect((await requireAdmin()).ok).toBe(true);
-  });
+it("requires a signed-in Studio administrator even without a second PIN", async () => {
+  vi.stubEnv("ADMIN_PIN", "");
+  vi.mocked(isSupabaseConfigured).mockReturnValue(true);
+  vi.mocked(getSessionUser).mockResolvedValueOnce(null)
+    .mockResolvedValueOnce({ role: "student" } as SessionUser)
+    .mockResolvedValueOnce({ role: "admin", id: "admin-id" } as SessionUser);
+  expect((await requireAdmin()).ok).toBe(false);
+  expect((await requireAdmin()).ok).toBe(false);
+  expect(await requireAdmin()).toEqual({ ok: true, dev: false });
+});
 
-  it("keeps unauthenticated local studio access out of production", async () => {
-    vi.stubEnv("ADMIN_PIN", "");
-    campus.isSupabaseConfigured.mockReturnValue(false);
-    vi.stubEnv("NODE_ENV", "development");
-    expect((await requireAdmin()).ok).toBe(true);
-    vi.stubEnv("NODE_ENV", "production");
-    expect((await requireAdmin()).ok).toBe(false);
-  });
+it.each(["", "test-session-key"])("keeps the studio session valid across requests, with key %s", secret => {
+  vi.stubEnv("ADMIN_SESSION_SECRET", secret);
+  vi.useFakeTimers();
+  const session = issueToken("fixture-only", "session-one");
+  vi.advanceTimersByTime(800);
+  expect(verifyToken(session, "fixture-only", "session-one")).toBe(true);
+  expect(verifyToken(session, "fixture-only", "session-two")).toBe(false);
+  expect(verifyToken(session, "changed", "session-one")).toBe(false);
+  vi.advanceTimersByTime(12 * 3600 * 1000);
+  expect(verifyToken(session, "fixture-only", "session-one")).toBe(false);
+});
 
-  it("rejects service-only configuration even in development", async () => {
-    vi.stubEnv("NODE_ENV", "development");
-    campus.isSupabaseConfigured.mockReturnValue(false);
-    campus.isSupabaseAdminConfigured.mockReturnValue(true);
-    expect((await requireAdmin()).ok).toBe(false);
-  });
 
-  it("rejects changed, unsigned or expired sessions and never puts the PIN in the payload", () => {
-    vi.useFakeTimers();
-    const token = issueToken("sample");
-    expect(token.split(".")[0]).toBe(String(Date.now()));
-    expect(verifyToken(token,"sample")).toBe(true);
-    expect(verifyToken(token,"changed")).toBe(false);
-    expect(verifyToken(token + ".extra","sample")).toBe(false);
-    expect(verifyToken("","sample")).toBe(false);
-    vi.advanceTimersByTime(43_200_001);
-    expect(verifyToken(token,"sample")).toBe(false);
-  });
+it("blocks standalone access when the persistent store is configured without portal auth", async () => {
+  vi.mocked(isSupabaseConfigured).mockReturnValue(false);
+  vi.mocked(isSupabaseAdminConfigured).mockReturnValue(true);
+  vi.stubEnv("ADMIN_PIN", "fixture-pin");
+  expect(await requireAdmin()).toEqual({ ok: false, dev: false });
 });

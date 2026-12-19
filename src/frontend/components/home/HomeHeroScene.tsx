@@ -1,17 +1,16 @@
 "use client";
 
-import { useReducedMotion } from "@/frontend/useReducedMotion";
-
 import Image from "next/image";
 import Link from "next/link";
 import { useRef } from "react";
 import { motion, useScroll, useTransform } from "motion/react";
+import { useReducedMotion } from "@/frontend/components/motion/useReducedMotion";
 import { site } from "@/shared/site";
 import { ArrowRight, GraduationCap, Sparkles, Trophy } from "@/frontend/components/ui/icons";
 import { Reveal, Stagger, StaggerItem } from "@/frontend/components/motion/Reveal";
 import { CountUp, Magnetic, SpotlightCard, TextReveal } from "@/frontend/components/motion/Primitives";
 import { A, heroHighlights, heroPills } from "@/shared/data/home-content";
-import HeroCanvasSequence from "./HeroCanvasSequence";
+import HomeCanvasSequence from "./HomeCanvasSequence";
 
 const heroIcons = [GraduationCap, Trophy, Sparkles];
 
@@ -21,10 +20,10 @@ const heroIcons = [GraduationCap, Trophy, Sparkles];
  * - glow blobs float away at their own rates
  * - pinned section allows the 3D scroll animation to play out completely before moving to the next section
  */
-export default function HomeHeroScene() {
+export default function HomeHeroScene({ frames }: { frames: string[] }) {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
-  const useFrames = !reduce && process.env.NEXT_PUBLIC_HERO_FRAMES === "true";
+  const useFrames = !reduce && frames.length > 0;
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
 
   const blobAY = useTransform(scrollYProgress, [0, 1], [0, -50]);
@@ -39,7 +38,7 @@ export default function HomeHeroScene() {
       <div className="sticky top-0 flex h-screen w-full items-center overflow-hidden text-white">
         
         {/* Background Canvas Layer */}
-        {useFrames ? <HeroCanvasSequence scrollYProgress={scrollYProgress} /> :
+        {useFrames ? <HomeCanvasSequence frames={frames} progress={scrollYProgress} fit="cover" /> :
           <Image src={A.hero} fill sizes="100vw" className="object-cover opacity-60" alt="" preload />}
         
         {/* Darkening Gradients for readability - lightened so background is visible */}

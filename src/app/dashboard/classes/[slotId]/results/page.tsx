@@ -5,6 +5,7 @@ import { createClient, getSessionUser } from "@/backend/auth/server";
 import { ChevronLeft, GraduationCap } from "@/frontend/components/ui/icons";
 import { resolveClassRoster } from "../roster";
 import { ResultsForm } from "./results-form";
+import { pageLanguage } from "@/backend/i18n/page";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,7 @@ export default async function EnterResultsPage({
 }) {
   const user = await getSessionUser();
   if (!user) return null;
+  const { lang, t } = await pageLanguage();
 
   const { slotId } = await params;
   const context = await resolveClassRoster(slotId, user);
@@ -58,20 +60,21 @@ export default async function EnterResultsPage({
   );
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div lang={lang} className="max-w-3xl space-y-6">
       <div>
         <Link href="/dashboard/classes" className="mb-2 inline-flex items-center gap-1 text-sm text-ink-muted hover:text-crimson">
-          <ChevronLeft className="h-4 w-4" /> My Classes
+          <ChevronLeft className="h-4 w-4" /> {t("My Classes", "నా తరగతులు", "मेरी कक्षाएँ")}
         </Link>
         <h1 className="flex items-center gap-2 text-2xl font-bold text-navy">
-          <GraduationCap className="h-6 w-6 text-crimson" /> Enter results
+          <GraduationCap className="h-6 w-6 text-crimson" /> {t("Enter results", "ఫలితాలు నమోదు", "परिणाम दर्ज करें")}
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
-          {context.subject.code} — {context.subject.name} · {context.slot.department} Y{context.slot.studyYear} {context.slot.section}
+          {context.subject.code} — {context.subject.name} · {context.slot.department} {t("Y", "సం", "वर्ष")}{context.slot.studyYear} {context.slot.section}
         </p>
       </div>
 
       <ResultsForm
+        lang={lang}
         slotId={slotId}
         semester={semester}
         academicYear={academicYear}

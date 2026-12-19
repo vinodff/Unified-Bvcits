@@ -7,6 +7,7 @@ import { parsePastedResume } from "@/shared/resume";
 import type { OptimizationResult } from "@/shared/resume";
 import { extractResumeText } from "@/backend/resume/extract-file";
 import { fetchJobDescription } from "@/backend/resume/jd-fetch";
+import { pageLanguage } from "@/backend/i18n/page";
 
 const MAX_RESUME_TEXT = 40000;
 const MAX_JD_TEXT = 20000;
@@ -34,10 +35,11 @@ export interface UploadState {
  */
 export async function uploadResumeFile(_prev: UploadState, formData: FormData): Promise<UploadState> {
   const user = await getSessionUser();
-  if (!user || user.role !== "student") return { error: "Only student accounts can use this.", text: null, fileName: null };
+  const { t } = await pageLanguage();
+  if (!user || user.role !== "student") return { error: t("Only student accounts can use this.", "ఇది విద్యార్థి ఖాతాలకు మాత్రమే.", "यह केवल विद्यार्थी खातों के लिए है।"), text: null, fileName: null };
 
   const file = formData.get("file");
-  if (!(file instanceof File)) return { error: "No file received.", text: null, fileName: null };
+  if (!(file instanceof File)) return { error: t("No file received.", "ఫైల్ అందలేదు.", "कोई फ़ाइल नहीं मिली।"), text: null, fileName: null };
 
   const result = await extractResumeText(file);
   if (!result.ok) return { error: result.error, text: null, fileName: file.name };
@@ -56,10 +58,11 @@ export interface JdFetchState {
 
 export async function fetchJdFromUrl(_prev: JdFetchState, formData: FormData): Promise<JdFetchState> {
   const user = await getSessionUser();
-  if (!user || user.role !== "student") return { error: "Only student accounts can use this.", text: null };
+  const { t } = await pageLanguage();
+  if (!user || user.role !== "student") return { error: t("Only student accounts can use this.", "ఇది విద్యార్థి ఖాతాలకు మాత్రమే.", "यह केवल विद्यार्थी खातों के लिए है।"), text: null };
 
   const url = String(formData.get("url") ?? "").trim();
-  if (!url) return { error: "Paste a link first.", text: null };
+  if (!url) return { error: t("Paste a link first.", "ముందుగా లింక్ అతికించండి.", "पहले लिंक चिपकाएँ।"), text: null };
 
   const result = await fetchJobDescription(url);
   return result.ok ? { error: null, text: result.text } : { error: result.error, text: null };
@@ -90,8 +93,9 @@ export interface OptimizeState {
  */
 export async function optimizeForJob(_prev: OptimizeState, formData: FormData): Promise<OptimizeState> {
   const user = await getSessionUser();
+  const { t } = await pageLanguage();
   if (!user || user.role !== "student") {
-    return { error: "Only student accounts can use the resume optimizer.", result: null, originalText: null };
+    return { error: t("Only student accounts can use the resume optimizer.", "రెజ్యూమే సాధనం విద్యార్థి ఖాతాలకు మాత్రమే.", "रिज़्यूमे सुधारक केवल विद्यार्थी खातों के लिए है।"), result: null, originalText: null };
   }
 
   const resumeText = String(formData.get("resumeText") ?? "").trim().slice(0, MAX_RESUME_TEXT);
@@ -100,10 +104,10 @@ export async function optimizeForJob(_prev: OptimizeState, formData: FormData): 
   const extraNotes = String(formData.get("extraNotes") ?? "").trim().slice(0, MAX_NOTES);
 
   if (resumeText.length < MIN_RESUME_TEXT) {
-    return { error: "Add your resume first — paste the text or upload a PDF.", result: null, originalText: null };
+    return { error: t("Add your resume first — paste the text or upload a PDF.", "ముందుగా రెజ్యూమే జోడించండి — టెక్స్ట్ అతికించండి లేదా PDF అప్‌లోడ్ చేయండి.", "पहले रिज़्यूमे जोड़ें — टेक्स्ट चिपकाएँ या PDF अपलोड करें।"), result: null, originalText: null };
   }
   if (jdText.length < MIN_JD_TEXT) {
-    return { error: "Add the job description you're targeting.", result: null, originalText: null };
+    return { error: t("Add the job description you're targeting.", "మీరు లక్ష్యంగా పెట్టుకున్న ఉద్యోగ వివరాలు జోడించండి.", "जिस नौकरी के लिए आवेदन कर रहे हैं उसका विवरण जोड़ें।"), result: null, originalText: null };
   }
 
   const sections = parsePastedResume(resumeText);
@@ -113,7 +117,7 @@ export async function optimizeForJob(_prev: OptimizeState, formData: FormData): 
     result = await runOptimization({ sections, originalText: resumeText, jdText, extraNotes });
   } catch (error) {
     console.error("[resume] optimization failed:", error instanceof Error ? error.message : error);
-    return { error: "Could not analyse that resume. Try again in a moment.", result: null, originalText: null };
+    return { error: t("Could not analyse that resume. Try again in a moment.", "ఆ రెజ్యూమేను విశ్లేషించలేకపోయాం. కాసేపటి తర్వాత ప్రయత్నించండి.", "उस रिज़्यूमे का विश्लेषण नहीं हो सका। थोड़ी देर बाद प्रयास करें।"), result: null, originalText: null };
   }
 
   await persist(user.id, { resumeText, jdText, jdUrl, extraNotes, result });

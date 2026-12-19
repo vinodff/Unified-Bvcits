@@ -34,6 +34,8 @@ export function fromRow(row: Record<string, unknown>): OpportunityRecord | null 
   if (typeof row.title !== "string" || typeof row.organization !== "string") return null;
   if (!isOpportunityKind(row.kind)) return null;
   if (typeof row.apply_url !== "string") return null;
+  const signals = asStringArray(row.signals);
+  const cutoff = signals.find(signal => signal.startsWith("Registration cutoff: "))?.slice("Registration cutoff: ".length);
 
   return {
     id: row.id,
@@ -48,10 +50,11 @@ export function fromRow(row: Record<string, unknown>): OpportunityRecord | null 
     skills: asStringArray(row.skills),
     description: typeof row.description === "string" ? row.description : null,
     deadline: typeof row.deadline === "string" ? row.deadline : null,
+    closesAt: cutoff && Number.isFinite(Date.parse(cutoff)) ? cutoff : null,
     postedAt: typeof row.posted_at === "string" ? row.posted_at : null,
     status: row.status === "verified" || row.status === "rejected" ? row.status : "pending",
     sourceTier: asSourceTier(row.source_tier),
-    signals: asStringArray(row.signals),
+    signals,
     discoveredAt: typeof row.discovered_at === "string" ? row.discovered_at : new Date().toISOString(),
     corroborations: typeof row.corroborations === "number" ? row.corroborations : 1,
     lastCheckedAt: typeof row.last_checked_at === "string" ? row.last_checked_at : null,

@@ -8,8 +8,8 @@
 
 import "server-only";
 
-import { generateJson } from "./gemini";
-import type { Difficulty, ExamQuestion, PaperBlueprint } from "@/shared/placement/types";
+import { generateJson } from "./ai";
+import type { Difficulty, ExamQuestion, PaperBlueprint } from "../../shared/placement/types";
 
 export interface GeneratedPaperItem {
   question: ExamQuestion;

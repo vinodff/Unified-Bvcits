@@ -1,0 +1,8 @@
+{
+  "skills": ["Python", "JavaScript", "React", "SQL", "Git", "Java", "HTML", "CSS"],
+  "interests": ["Web development", "Machine learning", "Competitive programming"],
+  "preferredRoles": ["Software Engineer", "Frontend Developer", "Data Analyst"],
+  "preferredLocations": ["Hyderabad", "Bengaluru", "Visakhapatnam"],
+  "workModes": ["remote", "hybrid"],
+  "preferredKinds": ["internship", "hackathon", "competition"]
+}

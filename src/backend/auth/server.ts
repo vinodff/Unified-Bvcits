@@ -1,10 +1,12 @@
 import "server-only";
 
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAdminClient, isSupabaseConfigured } from "@/backend/supabase/client";
-import { isUserRole, type UserRole } from "@/shared/auth/roles";
+import { isUserRole, type UserRole } from "../../shared/auth/roles";
+import { parsePreferences, type OpportunityPreferences } from "@/backend/opportunities/preferences";
 
 /**
  * Server-side Supabase client bound to the request's cookies.
@@ -45,6 +47,12 @@ export interface SessionUser {
   fullName: string | null;
   role: UserRole;
   department: string | null;
+  studyYear?: number | null;
+  campusAssignment?: "staff" | "hod";
+  campusDepartment?: string | null;
+  opportunityPreferences?: OpportunityPreferences;
+  /** Students and staff can turn off notification emails; on unless turned off. */
+  emailAlerts: boolean;
   rollNumber: string | null;
   employeeId: string | null;
   organization: string | null;
@@ -63,7 +71,7 @@ export interface SessionUser {
  * issued at sign-in and would keep asserting a stale role after an admin
  * revoked it.
  */
-export async function getSessionUser(): Promise<SessionUser | null> {
+export const getSessionUser = cache(async function getSessionUser(): Promise<SessionUser | null> {
   if (!isSupabaseConfigured()) return null;
   const supabase = await createClient();
 
@@ -76,7 +84,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, role, department, roll_number, employee_id, organization, is_active")
+    .select("full_name, role, department, study_year, roll_number, employee_id, organization, is_active")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -96,12 +104,21 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     fullName: profile.full_name ?? null,
     role: profile.role,
     department: profile.department ?? null,
+    // Only the privileged Admin API can set app_metadata. Self-editable
+    // preferences and profile fields never confer department approval rights.
+    campusAssignment: profile.role === "faculty" && user.app_metadata?.campus_role === "hod" ? "hod" : "staff",
+    campusDepartment: typeof user.app_metadata?.campus_department === "string" ? user.app_metadata.campus_department : null,
+    studyYear: profile.study_year ?? null,
+    ...(profile.role === "student" && {
+      opportunityPreferences: parsePreferences(user.user_metadata?.opportunity_preferences),
+    }),
+    emailAlerts: user.user_metadata?.email_alerts !== false,
     rollNumber: profile.roll_number ?? null,
     employeeId: profile.employee_id ?? null,
     organization: profile.organization ?? null,
     isActive: true,
   };
-}
+});
 
 /**
  * Service-role client for operations the user's own session may not perform —

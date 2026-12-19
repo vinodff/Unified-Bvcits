@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useT } from "@/frontend/components/i18n/lang-context";
 
 interface AttemptQuestion {
   paperQuestionId: string;
@@ -54,6 +55,7 @@ const TALKING_SUSTAINED_SEC = 1.2;
  * webcam motion check, watermark, countdown + auto-submit) run here.
  */
 export function ExamRunner({ paperId }: { paperId: string }) {
+  const t = useT();
   const [payload, setPayload] = useState<AttemptPayload | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -102,14 +104,14 @@ export function ExamRunner({ paperId }: { paperId: string }) {
       });
       const data = (await response.json()) as { error?: string } & AttemptPayload;
       if (!response.ok) {
-        setLoadError(data.error ?? "Could not start the attempt.");
+        setLoadError(data.error ?? t("Could not start the attempt.", "పరీక్ష ప్రారంభం కాలేదు.", "प्रयास शुरू नहीं हुआ।"));
         return;
       }
       setPayload(data);
       setRemainingSec(Math.max(0, Math.round((new Date(data.deadline).getTime() - Date.now()) / 1000)));
       startRef.current = Date.now();
     } catch {
-      setLoadError("Network error while starting the attempt.");
+      setLoadError(t("Network error while starting the attempt.", "పరీక్ష ప్రారంభించేటప్పుడు నెట్‌వర్క్ లోపం.", "प्रयास शुरू करते समय नेटवर्क त्रुटि।"));
     }
   }, [paperId]);
 
@@ -413,14 +415,14 @@ export function ExamRunner({ paperId }: { paperId: string }) {
         if (!response.ok || !data.ok) {
           submittedRef.current = false;
           setSubmitting(false);
-          setWarning(data.error ?? "Submission failed — try again.");
+          setWarning(data.error ?? t("Submission failed — try again.", "సమర్పణ విఫలమైంది — మళ్ళీ ప్రయత్నించండి.", "जमा नहीं हुआ — फिर प्रयास करें।"));
           return;
         }
         window.location.href = `/placement-portal/result/${attemptId}`;
       } catch {
         submittedRef.current = false;
         setSubmitting(false);
-        setWarning("Network error during submission — try again.");
+        setWarning(t("Network error during submission — try again.", "సమర్పించేటప్పుడు నెట్‌వర్క్ లోపం — మళ్ళీ ప్రయత్నించండి.", "जमा करते समय नेटवर्क त्रुटि — फिर प्रयास करें।"));
       }
     },
     []
@@ -429,7 +431,7 @@ export function ExamRunner({ paperId }: { paperId: string }) {
   // ---- Auto-submit once violations pile up too high --------------------------
   useEffect(() => {
     if (violations.length < VIOLATION_MAX || submittedRef.current) return;
-    setWarning("Too many proctoring violations — auto-submitting your attempt.");
+    setWarning(t("Too many proctoring violations — auto-submitting your attempt.", "చాలా పర్యవేక్షణ ఉల్లంఘనలు — మీ ప్రయత్నం స్వయంచాలకంగా సమర్పించబడుతోంది.", "बहुत अधिक निगरानी उल्लंघन — आपका प्रयास स्वतः जमा हो रहा है।"));
     void submit(true);
   }, [violations, submit]);
 
@@ -455,7 +457,7 @@ export function ExamRunner({ paperId }: { paperId: string }) {
       <div className="mx-auto max-w-xl rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
         <p className="font-semibold text-red-700">{loadError}</p>
         <a href="/placement-portal/exams" className="mt-3 inline-block text-sm font-semibold text-crimson hover:underline">
-          Back to exam dashboard
+          {t("Back to exam dashboard", "పరీక్షల డాష్‌బోర్డ్‌కు తిరిగి", "परीक्षा डैशबोर्ड पर वापस")}
         </a>
       </div>
     );
@@ -464,7 +466,7 @@ export function ExamRunner({ paperId }: { paperId: string }) {
   if (!payload || !question) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center text-sm text-ink-muted">
-        Preparing your exam environment…
+        {t("Preparing your exam environment…", "మీ పరీక్ష వాతావరణం సిద్ధమవుతోంది…", "आपका परीक्षा वातावरण तैयार हो रहा है…")}
       </div>
     );
   }
@@ -478,20 +480,20 @@ export function ExamRunner({ paperId }: { paperId: string }) {
         </p>
         <div className="mt-6 w-full space-y-2.5 rounded-2xl border border-surface-border bg-white p-5 text-left shadow-card">
           <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
-            This is a secure, proctored exam. Starting requires:
+            {t("This is a secure, proctored exam. Starting requires:", "ఇది సురక్షిత, పర్యవేక్షిత పరీక్ష. ప్రారంభించడానికి కావలసినవి:", "यह सुरक्षित, निगरानी वाली परीक्षा है। शुरू करने के लिए ज़रूरी:")}
           </p>
-          <p className="text-sm text-ink-soft">🔒 Fullscreen — exiting is logged as a violation</p>
-          <p className="text-sm text-ink-soft">📷 Camera + microphone access — monitored throughout</p>
-          <p className="text-sm text-ink-soft">🚫 Copy, paste, screenshots and tab-switching are blocked</p>
-          <p className="text-sm text-ink-soft">⚠️ {VIOLATION_MAX} violations auto-submits your attempt</p>
+          <p className="text-sm text-ink-soft">🔒 {t("Fullscreen — exiting is logged as a violation", "ఫుల్‌స్క్రీన్ — బయటకు వస్తే ఉల్లంఘనగా నమోదవుతుంది", "फ़ुलस्क्रीन — बाहर निकलना उल्लंघन माना जाता है")}</p>
+          <p className="text-sm text-ink-soft">📷 {t("Camera + microphone access — monitored throughout", "కెమెరా + మైక్రోఫోన్ అనుమతి — మొత్తం పర్యవేక్షణ", "कैमरा + माइक्रोफ़ोन अनुमति — पूरे समय निगरानी")}</p>
+          <p className="text-sm text-ink-soft">🚫 {t("Copy, paste, screenshots and tab-switching are blocked", "కాపీ, పేస్ట్, స్క్రీన్‌షాట్‌లు, ట్యాబ్ మార్పు నిరోధించబడ్డాయి", "कॉपी, पेस्ट, स्क्रीनशॉट और टैब बदलना बंद है")}</p>
+          <p className="text-sm text-ink-soft">⚠️ {t(`${VIOLATION_MAX} violations auto-submits your attempt`, `${VIOLATION_MAX} ఉల్లంఘనలు జరిగితే ప్రయత్నం స్వయంచాలకంగా సమర్పించబడుతుంది`, `${VIOLATION_MAX} उल्लंघन होने पर प्रयास स्वतः जमा हो जाता है`)}</p>
         </div>
         <button
           onClick={enterSecureMode}
           className="mt-6 rounded-xl bg-gold px-8 py-3 font-display text-sm font-bold text-navy transition hover:-translate-y-0.5 hover:bg-gold-400"
         >
-          Begin Secure Exam →
+          {t("Begin Secure Exam →", "సురక్షిత పరీక్ష ప్రారంభించండి →", "सुरक्षित परीक्षा शुरू करें →")}
         </button>
-        <p className="mt-3 text-xs text-ink-muted">Your browser will ask to allow fullscreen and camera/microphone access.</p>
+        <p className="mt-3 text-xs text-ink-muted">{t("Your browser will ask to allow fullscreen and camera/microphone access.", "ఫుల్‌స్క్రీన్, కెమెరా/మైక్రోఫోన్ అనుమతి కోసం మీ బ్రౌజర్ అడుగుతుంది.", "आपका ब्राउज़र फ़ुलस्क्रीन और कैमरा/माइक्रोफ़ोन अनुमति माँगेगा।")}</p>
       </div>
     );
   }
@@ -512,9 +514,9 @@ export function ExamRunner({ paperId }: { paperId: string }) {
           <div className="flex items-center gap-4">
             <div className="hidden items-center gap-3 sm:flex">
               <span className="text-xs text-ink-muted">
-                <span className="font-semibold text-emerald-700">{answeredCount}</span> answered ·{" "}
-                <span className="font-semibold text-gold-700">{markedCount}</span> marked ·{" "}
-                <span className="font-semibold text-red-600">{violations.length}</span> alerts
+                <span className="font-semibold text-emerald-700">{answeredCount}</span> {t("answered", "జవాబిచ్చినవి", "उत्तरित")} ·{" "}
+                <span className="font-semibold text-gold-700">{markedCount}</span> {t("marked", "గుర్తించినవి", "चिह्नित")} ·{" "}
+                <span className="font-semibold text-red-600">{violations.length}</span> {t("alerts", "హెచ్చరికలు", "चेतावनियाँ")}
               </span>
             </div>
             <span
@@ -529,18 +531,18 @@ export function ExamRunner({ paperId }: { paperId: string }) {
               disabled={submitting}
               className="rounded-xl bg-gold px-5 py-2 text-sm font-bold text-navy transition hover:bg-gold-400 disabled:opacity-50"
             >
-              {submitting ? "Submitting…" : "Submit"}
+              {submitting ? t("Submitting…", "సమర్పిస్తోంది…", "जमा हो रहा है…") : t("Submit", "సమర్పించు", "जमा करें")}
             </button>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-surface-border bg-surface-grey/60 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
           <span className={isFullscreen ? "text-emerald-700" : "text-red-600"}>
-            {isFullscreen ? "🔒 Fullscreen locked" : "🔓 Fullscreen NOT active"}
+            {isFullscreen ? "🔒 " + t("Fullscreen locked", "ఫుల్‌స్క్రీన్ లాక్ అయింది", "फ़ुलस्क्रीन लॉक") : "🔓 " + t("Fullscreen NOT active", "ఫుల్‌స్క్రీన్ సక్రియంగా లేదు", "फ़ुलस्क्रीन सक्रिय नहीं")}
           </span>
-          <span>📷 Camera + mic monitored</span>
-          <span>🚫 Tab switch &amp; copy/paste blocked</span>
+          <span>📷 {t("Camera + mic monitored", "కెమెరా + మైక్ పర్యవేక్షణ", "कैमरा + माइक निगरानी")}</span>
+          <span>🚫 {t("Tab switch & copy/paste blocked", "ట్యాబ్ మార్పు & కాపీ/పేస్ట్ నిరోధం", "टैब बदलना और कॉपी/पेस्ट बंद")}</span>
           <span className="ml-auto normal-case tracking-normal text-red-600">
-            {violations.length} / {VIOLATION_MAX} violations logged
+            {violations.length} / {VIOLATION_MAX} {t("violations logged", "ఉల్లంఘనలు నమోదయ్యాయి", "उल्लंघन दर्ज")}
           </span>
         </div>
         {warning && (
@@ -558,13 +560,13 @@ export function ExamRunner({ paperId }: { paperId: string }) {
           {violations.some((v) => ["no_motion", "camera_unavailable", "audio_detected"].includes(v.type))
             ? "⚠️"
             : "●"}{" "}
-          audio + video
+          {t("audio + video", "ఆడియో + వీడియో", "ऑडियो + वीडियो")}
         </span>
       </div>
 
       {/* Question palette */}
       <aside className="fixed right-4 top-20 z-10 hidden w-44 rounded-2xl border border-surface-border bg-white p-3 shadow-card lg:block">
-        <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">Palette</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">{t("Palette", "ప్రశ్నల పట్టిక", "प्रश्न सूची")}</p>
         <div className="mt-2 grid grid-cols-5 gap-1.5">
           {payload.questions.map((q, index) => {
             const state = answers[q.paperQuestionId];
@@ -591,10 +593,10 @@ export function ExamRunner({ paperId }: { paperId: string }) {
           })}
         </div>
         <div className="mt-3 space-y-1 border-t border-surface-border pt-3 text-[10px] text-ink-muted">
-          <p><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-emerald-600" /> Answered</p>
-          <p><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-gold-400" /> Answered + marked</p>
-          <p><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-gold-200" /> Marked only</p>
-          <p><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-surface-grey" /> Unseen</p>
+          <p><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-emerald-600" /> {t("Answered", "జవాబిచ్చినవి", "उत्तरित")}</p>
+          <p><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-gold-400" /> {t("Answered + marked", "జవాబు + గుర్తు", "उत्तरित + चिह्नित")}</p>
+          <p><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-gold-200" /> {t("Marked only", "గుర్తు మాత్రమే", "केवल चिह्नित")}</p>
+          <p><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-surface-grey" /> {t("Unseen", "చూడనివి", "अनदेखा")}</p>
         </div>
       </aside>
 
@@ -605,7 +607,7 @@ export function ExamRunner({ paperId }: { paperId: string }) {
             <span className="rounded-full bg-navy px-2.5 py-1 font-semibold text-white">Q{question.orderNo}</span>
             <span className="rounded-full bg-surface-grey px-2.5 py-1 text-ink-soft">{question.topic}</span>
             <span className="rounded-full bg-surface-grey px-2.5 py-1 text-ink-soft capitalize">{question.difficulty}</span>
-            <span className="rounded-full bg-surface-grey px-2.5 py-1 text-ink-soft">{question.marks} mark{question.marks > 1 ? "s" : ""}</span>
+            <span className="rounded-full bg-surface-grey px-2.5 py-1 text-ink-soft">{t(`${question.marks} mark${question.marks > 1 ? "s" : ""}`, `${question.marks} మార్కులు`, `${question.marks} अंक`)}</span>
           </div>
           <h2 className="mt-4 text-base font-semibold leading-relaxed text-navy sm:text-lg">{question.questionText}</h2>
 
@@ -644,7 +646,7 @@ export function ExamRunner({ paperId }: { paperId: string }) {
                   : "border-surface-border text-ink-soft hover:bg-surface-grey"
               }`}
             >
-              {questionState?.markedForReview ? "✓ Marked for review" : "Mark for review"}
+              {questionState?.markedForReview ? "✓ " + t("Marked for review", "సమీక్షకు గుర్తించారు", "समीक्षा के लिए चिह्नित") : t("Mark for review", "సమీక్షకు గుర్తించు", "समीक्षा के लिए चिह्नित करें")}
             </button>
             <div className="flex gap-2">
               <button
@@ -652,14 +654,14 @@ export function ExamRunner({ paperId }: { paperId: string }) {
                 disabled={currentIndex === 0}
                 className="rounded-lg border border-surface-border px-4 py-2 text-sm font-semibold text-ink-soft transition hover:bg-surface-grey disabled:opacity-40"
               >
-                ← Previous
+                ← {t("Previous", "మునుపటి", "पिछला")}
               </button>
               <button
                 onClick={() => setCurrentIndex((i) => Math.min(payload.questions.length - 1, i + 1))}
                 disabled={currentIndex === payload.questions.length - 1}
                 className="rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white transition hover:bg-navy-700 disabled:opacity-40"
               >
-                Next →
+                {t("Next", "తదుపరి", "अगला")} →
               </button>
             </div>
           </div>
@@ -667,7 +669,7 @@ export function ExamRunner({ paperId }: { paperId: string }) {
 
         {submitting && (
           <div className="mt-4 rounded-xl border border-gold-300 bg-gold-50 px-4 py-3 text-center text-sm font-medium text-gold-700">
-            Submitting your attempt…
+            {t("Submitting your attempt…", "మీ ప్రయత్నం సమర్పించబడుతోంది…", "आपका प्रयास जमा हो रहा है…")}
           </div>
         )}
       </main>
@@ -676,7 +678,7 @@ export function ExamRunner({ paperId }: { paperId: string }) {
           not just fullscreen exits. */}
       {toast && (
         <div className="fixed left-1/2 top-4 z-50 -translate-x-1/2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg">
-          ⚠️ Violation logged: {toast}
+          ⚠️ {t("Violation logged:", "ఉల్లంఘన నమోదైంది:", "उल्लंघन दर्ज:")} {toast}
         </div>
       )}
 
@@ -708,17 +710,17 @@ export function ExamRunner({ paperId }: { paperId: string }) {
           continuing to work in another window. */}
       {needsResume && (
         <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-navy/95 px-4 text-center backdrop-blur-sm">
-          <p className="font-display text-2xl font-extrabold text-white">⚠️ You left the exam</p>
+          <p className="font-display text-2xl font-extrabold text-white">⚠️ {t("You left the exam", "మీరు పరీక్ష నుండి బయటకు వెళ్ళారు", "आप परीक्षा से बाहर गए")}</p>
           <p className="mt-2 max-w-sm text-sm text-white/80">
-            Switching tabs, windows, or exiting fullscreen is logged as a violation. Your timer keeps running —
+            {t("Switching tabs, windows, or exiting fullscreen is logged as a violation. Your timer keeps running —", "ట్యాబ్‌లు, విండోలు మార్చడం లేదా ఫుల్‌స్క్రీన్ నుండి బయటకు రావడం ఉల్లంఘనగా నమోదవుతుంది. మీ టైమర్ నడుస్తూనే ఉంటుంది —", "टैब या विंडो बदलना या फ़ुलस्क्रीन छोड़ना उल्लंघन माना जाता है। आपका टाइमर चलता रहेगा —")}
             {" "}
-            <span className="font-semibold text-gold">{violations.length} / {VIOLATION_MAX}</span> logged so far.
+            <span className="font-semibold text-gold">{violations.length} / {VIOLATION_MAX}</span> {t("logged so far.", "ఇప్పటివరకు నమోదయ్యాయి.", "अब तक दर्ज।")}
           </p>
           <button
             onClick={enterSecureMode}
             className="mt-6 rounded-xl bg-gold px-8 py-3 font-display text-sm font-bold text-navy transition hover:-translate-y-0.5 hover:bg-gold-400"
           >
-            Resume Exam →
+            {t("Resume Exam →", "పరీక్ష కొనసాగించండి →", "परीक्षा जारी रखें →")}
           </button>
         </div>
       )}

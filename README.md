@@ -104,7 +104,83 @@ That is what lets scam-detection rules be tested without hitting the internet.
 
 ### 1. Opportunities Agent — trust & safety for a student job feed
 
-`src/backend/opportunities` · 3,646 lines · runs daily at 03:00 UTC
+`src/backend/opportunities` · daily at 03:00 UTC (08:30 IST)
+
+The daily agent reads public employer feeds, Unstop and CodeChef. With
+`OPENAI_API_KEY` set, it also runs up to two web searches and five structured
+extractions per run. These requests can incur API charges. Discovery uses public
+listing data only. The portal calculates fit locally using student preferences,
+department, year and the latest saved résumé. Fit is an estimate of overlap.
+Students can edit these inputs under **My Profile → Skills and interests**.
+
+#### Campus routes and sign-in
+
+Open **3D Campus Map** from the dashboard or the public **About** menu.
+“Where is CSC?” opens the CSE Block route in the campus assistant. A question
+such as “Main Gate to CSE” starts at that landmark. **Ask AI** changes the
+destination on the map. The same assistant accepts typed and spoken questions.
+
+The supplied model covers ten outdoor landmarks. Paths, entrances, distances
+and walking times are estimates. Check signs on site. The map has no indoor
+or floor-level data. It works in 2D when WebGL 2 is unavailable.
+
+Use HTTPS or localhost for device location. Position fixes stay in browser
+memory and routes start at the nearest mapped path. The map offers a landmark
+preview if permission is denied or the reading is stale, imprecise or off campus.
+**Preview walk** follows a snapshot of the selected route. To update the model,
+edit the points and paths in `src/frontend/campus-map/campus.ts` alongside the scene.
+
+Sign-in carries the requested local path and filters across account creation.
+If email confirmation is enabled, allow the deployment's `/auth/confirm` return
+URL in Supabase. Set `ADMIN_SESSION_SECRET` consistently across Studio instances
+when using an additional `ADMIN_PIN`.
+
+For local checks run `node scripts/navigation-flow.mjs` and
+`node scripts/campus-map-flow.mjs` against the demo on port 3011. These checks
+use isolated browser profiles and simulated GPS. No live campus walk is implied.
+
+#### Applying from the student portal
+
+In **Opportunities**, **View details** shows eligibility, the source and the match
+breakdown. **Apply now** opens the original employer page. Opening a link leaves
+the application tracker unchanged.
+
+**AI Auto Apply** is available for supported Lever, Greenhouse and Ashby jobs
+and internships on this computer. Use the local development app on port 3011,
+the local Supabase demo and an installed copy of Chrome. Other supported
+listings and hosted deployments offer **AI draft** for manual submission.
+The draft ranks relevant skills and résumé evidence locally. If a local
+`BRIDGE_OLLAMA_MODEL` is configured, it can help select a relevant sentence.
+
+1. Review the employer and role, then choose a résumé PDF up to 2 MiB.
+   The portal fills the name, email, phone and location it finds, and drafts
+   a note. Complete any missing required fields or use **Edit details** to
+   correct the results. Scans without selectable text need manual entry.
+   Choosing a file does not submit the application or change your profile.
+   Changing or removing the file resets the draft and approval.
+2. Approve this one application. A separate Chrome window fills recognized
+   fields and attempts one submission on a compatible, complete form.
+3. Choose **Continue to employer form** to answer extra questions, complete
+   verification or review consent in Chrome. Close the prompt to cancel.
+   The window stays open for up to 15 minutes. If a form is unsupported, copy the
+   note and use the employer's own application link.
+4. The tracker records a submission after an employer receipt or your explicit
+   confirmation. For an uncertain outcome, use **Check status**, check the
+   employer site and your email, and only reset if you know it was never sent.
+   A tracker retry updates the tracker alone.
+
+The local attempt log stores a per-student posting identifier, timestamp and
+outcome. It does not store the PDF, contact fields or draft. The daily
+discovery job never submits applications.
+
+Run `npm run opportunities:daily` from the project directory with Node 22.9+
+and Supabase credentials in `.env.local`. Use `-- --include-demo` to reuse the
+public results in the isolated local Supabase instance when configured.
+The Windows task **BVCITS Daily Opportunities** runs this command for the signed-in
+user on this workstation. It requires internet access and a running local database
+for the demo. The app server can be stopped. A Vercel deployment can instead use
+the existing schedule in `vercel.json` with `CRON_SECRET` and the server keys set.
+Administrators can inspect results and retry in **Opportunities Agent**.
 
 Finds internships, hackathons and scholarships across an allowlist of ATS and career
 domains, then decides which are safe to show a student. **The filter is deliberately biased
@@ -176,8 +252,8 @@ its way past it. Any content edit after approval invalidates the approval.
 
 `normalise → resolve department → score topics → compose answer → carry context`.
 
-Answers are composed from a grounded knowledge base rather than generated, because a college
-assistant inventing a fee amount or an HOD's name is a factual claim about real people.
+The assistant retrieves campus facts first. OpenAI can phrase the answer in English
+or Telugu and synthesize speech. The original answer remains available on failure.
 Handles Telugu — which needs `\p{M}` combining marks in tokenization, not just `\p{L}`, or
 the script silently shreds.
 
@@ -205,7 +281,177 @@ tool cannot claim experience the candidate never wrote.
 - **`/experience`** — a scroll-driven 3D tour whose frames are generated by a small software
   renderer in `scripts/render-frames.mjs`, with no 3D dependency added.
 
+## CampusBridge (hackathon phase 2) — one command
+
+CampusBridge is the role-based layer on top of the dashboard: approval-driven circulars (R1),
+opportunity matching with deadline reminders and résumé scoring (R2), a cited bilingual
+assistant on the web and Telegram (R3), role/rate-limit/audit security (R4), and English,
+Telugu and Hindi on every main screen with read-aloud and 360 px layouts (R5).
+Everything runs on free tiers or local sandboxes; no real money and no
+real personal data — the seed creates demo accounts only.
+
+### Setup and run
+
+Requirements: Node 22.9+, Docker Desktop (for the local Supabase stack).
+
+```bash
+npm install
+npm run bridge:local          # Docker Supabase on 127.0.0.1:54321, migrations, demo seed,
+                              # Next.js on http://127.0.0.1:3011 and the background worker
+```
+
+Open http://127.0.0.1:3011/login and use the demo buttons (student, staff, HOD, admin) —
+no passwords are typed. `npm run bridge:local -- --setup-only` provisions without starting.
+
+**Windows, one click:** double-click `start-campusbridge.cmd` in the project folder. It starts
+Docker Desktop if needed, brings up the local database, then opens the web app and the worker
+in two windows (with Gemini drafts from `.env.local`). Close those windows to stop.
+
+`npm run bridge:local` runs fully offline: it clears the OpenAI and Gemini keys, so circular
+drafts use the built-in template. To use Gemini drafts (keys from `.env.local`), start the two
+processes yourself after the first setup, with Docker Desktop running:
+
+```bash
+node .data/local-supabase/demo.cjs   # web app on http://127.0.0.1:3011
+npm run bridge:worker                # second terminal: scheduler, Telegram delivery and bot
+```
+
+The first run writes `.data/local-supabase/.env` (database secrets) and
+`.data/local-supabase/app.env` (local keys for the app and worker). Both are git-ignored
+and only ever point at the loopback stack.
+
+### Environment variables
+
+Web app: `.env.local` (copy `.env.example`) plus `.data/local-supabase/app.env`, which the
+demo launcher also loads. Worker: `app.env` only — it never reads `.env.local`, so every
+Telegram setting goes in `app.env`.
+
+| Variable | Where | Purpose |
+|---|---|---|
+| `BRIDGE_DRAFT_PROVIDER` | `.env.local` | `gemini` to draft circulars with Gemini; unset uses the local template drafter |
+| `GEMINI_API_KEY` | `.env.local` | Free-tier Google AI Studio key for circular drafts |
+| `BRIDGE_GEMINI_MODEL` | `.env.local` | Optional comma-separated failover chain (default `gemini-3.1-flash-lite,gemini-2.5-flash-lite,gemini-2.5-flash`) |
+| `BRIDGE_OLLAMA_MODEL` | `.env.local` | Optional local model at `127.0.0.1:11434` instead of Gemini |
+| `CAMPUS_TELEGRAM_MODE` | `app.env` | `live` sends to Telegram; anything else keeps messages in the sandbox outbox |
+| `TELEGRAM_BOT_TOKEN` | `app.env` | Bot token from @BotFather (free) |
+| `TELEGRAM_CHAT_ID` | `app.env` | Default channel or group for published circulars |
+| `TELEGRAM_CHAT_ID_STUDENTS`, `TELEGRAM_CHAT_ID_<DEPT>` | `app.env` | Optional per-audience channels, for example `TELEGRAM_CHAT_ID_CSE` |
+| `CAMPUS_TELEGRAM_DEPARTMENT` | `app.env` | Department used for questions asked through the bot |
+| `CAMPUS_TELEGRAM_POLLING` | `app.env` | `0` disables the worker's long-polling bot (use a webhook instead) |
+| `TELEGRAM_WEBHOOK_SECRET` | `app.env` | Secret header checked by `/api/bridge/telegram` (webhook) and salt for hashed chat ids |
+| `CAMPUS_PUBLIC_URL` | `app.env` | Public HTTPS portal URL for Telegram citations. With a local URL or no setting, the bot links to official college references. |
+
+Without any of these the whole flow still works: drafts use the template, and channel
+messages wait in the outbox at `/dashboard/channels`.
+
+### Email notifications (Resend)
+
+The worker emails students through [Resend](https://resend.com) (free plan: 100 emails a day):
+
+- **Announcements** — tick *Also email it to the audience* when posting. Scheduled or draft
+  announcements are emailed once they go live, to the chosen roles and department.
+- **Circulars** — immediate and scheduled admin publications queue the approved copy for the department's students alongside Telegram. HOD approval alone sends nothing.
+- **New matches** — once a day at most, a digest of new verified listings that are a 60 %+
+  match for the student's skills, preferences and résumé.
+- **Deadline reminders** — 3 days and 1 day before the deadline, for strong matches and for
+  listings the student saved (not ones marked applied).
+
+Students with accounts can switch off mail in **Profile → Email alerts**. Each message
+has a stable key that Resend receives as its `Idempotency-Key`. Failed sends retry with backoff.
+The admin page `/dashboard/channels` shows sent, queued and failed mail. **Send test email**
+only processes that test message.
+
+| Variable | Where | Purpose |
+|---|---|---|
+| `CAMPUS_EMAIL_MODE` | `app.env` | `live` sends through Resend; anything else records mail in the sandbox outbox |
+| `RESEND_API_KEY` | `app.env` | A *sending access* key, ideally limited to your verified domain |
+| `CAMPUS_EMAIL_FROM` | `app.env` | Sender, e.g. `"BVCITS CampusBridge <notifications@your-domain>"` (domain verified in Resend) |
+| `CAMPUS_EMAIL_REDIRECT` | `app.env` | Redirect demo mail to a test inbox. Direct college circulars bypass this setting. |
+| `CAMPUS_EMAIL_DAILY_LIMIT` | `app.env` | Stop sending after this many emails in 24 hours (default 90) |
+
+#### Direct college circulars on local Supabase
+
+The local demo (`http://127.0.0.1:54321`) reads an optional private list from
+`.data/local-supabase/circular-recipients.json`. Keep it out of Git. Example format
+
+```json
+[
+  { "department": "CSE", "email": "ROLLNUMBER@bvcits.edu.in", "name": "Student name" }
+]
+```
+
+With both Telegram and email in live mode, a live department publication sends one
+individual email per eligible listed address **even when the demo redirect is on**.
+The greeting uses the student profile name, optional list name or uppercase roll number.
+Matching inactive accounts and students who disabled alerts are excluded. Listed students
+without portal accounts can request removal through their department office.
+Addresses added later don't receive past publications. Removing an entry stops pending
+direct deliveries. The email includes the approved text and omits local-only portal links.
+The worker retries email and Telegram independently. Check **Telegram, email & scheduler**
+for direct delivery status. Restart the worker after updating its code or environment.
+
+### Tests
+
+```bash
+npm test                 # full Vitest suite
+npm run bridge:check     # CampusBridge unit tests with coverage (target ≥ 60 %),
+                         # precision@5 on 20 profiles and the 30-question assistant benchmark
+npm run bridge:flow      # check open HOD, admin and student tabs through scheduled publication
+npm run bridge:e2e       # Playwright end-to-end run through the four roles
+npm run bridge:screens   # Telugu/Hindi headings, 360 px no-sideways-scroll, axe critical checks
+npm run bridge:perf      # assistant p95 under 5 s and 429 after the per-minute limit
+```
+
+The last four need the demo running (`npm run bridge:local`). Run `bridge:flow` only with
+an isolated demo database and both Telegram and email set to sandbox on the web app
+and worker. The test creates a sample circular. `BRIDGE_FLOW_PORT` selects the localhost
+port (default 3011). Changing just the port still shares the same SQLite file with
+workers using the same project URL and working directory.
+
+### Demo script
+
+1. Staff submit a notice under **Circulars → Request a circular**. Track its progress in
+   **Circular history**.
+2. The HOD reviews pending requests under **Circulars → Review staff requests**.
+   They can edit a draft, return it with a reason, or approve it for admin publication.
+   For a new department notice, the HOD can use **Create circular**, preview the
+   wording and send that exact copy to the admin. **Published** shows notices
+   visible to students. **History** tracks status, revisions and decisions.
+3. In **Schedule publication**, the admin chooses **Publish now** or schedules a time
+   in IST. Publication releases the notice to department students and queues Telegram
+   and email delivery. Check the Telegram status in **Circular history**. Open queues,
+   dashboards and circular lists check for updates every ten seconds while visible.
+   Students can also find the latest published notices under **Announcements**.
+4. Student → **Opportunities** (ranked by fit), **Résumé Optimizer** (quick score out of 100 with
+   three improvements), **Ask CampusBridge** / the **AI assistant** button (the campus chat: try a
+   Telugu or Hindi question — answers cite the college record and name the office when unsure),
+   switch the language using the globe in the dashboard header and press **Listen**.
+   On a phone, open the menu to find the language selector.
+5. Telegram → ask **@bvcits_campus_bot** the same questions; published circulars appear in the
+   department channel automatically at their scheduled time.
+6. Admin → **Audit**: denied requests (403), rate limits (429) and every circular action.
+
 ---
+
+## Run it
+
+```bash
+npm install
+cp .env.example .env.local   # every key is documented in place
+npm run dev                  # http://localhost:3000
+npm run build                # production build
+npm test
+```
+
+Node 22.9+. Next.js 16.3, React 19, TypeScript 5.7, Tailwind 3.4,
+Supabase, Vitest.
+
+Use the server-only OpenAI settings in `.env.example` for assistant replies, speech,
+placement research and questions, résumé optimization, marketing, photo analysis,
+blog illustrations and optional opportunity search. Keep credentials out of
+`NEXT_PUBLIC_*` variables. Requests can send feature-specific inputs, such as
+résumé text or resized event images, to the provider. AI configuration does
+not enable automatic social publishing.
 
 ## Architecture
 

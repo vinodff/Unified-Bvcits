@@ -4,7 +4,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/backend/marketing/storage";
 import { runDueJobs } from "@/backend/marketing/queue";
 import { guard } from "@/backend/marketing/api-guard";
-import { isDevMode } from "@/backend/marketing/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -20,17 +19,14 @@ export async function GET(req: NextRequest) {
 }
 
 /**
- * Worker tick — callable via cron/vercel.json. Protected by an optional
- * MARKETING_WORKER_SECRET; in DEV MODE it runs without a secret but only
- * processes due, preflight-validated jobs (never skips approval checks).
+ * Scheduled workers authenticate with their own secret. Manual runs require
+ * a Studio session. Both process only approved jobs that are already due.
  */
 export async function POST(req: NextRequest) {
   const secret = process.env.MARKETING_WORKER_SECRET;
-  if (secret && req.headers.get("x-worker-secret") !== secret) {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 });
-  }
-  if (!secret && !isDevMode()) {
-    return NextResponse.json({ error: "set MARKETING_WORKER_SECRET in production" }, { status: 403 });
+  if (!secret || req.headers.get("x-worker-secret") !== secret) {
+    const denied = await guard();
+    if (denied) return denied;
   }
   if (!secret) {
     const denied = await guard();

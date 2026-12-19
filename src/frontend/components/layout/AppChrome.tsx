@@ -2,17 +2,35 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import dynamic from "next/dynamic";
+import SiteHeader from "./SiteHeader";
+import SiteFooter from "./SiteFooter";
+import BvcitsAssistantLauncher from "@/frontend/components/chat/BvcitsAssistantLauncher";
+import { ScrollProgress } from "@/frontend/components/motion/Primitives";
 
-const CampusChrome = dynamic(() => import("./CampusChrome"));
-
-/* Campus navigation is deliberately scoped to the institutional pages. */
+/**
+ * The active exam-taking route runs as a locked-down, distraction-free
+ * environment: no site nav (a student could click away mid-exam), no chat
+ * widget, no scroll-progress bar layered above the exam's own header.
+ * The portal and sign-in page have their own navigation and language controls.
+ */
 export default function AppChrome({ children }: { children: ReactNode }) {
-  const path = usePathname();
-  // CampusBridge (/campusbridge) renders its own phone-first shell with its own <main>.
-  if (path.startsWith("/campusbridge")) return <>{children}</>;
-  if (path === "/" || path === "/dashboard" || path.startsWith("/placement-portal/exam/")) {
+  const pathname = usePathname();
+  const isSecureExam = pathname?.startsWith("/placement-portal/exam/") ?? false;
+
+  if (pathname.startsWith("/campusbridge")) return <>{children}</>;
+  if (pathname === "/" || pathname === "/campus-map") return <main id="main">{children}</main>;
+
+  if (isSecureExam || pathname === "/dashboard" || pathname?.startsWith("/dashboard/") || pathname === "/login" || pathname === "/signup") {
     return <main id="main">{children}</main>;
   }
-  return <CampusChrome>{children}</CampusChrome>;
+
+  return (
+    <>
+      <ScrollProgress />
+      <SiteHeader />
+      <main id="main">{children}</main>
+      <BvcitsAssistantLauncher />
+      <SiteFooter />
+    </>
+  );
 }

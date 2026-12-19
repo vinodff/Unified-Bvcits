@@ -13,7 +13,7 @@ import {
   UserCheck,
   Building2,
 } from "@/frontend/components/ui/icons";
-import WhiteAICanvasSequence from "./WhiteAICanvasSequence";
+import HomeCanvasSequence from "./HomeCanvasSequence";
 import {
   placementStats,
   toppers,
@@ -24,7 +24,7 @@ import {
 
 const careerIcons = [Target, Handshake, UserCheck];
 
-export function InteractivePlacementsSection() {
+export function InteractivePlacementsSection({ frames }: { frames: string[] }) {
   const sectionRef = useRef<HTMLDivElement>(null);
   
   const { scrollYProgress } = useScroll({
@@ -66,8 +66,8 @@ export function InteractivePlacementsSection() {
   return (
     <section ref={sectionRef} className="relative bg-white text-navy h-[450vh]">
       <div className="sticky top-0 h-screen w-full overflow-hidden">
-        {process.env.NEXT_PUBLIC_PLACEMENT_FRAMES === "true" && (
-          <WhiteAICanvasSequence scrollYProgress={scrollYProgress} frameCount={180} />
+        {frames.length > 0 && (
+          <HomeCanvasSequence frames={frames} progress={scrollYProgress} fit="contain" />
         )}
         
         {/* Core Gradients for readability on White AI */}

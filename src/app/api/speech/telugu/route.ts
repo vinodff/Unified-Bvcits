@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateEdgeTTS } from "@/backend/edge-tts-native";
+import { openAIRequest } from "@/backend/openai";
+import { assistantLanguage, SPEECH_LANG } from "@/shared/campus-agent/language";
 import {
   cleanForSpeech,
   GOOGLE_TTS_MAX_CHARS,
@@ -22,11 +24,24 @@ const EDGE_COOLDOWN_MS = 60_000;
 
 /** Timestamp after which Edge TTS is worth trying again. Process-local by design. */
 let edgeRetryAt = 0;
+let openAIRetryAt = 0;
+let requestsThisMinute = 0;
+let windowStart = 0;
+
+// Public voice endpoint. Bound paid requests even if a caller rotates IP headers.
+function allowSpeechRequest(): boolean {
+  const now = Date.now();
+  if (now - windowStart >= 60_000) {
+    windowStart = now;
+    requestsThisMinute = 0;
+  }
+  return now >= openAIRetryAt && ++requestsThisMinute <= 40;
+}
 
 /** Below this an "mp3" is a truncated or empty response, not audio. */
 const MIN_AUDIBLE_BYTES = 500;
 
-function audioResponse(body: ArrayBuffer | Buffer, engine: "edge" | "google"): NextResponse {
+function audioResponse(body: ArrayBuffer | Buffer, engine: "edge" | "google" | "openai"): NextResponse {
   const length = Buffer.isBuffer(body) ? body.length : body.byteLength;
   return new NextResponse(body as BodyInit, {
     status: 200,
@@ -36,7 +51,7 @@ function audioResponse(body: ArrayBuffer | Buffer, engine: "edge" | "google"): N
       // Greetings and stock phrases repeat constantly. A cached chunk starts instantly
       // instead of re-fetching mid-conversation, which is heard as a pause between
       // sentences.
-      "Cache-Control": "public, max-age=86400",
+      "Cache-Control": "private, max-age=86400",
       // Lets the voice engine actually in use be seen from the network tab. Edge silently
       // failing for every request went unnoticed for a long time precisely because the
       // response looked identical either way.
@@ -49,23 +64,38 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const text = searchParams.get("text") || "";
-    const lang = searchParams.get("lang") || "te-IN";
+    const lang = assistantLanguage(searchParams.get("lang")?.toLowerCase().split("-")[0]);
+    const targetLang = SPEECH_LANG[lang];
 
     if (!text.trim()) {
       return new NextResponse("Missing text parameter", { status: 400 });
     }
 
-    const clean = cleanForSpeech(text).slice(0, TTS_REQUEST_MAX_CHARS);
+    const clean = cleanForSpeech(text, targetLang).slice(0, TTS_REQUEST_MAX_CHARS);
     if (!clean) {
       return new NextResponse("Nothing speakable in text parameter", { status: 400 });
     }
 
-    const isEnglish = lang.startsWith("en");
-    const voice = isEnglish ? "en-IN-NeerjaNeural" : "te-IN-ShrutiNeural";
-    const targetLang = isEnglish ? "en-IN" : "te-IN";
+    const isEnglish = lang === "en";
+    const isHindi = lang === "hi";
+    const voice = isEnglish ? "en-IN-NeerjaNeural" : isHindi ? "hi-IN-SwaraNeural" : "te-IN-ShrutiNeural";
 
-    // 1. PRIMARY: Microsoft Edge neural TTS. Handles the full chunk without truncation,
-    //    which is why it is tried first for correctness as well as for voice quality.
+    if (process.env.OPENAI_API_KEY && allowSpeechRequest()) {
+      try {
+        const result = await openAIRequest("audio/speech", {
+          model: process.env.OPENAI_TTS_MODEL || "gpt-4o-mini-tts",
+          input: clean, voice: "coral", response_format: "mp3",
+          instructions: isEnglish ? "Speak clearly in Indian English." : isHindi ? "Speak clearly in conversational Hindi."
+            : "Speak clearly in conversational Telugu.",
+        }, 8000);
+        const bytes = await result.arrayBuffer();
+        if (bytes.byteLength > MIN_AUDIBLE_BYTES) return audioResponse(bytes, "openai");
+      } catch {
+        openAIRetryAt = Date.now() + 60_000;
+        console.warn("[tts] OpenAI speech unavailable. Using fallback voice.");
+      }
+    }
+    // Maintain audio availability when OpenAI is unavailable.
     if (Date.now() >= edgeRetryAt) {
       try {
         const audioBuffer = await generateEdgeTTS(clean, voice, targetLang);
@@ -97,7 +127,7 @@ export async function GET(req: NextRequest) {
     const gttsUrl =
       "https://translate.google.com/translate_tts?ie=UTF-8" +
       `&q=${encodeURIComponent(googleText)}` +
-      `&tl=${isEnglish ? "en" : "te"}` +
+      `&tl=${lang}` +
       // Must describe the text actually sent, or Google's prosody is computed for a
       // length it never received.
       `&total=1&idx=0&textlen=${googleText.length}&client=tw-ob`;

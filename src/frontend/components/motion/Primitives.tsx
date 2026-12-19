@@ -1,6 +1,5 @@
 "use client";
 
-import { useReducedMotion } from "@/frontend/useReducedMotion";
 
 import {
   motion,
@@ -11,6 +10,7 @@ import {
   useTransform,
 } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useReducedMotion } from "./useReducedMotion";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
