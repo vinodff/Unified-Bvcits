@@ -11,6 +11,7 @@ import {
 } from "./actions";
 import { Results } from "./results";
 import { FileText, Target, Download, Sparkles, Loader2 } from "@/components/ui/icons";
+import { tri, type Lang } from "@/lib/bridge/shared";
 
 const uploadInitial: UploadState = { error: null, text: null, fileName: null };
 const jdInitial: JdFetchState = { error: null, text: null };
@@ -19,7 +20,8 @@ const optimizeInitial: OptimizeState = { error: null, result: null, originalText
 const textareaCls =
   "w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white placeholder:text-white/30 outline-none transition focus:border-gold/60 focus:ring-2 focus:ring-gold/20";
 
-export function ResumeOptimizer() {
+export function ResumeOptimizer({ lang }: { lang: Lang }) {
+  const t = (en: string, te: string, hi: string) => tri(lang, en, te, hi);
   const [resumeText, setResumeText] = useState("");
   const [jdText, setJdText] = useState("");
   const [jdUrl, setJdUrl] = useState("");
@@ -59,14 +61,15 @@ export function ResumeOptimizer() {
   const canOptimize = resumeText.trim().length >= 80 && jdText.trim().length >= 60 && !optimizing;
 
   return (
-    <div className="rounded-3xl bg-brand-black px-4 py-10 sm:px-8 sm:py-14">
+    <div lang={lang} className="rounded-3xl bg-brand-black px-4 py-10 sm:px-8 sm:py-14">
       <header className="mx-auto max-w-3xl text-center">
         <h1 className="font-display text-3xl font-extrabold leading-tight text-white sm:text-5xl">
-          Improve Your Resume <span className="text-gold">for Any Job</span>
+          {t("Improve Your Resume", "మీ రెజ్యూమేను మెరుగుపరచండి", "अपना रिज़्यूमे सुधारें")} <span className="text-gold">{t("for Any Job", "ఏ ఉద్యోగానికైనా", "किसी भी नौकरी के लिए")}</span>
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-white/55 sm:text-base">
-          Paste your resume and the job you want. We rewrite it to match — and show you exactly what changed, what&apos;s
-          still missing, and how much of it your original actually backs up.
+          {t("Paste your resume and the job you want. We rewrite it to match — and show you exactly what changed, what's still missing, and how much of it your original actually backs up.",
+            "మీ రెజ్యూమే, మీకు కావలసిన ఉద్యోగ వివరాలు అతికించండి. దానికి సరిపోయేలా మళ్ళీ రాసి, ఏమి మారిందో, ఇంకా ఏమి లేదో, మీ అసలు రెజ్యూమే ఎంతవరకు ఆధారమో చూపిస్తాం.",
+            "अपना रिज़्यूमे और मनचाही नौकरी का विवरण चिपकाएँ। हम उसे मेल के अनुसार दोबारा लिखते हैं और बताते हैं कि क्या बदला, क्या अब भी कमी है और मूल रिज़्यूमे कितना समर्थन करता है।")}
         </p>
       </header>
 
@@ -76,15 +79,16 @@ export function ResumeOptimizer() {
           <section className="rounded-2xl border border-white/10 bg-brand-charcoal p-5">
             <h2 className="flex flex-wrap items-baseline gap-2 text-sm font-bold text-white">
               <FileText className="h-4 w-4 text-gold" />
-              Your Resume
-              <span className="text-xs font-normal text-white/40">Paste text or upload a PDF</span>
+              {t("Your Resume", "మీ రెజ్యూమే", "आपका रिज़्यूमे")}
+              <span className="text-xs font-normal text-white/40">{t("Paste text or upload a PDF", "టెక్స్ట్ అతికించండి లేదా PDF అప్‌లోడ్ చేయండి", "टेक्स्ट चिपकाएँ या PDF अपलोड करें")}</span>
             </h2>
 
             <textarea
               value={resumeText}
               onChange={(e) => setResumeText(e.target.value)}
               rows={9}
-              placeholder="Paste your resume text here… Include your work experience, education, skills, and any other relevant sections."
+              aria-label={t("Your resume text", "మీ రెజ్యూమే టెక్స్ట్", "आपके रिज़्यूमे का टेक्स्ट")}
+              placeholder={t("Paste your resume text here… Include your work experience, education, skills, and any other relevant sections.", "మీ రెజ్యూమే టెక్స్ట్ ఇక్కడ అతికించండి… అనుభవం, విద్య, నైపుణ్యాలు, ఇతర విభాగాలు చేర్చండి.", "अपने रिज़्यूमे का टेक्स्ट यहाँ चिपकाएँ… अनुभव, शिक्षा, कौशल और अन्य भाग शामिल करें।")}
               className={`mt-3 ${textareaCls}`}
             />
 
@@ -93,6 +97,7 @@ export function ResumeOptimizer() {
                 ref={fileInputRef}
                 type="file"
                 name="file"
+                aria-label={t("Upload a resume file", "రెజ్యూమే ఫైల్ అప్‌లోడ్ చేయండి", "रिज़्यूमे फ़ाइल अपलोड करें")}
                 accept=".pdf,.txt,.md,.csv,application/pdf,text/plain"
                 className="sr-only"
                 onChange={(e) => {
@@ -118,19 +123,19 @@ export function ResumeOptimizer() {
                 {uploading ? (
                   <p className="flex items-center justify-center gap-2 text-sm text-white/60">
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Reading {uploadState.fileName ?? "file"}…
+                    {t("Reading", "చదువుతోంది", "पढ़ा जा रहा है")} {uploadState.fileName ?? t("file", "ఫైల్", "फ़ाइल")}…
                   </p>
                 ) : (
                   <>
                     <Download className="mx-auto h-5 w-5 rotate-180 text-white/30" />
                     <p className="mt-2 text-sm text-white/50">
-                      Drag &amp; drop PDF or{" "}
+                      {t("Drag & drop PDF or", "PDF ని లాగి వదలండి లేదా", "PDF खींचकर छोड़ें या")}{" "}
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
                         className="font-bold text-gold underline-offset-2 hover:underline"
                       >
-                        click to upload
+                        {t("click to upload", "అప్‌లోడ్ చేయడానికి క్లిక్ చేయండి", "अपलोड करने के लिए क्लिक करें")}
                       </button>
                     </p>
                   </>
@@ -145,8 +150,9 @@ export function ResumeOptimizer() {
             )}
             {uploadState.text && !uploadState.error && (
               <p role="status" className="mt-2 text-xs text-emerald-300">
-                Extracted {uploadState.text.length.toLocaleString()} characters from {uploadState.fileName}. Check it
-                below before optimizing.
+                {t(`Extracted ${uploadState.text.length.toLocaleString()} characters from ${uploadState.fileName}. Check it below before optimizing.`,
+                  `${uploadState.fileName} నుండి ${uploadState.text.length.toLocaleString()} అక్షరాలు తీసుకున్నాం. మెరుగుపరిచే ముందు సరిచూసుకోండి.`,
+                  `${uploadState.fileName} से ${uploadState.text.length.toLocaleString()} अक्षर निकाले गए। सुधारने से पहले जाँच लें।`)}
               </p>
             )}
           </section>
@@ -155,15 +161,16 @@ export function ResumeOptimizer() {
           <section className="rounded-2xl border border-white/10 bg-brand-charcoal p-5">
             <h2 className="flex flex-wrap items-baseline gap-2 text-sm font-bold text-white">
               <Target className="h-4 w-4 text-gold" />
-              Job Description
-              <span className="text-xs font-normal text-white/40">Paste or fetch from a URL</span>
+              {t("Job Description", "ఉద్యోగ వివరాలు", "नौकरी का विवरण")}
+              <span className="text-xs font-normal text-white/40">{t("Paste or fetch from a URL", "అతికించండి లేదా URL నుండి తీసుకోండి", "चिपकाएँ या URL से लाएँ")}</span>
             </h2>
 
             <textarea
               value={jdText}
               onChange={(e) => setJdText(e.target.value)}
               rows={9}
-              placeholder="Paste the full job description here… Include requirements, responsibilities, qualifications, and any preferred skills."
+              aria-label={t("Job description", "ఉద్యోగ వివరాలు", "नौकरी का विवरण")}
+              placeholder={t("Paste the full job description here… Include requirements, responsibilities, qualifications, and any preferred skills.", "పూర్తి ఉద్యోగ వివరాలు ఇక్కడ అతికించండి… అవసరాలు, బాధ్యతలు, అర్హతలు, నైపుణ్యాలు చేర్చండి.", "पूरा नौकरी विवरण यहाँ चिपकाएँ… आवश्यकताएँ, ज़िम्मेदारियाँ, योग्यताएँ और पसंदीदा कौशल शामिल करें।")}
               className={`mt-3 ${textareaCls}`}
             />
 
@@ -172,7 +179,8 @@ export function ResumeOptimizer() {
                 name="url"
                 value={jdUrl}
                 onChange={(e) => setJdUrl(e.target.value)}
-                placeholder="Or fetch from a job posting URL…"
+                aria-label={t("Job posting URL", "ఉద్యోగ ప్రకటన URL", "नौकरी विज्ञापन का URL")}
+                placeholder={t("Or fetch from a job posting URL…", "లేదా ఉద్యోగ ప్రకటన URL నుండి తీసుకోండి…", "या नौकरी विज्ञापन के URL से लाएँ…")}
                 className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white placeholder:text-white/30 outline-none transition focus:border-gold/60"
               />
               <button
@@ -180,7 +188,7 @@ export function ResumeOptimizer() {
                 disabled={fetchingJd || !jdUrl.trim()}
                 className="shrink-0 rounded-xl bg-gold px-5 py-2.5 text-sm font-bold text-brand-black transition hover:bg-gold-500 disabled:opacity-40"
               >
-                {fetchingJd ? "…" : "Fetch"}
+                {fetchingJd ? "…" : t("Fetch", "తీసుకురండి", "लाएँ")}
               </button>
             </form>
 
@@ -195,13 +203,14 @@ export function ResumeOptimizer() {
         {/* ---- Notes + run ---- */}
         <section className="rounded-2xl border border-white/10 bg-brand-charcoal p-5">
           <h2 className="text-sm font-bold text-white">
-            Anything specific to add or change? <span className="font-normal italic text-white/40">optional</span>
+            {t("Anything specific to add or change?", "ఏదైనా జోడించాలా లేదా మార్చాలా?", "कुछ जोड़ना या बदलना है?")} <span className="font-normal italic text-white/40">{t("optional", "ఐచ్ఛికం", "वैकल्पिक")}</span>
           </h2>
           <textarea
             value={extraNotes}
             onChange={(e) => setExtraNotes(e.target.value)}
             rows={2}
-            placeholder={'e.g. "I led a team of 6 but forgot to add it"'}
+            aria-label={t("Notes for the rewrite", "మార్పుల కోసం గమనికలు", "बदलाव के लिए टिप्पणियाँ")}
+            placeholder={t('e.g. "I led a team of 6 but forgot to add it"', 'ఉదా: "6 మంది బృందానికి నాయకత్వం వహించాను, కానీ రాయడం మర్చిపోయాను"', 'उदा. "मैंने 6 लोगों की टीम का नेतृत्व किया पर लिखना भूल गया"')}
             className={`mt-3 ${textareaCls}`}
           />
 
@@ -219,18 +228,18 @@ export function ResumeOptimizer() {
               {optimizing ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Analysing and rewriting…
+                  {t("Analysing and rewriting…", "విశ్లేషించి మళ్ళీ రాస్తోంది…", "विश्लेषण कर दोबारा लिखा जा रहा है…")}
                 </>
               ) : (
                 <>
                   <Sparkles className="h-4 w-4" />
-                  Optimize my resume
+                  {t("Optimize my resume", "నా రెజ్యూమేను మెరుగుపరచండి", "मेरा रिज़्यूमे सुधारें")}
                 </>
               )}
             </button>
             {!canOptimize && !optimizing && (
               <p className="mt-2 text-center text-xs text-white/35">
-                Add your resume and the job description to continue.
+                {t("Add your resume and the job description to continue.", "కొనసాగడానికి మీ రెజ్యూమే, ఉద్యోగ వివరాలు జోడించండి.", "आगे बढ़ने के लिए रिज़्यूमे और नौकरी का विवरण जोड़ें।")}
               </p>
             )}
           </form>
@@ -245,7 +254,7 @@ export function ResumeOptimizer() {
         <div ref={resultsRef}>
           {optimizeState.result && optimizeState.originalText && (
             <div className="pt-4">
-              <Results result={optimizeState.result} originalText={optimizeState.originalText} />
+              <Results lang={lang} result={optimizeState.result} originalText={optimizeState.originalText} />
             </div>
           )}
         </div>

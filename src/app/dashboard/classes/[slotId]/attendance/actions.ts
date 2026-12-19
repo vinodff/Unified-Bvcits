@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient, getSessionUser } from "@/lib/auth/server";
 import { resolveClassRoster } from "../roster";
+import { pageLanguage } from "@/lib/i18n/page";
 
 export interface MarkAttendanceState {
   error: string | null;
@@ -28,20 +29,21 @@ export async function markAttendance(
   formData: FormData
 ): Promise<MarkAttendanceState> {
   const user = await getSessionUser();
-  if (!user) return { error: "Your session expired. Sign in again.", message: null };
+  const { t } = await pageLanguage();
+  if (!user) return { error: t("Your session expired. Sign in again.", "మీ సెషన్ ముగిసింది. మళ్ళీ సైన్ ఇన్ చేయండి.", "आपका सत्र समाप्त हो गया। फिर से साइन इन करें।"), message: null };
 
   const context = await resolveClassRoster(slotId, user);
-  if (!context) return { error: "You are not assigned to this class.", message: null };
+  if (!context) return { error: t("You are not assigned to this class.", "ఈ తరగతి మీకు కేటాయించలేదు.", "यह कक्षा आपको नहीं दी गई है।"), message: null };
 
   const classDate = String(formData.get("classDate") ?? "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(classDate)) {
-    return { error: "Pick a valid date.", message: null };
+    return { error: t("Pick a valid date.", "సరైన తేదీ ఎంచుకోండి.", "मान्य तिथि चुनें।"), message: null };
   }
   // A faculty member marking a class that hasn't happened yet is very likely
   // marking the wrong date, not the wrong roster — catch it before it becomes
   // a row a student later disputes.
   if (classDate > new Date().toISOString().slice(0, 10)) {
-    return { error: "Cannot mark attendance for a future date.", message: null };
+    return { error: t("Cannot mark attendance for a future date.", "భవిష్యత్ తేదీకి హాజరు నమోదు చేయలేరు.", "भविष्य की तिथि के लिए उपस्थिति दर्ज नहीं हो सकती।"), message: null };
   }
 
   const rows = context.roster.map((student) => {
@@ -57,7 +59,7 @@ export async function markAttendance(
   });
 
   if (rows.length === 0) {
-    return { error: "This class has no students to mark yet.", message: null };
+    return { error: t("This class has no students to mark yet.", "ఈ తరగతిలో ఇంకా విద్యార్థులు లేరు.", "इस कक्षा में अभी कोई विद्यार्थी नहीं है।"), message: null };
   }
 
   const supabase = await createClient();
@@ -67,9 +69,9 @@ export async function markAttendance(
 
   if (error) {
     console.error("[attendance] bulk upsert failed:", error.message);
-    return { error: "Could not save attendance. Please try again.", message: null };
+    return { error: t("Could not save attendance. Please try again.", "హాజరు సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.", "उपस्थिति सहेजी नहीं जा सकी। फिर प्रयास करें।"), message: null };
   }
 
   revalidatePath(`/dashboard/classes/${slotId}/attendance`);
-  return { error: null, message: `Saved attendance for ${rows.length} student${rows.length === 1 ? "" : "s"} on ${classDate}.` };
+  return { error: null, message: t(`Saved attendance for ${rows.length} student${rows.length === 1 ? "" : "s"} on ${classDate}.`, `${classDate} న ${rows.length} మంది విద్యార్థుల హాజరు సేవ్ అయింది.`, `${classDate} को ${rows.length} विद्यार्थियों की उपस्थिति सहेजी गई।`) };
 }

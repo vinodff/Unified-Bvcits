@@ -40,7 +40,7 @@ export default function BvcitsAiAvatar({
   };
 
   return (
-    <div className={`relative inline-flex items-center justify-center ${className}`}>
+    <div className={["relative inline-flex items-center justify-center", className].filter(Boolean).join(" ")}>
       {/* Outer Pulse Glowing Aura */}
       <div
         className={`absolute rounded-full transition-all duration-700 pointer-events-none ${

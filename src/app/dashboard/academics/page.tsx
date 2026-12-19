@@ -4,6 +4,7 @@ import { getSessionUser, getServiceClient } from "@/lib/auth/server";
 import { can } from "@/lib/auth/roles";
 import { LayoutGrid, BarChart3, GraduationCap, IndianRupee } from "@/components/ui/icons";
 import { SectionCard, StatTile, EmptyState, ProgressBar, type Tone } from "@/components/dashboard/ui";
+import { pageLanguage } from "@/lib/i18n/page";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,7 @@ export default async function AcademicsOverviewPage() {
   const user = await getSessionUser();
   if (!user) return null;
   if (!can(user.role, "academics.manage")) notFound();
+  const { lang, t } = await pageLanguage();
 
   // academics_overview is service-role-only, same lockdown as enquiry_inbox
   // and campaign_dashboard — reachable here only because this page's own
@@ -46,57 +48,57 @@ export default async function AcademicsOverviewPage() {
   const totalWithResults = rows.reduce((sum, r) => sum + r.students_with_published_results, 0);
 
   return (
-    <div className="space-y-6">
+    <div lang={lang} className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-navy">Academics overview</h1>
-        <p className="mt-1 text-sm text-ink-muted">Attendance, results and fee status across every class section.</p>
+        <h1 className="text-2xl font-bold text-navy">{t("Academics overview", "విద్యా వివరాల అవలోకనం", "शैक्षणिक अवलोकन")}</h1>
+        <p className="mt-1 text-sm text-ink-muted">{t("Attendance, results and fee status across every class section.", "ప్రతి తరగతి సెక్షన్‌లో హాజరు, ఫలితాలు, ఫీజు స్థితి.", "हर कक्षा सेक्शन की उपस्थिति, परिणाम और शुल्क स्थिति।")}</p>
       </div>
 
       {error && (
         <p role="alert" className="rounded-md border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">
-          Could not load the overview: {error.message}
+          {t("Could not load the overview. Try again shortly.", "అవలోకనం లోడ్ కాలేదు. కాసేపటి తర్వాత ప్రయత్నించండి.", "अवलोकन लोड नहीं हुआ। थोड़ी देर बाद प्रयास करें।")}
         </p>
       )}
 
       {!error && rows.length === 0 ? (
-        <EmptyState icon={<LayoutGrid className="h-8 w-8" />} text="No active students on record yet." />
+        <EmptyState icon={<LayoutGrid className="h-8 w-8" />} text={t("No active students on record yet.", "ఇంకా క్రియాశీల విద్యార్థులు నమోదు కాలేదు.", "अभी कोई सक्रिय विद्यार्थी दर्ज नहीं है।")} />
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-3">
-            <StatTile icon={<LayoutGrid className="h-5 w-5" />} label="Students" value={String(totalStudents)} hint={`${rows.length} class sections`} />
+            <StatTile icon={<LayoutGrid className="h-5 w-5" />} label={t("Students", "విద్యార్థులు", "विद्यार्थी")} value={String(totalStudents)} hint={t(`${rows.length} class sections`, `${rows.length} తరగతి సెక్షన్లు`, `${rows.length} कक्षा सेक्शन`)} />
             <StatTile
               icon={<BarChart3 className="h-5 w-5" />}
-              label="Average attendance"
+              label={t("Average attendance", "సగటు హాజరు", "औसत उपस्थिति")}
               value={avgAttendance != null ? `${avgAttendance}%` : "—"}
               tone={toneFor(avgAttendance)}
               delayMs={60}
             />
             <StatTile
               icon={<GraduationCap className="h-5 w-5" />}
-              label="Results published"
+              label={t("Results published", "ప్రచురించిన ఫలితాలు", "प्रकाशित परिणाम")}
               value={String(totalWithResults)}
-              hint="students with at least one published result"
+              hint={t("students with at least one published result", "కనీసం ఒక ఫలితం ప్రచురించిన విద్యార్థులు", "कम से कम एक प्रकाशित परिणाम वाले विद्यार्थी")}
               delayMs={120}
             />
           </div>
 
-          <SectionCard title="By class section" icon={<LayoutGrid className="h-4 w-4" />}>
+          <SectionCard title={t("By class section", "తరగతి సెక్షన్ వారీగా", "कक्षा सेक्शन के अनुसार")} icon={<LayoutGrid className="h-4 w-4" />}>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[42rem] text-left text-sm">
                 <thead className="border-b border-surface-border text-xs uppercase tracking-wide text-ink-muted">
                   <tr>
-                    <th scope="col" className="py-2 pr-3">Class</th>
-                    <th scope="col" className="px-3 py-2 text-right">Students</th>
-                    <th scope="col" className="px-3 py-2">Attendance</th>
-                    <th scope="col" className="px-3 py-2 text-right">Results published</th>
-                    <th scope="col" className="py-2 pl-3 text-right">Fees paid</th>
+                    <th scope="col" className="py-2 pr-3">{t("Class", "తరగతి", "कक्षा")}</th>
+                    <th scope="col" className="px-3 py-2 text-right">{t("Students", "విద్యార్థులు", "विद्यार्थी")}</th>
+                    <th scope="col" className="px-3 py-2">{t("Attendance", "హాజరు", "उपस्थिति")}</th>
+                    <th scope="col" className="px-3 py-2 text-right">{t("Results published", "ప్రచురించిన ఫలితాలు", "प्रकाशित परिणाम")}</th>
+                    <th scope="col" className="py-2 pl-3 text-right">{t("Fees paid", "చెల్లించిన ఫీజులు", "भुगतान किया शुल्क")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((row) => (
                     <tr key={`${row.department}-${row.study_year}-${row.section}`} className="border-b border-surface-border last:border-0">
                       <td className="py-2.5 pr-3 font-medium text-navy">
-                        {row.department} · Y{row.study_year} · {row.section}
+                        {row.department} · {t("Y", "సం", "वर्ष")}{row.study_year} · {row.section}
                       </td>
                       <td className="px-3 py-2.5 text-right text-ink-muted">{row.student_count}</td>
                       <td className="w-40 px-3 py-2.5">

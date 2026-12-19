@@ -34,7 +34,7 @@ import {
   type ConversationContext,
   type QuickReply,
 } from "@/lib/campus-agent";
-import { useCampusVoice, type VoiceNotice } from "@/lib/useCampusVoice";
+import { useCampusVoice, type VoiceLang, type VoiceNotice } from "@/lib/useCampusVoice";
 import type { HodInfo } from "@/data/bvcits-bot-knowledge";
 
 interface ChatMessage {
@@ -42,15 +42,32 @@ interface ChatMessage {
   sender: "user" | "bot";
   textTe: string;
   textEn: string;
+  textHi?: string;
   /** Exact figures and links, shown under a naturally-phrased reply. */
   detailTe?: string;
   detailEn?: string;
   spokenTe?: string;
   spokenEn?: string;
+  spokenHi?: string;
   actionCards?: ActionCard[];
   quickReplies?: QuickReply[];
+  /** The college records this answer comes from (R3 citations). */
+  citations?: { title: string; url: string }[];
+  /** The office to contact when the records cannot answer. */
+  handoff?: { office: string; phone: string; email: string };
   timestamp: string;
 }
+
+type ChatLang = "te" | "en" | "hi";
+
+/** The app-wide language choice (header switcher), so the chat opens in the same language. */
+function cookieLang(): ChatLang {
+  if (typeof document === "undefined") return "te";
+  const value = document.cookie.match(/(?:^|;\s*)campus_lang=(te|en|hi)/)?.[1];
+  return value === "en" || value === "hi" ? value : "te";
+}
+
+const SPEECH_LANG: Record<ChatLang, VoiceLang> = { te: "te-IN", en: "en-IN", hi: "hi-IN" };
 
 /** Shape returned by /api/assistant. */
 interface AssistantResponse {
@@ -60,8 +77,12 @@ interface AssistantResponse {
   detailEnglish?: string;
   spokenTelugu: string;
   spokenEnglish: string;
+  replyHindi?: string;
+  spokenHindi?: string;
   actionCards: ActionCard[];
   quickReplies: QuickReply[];
+  citations?: { title: string; url: string }[];
+  handoff?: { office: string; phone: string; email: string };
   context: ConversationContext;
 }
 
@@ -122,6 +143,7 @@ const QUICK_TOPICS = [
     icon: IndianRupee,
     labelTe: "ఫీజు వివరాలు",
     labelEn: "Fee Details",
+    labelHi: "फ़ीस विवरण",
     query: "fee structure",
     color: "from-emerald-500 to-emerald-600",
   },
@@ -130,6 +152,7 @@ const QUICK_TOPICS = [
     icon: Phone,
     labelTe: "HOD కి కాల్",
     labelEn: "Call HOD",
+    labelHi: "HOD को कॉल",
     query: "cse hod phone number",
     color: "from-blue-500 to-blue-600",
   },
@@ -138,6 +161,7 @@ const QUICK_TOPICS = [
     icon: Trophy,
     labelTe: "ప్లేస్‌మెంట్స్",
     labelEn: "Placements",
+    labelHi: "प्लेसमेंट",
     query: "placements",
     color: "from-amber-500 to-orange-500",
   },
@@ -146,36 +170,42 @@ const QUICK_TOPICS = [
     icon: GraduationCap,
     labelTe: "అడ్మిషన్",
     labelEn: "Admission",
+    labelHi: "प्रवेश",
     query: "how to get admission",
     color: "from-purple-500 to-purple-600",
   },
 ];
 
-const NOTICE_TEXT: Record<VoiceNotice, { te: string; en: string }> = {
+const NOTICE_TEXT: Record<VoiceNotice, { te: string; en: string; hi: string }> = {
   unsupported: {
     te: "ఈ బ్రౌజర్‌లో వాయిస్ పని చేయదు. దయచేసి Chrome వాడండి.",
     en: "Voice isn't supported in this browser. Please use Chrome.",
+    hi: "इस ब्राउज़र में आवाज़ काम नहीं करती। कृपया Chrome इस्तेमाल करें।",
   },
   "mic-denied": {
     te: "మైక్ అనుమతి ఇవ్వలేదు. బ్రౌజర్ సెట్టింగ్స్‌లో అనుమతించండి.",
     en: "Microphone permission was denied. Allow it in browser settings.",
+    hi: "माइक्रोफ़ोन की अनुमति नहीं मिली। ब्राउज़र सेटिंग में अनुमति दें।",
   },
   network: {
     te: "నెట్‌వర్క్ సమస్య. మళ్ళీ ప్రయత్నించండి.",
     en: "Network problem. Please try again.",
+    hi: "नेटवर्क समस्या। फिर से प्रयास करें।",
   },
   "silent-timeout": {
     te: "ఏమీ వినపడలేదు — సంభాషణ ఆపేశాను. మళ్ళీ మాట్లాడాలంటే మైక్ నొక్కండి.",
     en: "I didn't hear anything, so I've stopped listening. Tap the mic to resume.",
+    hi: "कुछ सुनाई नहीं दिया, इसलिए सुनना बंद किया। फिर बोलने के लिए माइक दबाएँ।",
   },
   "tts-failed": {
     te: "వాయిస్ ప్లే కాలేదు.",
     en: "Couldn't play the voice reply.",
+    hi: "आवाज़ वाला उत्तर नहीं चल सका।",
   },
 };
 
-function timestamp(lang: "te" | "en" = "en"): string {
-  const locale = lang === "te" ? "te-IN" : "en-IN";
+function timestamp(lang: ChatLang = "en"): string {
+  const locale = lang === "te" ? "te-IN" : lang === "hi" ? "hi-IN" : "en-IN";
   return new Date().toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 }
 
@@ -188,7 +218,11 @@ export default function BvcitsAssistantModal({
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState("");
-  const [preferredLang, setPreferredLang] = useState<"te" | "en">("te");
+  const [preferredLang, setPreferredLang] = useState<ChatLang>("te");
+  /** Pick the string for the current language; Hindi falls back to English where no Hindi exists. */
+  const L = (te: string, en: string, hi?: string) => (preferredLang === "te" ? te : preferredLang === "hi" ? hi ?? en : en);
+  /** Cards and chips are written in Telugu and English only. */
+  const cardLang: "te" | "en" = preferredLang === "te" ? "te" : "en";
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [isTyping, setIsTyping] = useState(false);
   const [notice, setNotice] = useState<VoiceNotice | null>(null);
@@ -258,8 +292,13 @@ export default function BvcitsAssistantModal({
   }, [messages, isTyping, isListening, scrollToBottom]);
 
   useEffect(() => {
-    setLanguage(preferredLang === "te" ? "te-IN" : "en-IN");
+    setLanguage(SPEECH_LANG[preferredLang]);
   }, [preferredLang, setLanguage]);
+
+  // Open in the language chosen in the app header.
+  useEffect(() => {
+    if (isOpen) setPreferredLang(cookieLang());
+  }, [isOpen]);
 
   useEffect(() => {
     conversationModeRef.current = conversationMode;
@@ -276,6 +315,8 @@ export default function BvcitsAssistantModal({
         sender: "bot",
         textTe: welcome.replyTelugu,
         textEn: welcome.replyEnglish,
+        textHi: "नमस्ते! मैं BVCITS सहायक हूँ। फ़ीस, सीटें, बस, प्लेसमेंट या प्रवेश के बारे में पूछें।",
+        spokenHi: "नमस्ते! फ़ीस, सीटें, बस, प्लेसमेंट या प्रवेश के बारे में पूछें।",
         spokenTe: welcome.spokenTelugu,
         spokenEn: welcome.spokenEnglish,
         actionCards: [],
@@ -360,7 +401,7 @@ export default function BvcitsAssistantModal({
       const answer = await resolveAnswer(query);
       contextRef.current = answer.context;
 
-      const spoken = lang === "te" ? answer.spokenTelugu : answer.spokenEnglish;
+      const spoken = lang === "te" ? answer.spokenTelugu : lang === "hi" ? answer.spokenHindi ?? answer.spokenEnglish : answer.spokenEnglish;
       // Keep the thread for the model, trimmed so prompt size stays bounded.
       historyRef.current = [
         ...historyRef.current,
@@ -376,6 +417,10 @@ export default function BvcitsAssistantModal({
           sender: "bot",
           textTe: answer.replyTelugu,
           textEn: answer.replyEnglish,
+          textHi: answer.replyHindi,
+          spokenHi: answer.spokenHindi,
+          citations: answer.citations,
+          handoff: answer.handoff,
           detailTe: answer.detailTelugu,
           detailEn: answer.detailEnglish,
           spokenTe: answer.spokenTelugu,
@@ -409,7 +454,7 @@ export default function BvcitsAssistantModal({
 
       // Awaiting this is what makes turn-taking work: the hook reopens the mic
       // only once playback has actually finished.
-      await speak(spoken, { lang: lang === "te" ? "te-IN" : "en-IN" });
+      await speak(spoken, { lang: SPEECH_LANG[lang] });
     },
     [endTurn, resolveAnswer, speak, stopSpeaking],
   );
@@ -424,10 +469,11 @@ export default function BvcitsAssistantModal({
         stopSpeaking();
         return;
       }
-      const text = preferredLang === "te" ? msg.spokenTe ?? msg.textTe : msg.spokenEn ?? msg.textEn;
+      const text = preferredLang === "te" ? msg.spokenTe ?? msg.textTe
+        : preferredLang === "hi" ? msg.spokenHi ?? msg.textHi ?? msg.spokenEn ?? msg.textEn : msg.spokenEn ?? msg.textEn;
       // A manual replay is a one-off — it must not hand the turn back to the mic.
       void speak(text, {
-        lang: preferredLang === "te" ? "te-IN" : "en-IN",
+        lang: SPEECH_LANG[preferredLang],
         continueConversation: false,
       });
     },
@@ -442,6 +488,7 @@ export default function BvcitsAssistantModal({
         sender: "bot",
         textTe: `**${hod.hodName}** గారితో అపాయింట్మెంట్:`,
         textEn: `Appointment with **${hod.hodName}**:`,
+        textHi: `**${hod.hodName}** से मुलाकात:`,
         actionCards: [
           {
             type: "appointment_booking",
@@ -470,17 +517,17 @@ export default function BvcitsAssistantModal({
       return;
     }
     setNotice(null);
-    startConversation(preferredLang === "te" ? "te-IN" : "en-IN");
+    startConversation(SPEECH_LANG[preferredLang]);
   }, [conversationMode, preferredLang, startConversation, stopConversation]);
 
   const hasConversation = messages.length > 1;
 
   const statusLabel = (() => {
-    if (isListening) return preferredLang === "te" ? "వింటున్నాను…" : "Listening…";
-    if (voiceState === "thinking") return preferredLang === "te" ? "ఆలోచిస్తున్నాను…" : "Thinking…";
-    if (isSpeaking) return preferredLang === "te" ? "చెబుతున్నాను…" : "Speaking…";
-    if (conversationMode) return preferredLang === "te" ? "సంభాషణ ఆన్" : "Conversation on";
-    return preferredLang === "te" ? "ఆన్‌లైన్" : "Online";
+    if (isListening) return L("వింటున్నాను…", "Listening…", "सुन रहा हूँ…");
+    if (voiceState === "thinking") return L("ఆలోచిస్తున్నాను…", "Thinking…", "सोच रहा हूँ…");
+    if (isSpeaking) return L("చెబుతున్నాను…", "Speaking…", "बोल रहा हूँ…");
+    if (conversationMode) return L("సంభాషణ ఆన్", "Conversation on", "बातचीत चालू");
+    return L("ఆన్‌లైన్", "Online", "ऑनलाइन");
   })();
 
   return (
@@ -516,7 +563,7 @@ export default function BvcitsAssistantModal({
                     showStatus
                   />
                   <div>
-                    <h3 className="text-sm font-bold">{preferredLang === "te" ? "BVCITS సహాయకుడు" : "BVCITS Assistant"}</h3>
+                    <h3 className="text-sm font-bold">{L("BVCITS సహాయకుడు", "BVCITS Assistant", "BVCITS सहायक")}</h3>
                     <p className="text-xs" aria-live="polite">
                       <span
                         className={
@@ -529,6 +576,9 @@ export default function BvcitsAssistantModal({
                       >
                         ● {statusLabel}
                       </span>
+                      <span className="block text-white/80">
+                        {L("ఏఐ రూపొందించిన స్వరం", "AI-generated voice", "एआई द्वारा बनाई गई आवाज़")}
+                      </span>
                     </p>
                   </div>
                 </div>
@@ -536,11 +586,11 @@ export default function BvcitsAssistantModal({
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setPreferredLang((p) => (p === "te" ? "en" : "te"))}
+                    onClick={() => setPreferredLang((p) => (p === "te" ? "en" : p === "en" ? "hi" : "te"))}
                     className="rounded-full border border-white/20 bg-white/10 px-2 py-1 text-xs font-bold hover:bg-white/20"
-                    aria-label="Switch language"
+                    aria-label={L("భాష మార్చండి", "Switch language", "भाषा बदलें")}
                   >
-                    {preferredLang === "te" ? "తె" : "En"}
+                    {L("తె", "En", "हि")}
                   </button>
 
                   <button
@@ -597,7 +647,7 @@ export default function BvcitsAssistantModal({
                       <div className="max-w-[85%] rounded-2xl rounded-tl-sm border border-gray-100 bg-white p-3.5 shadow-sm">
                         <div className="text-sm leading-relaxed text-navy">
                           {renderText(
-                            preferredLang === "te" ? messages[0].textTe : messages[0].textEn,
+                            L(messages[0].textTe, messages[0].textEn, messages[0].textHi),
                           )}
                         </div>
                       </div>
@@ -615,7 +665,7 @@ export default function BvcitsAssistantModal({
                           >
                             <Icon className="h-7 w-7" />
                             <span className="text-center text-sm font-bold leading-tight">
-                              {preferredLang === "te" ? topic.labelTe : topic.labelEn}
+                              {L(topic.labelTe, topic.labelEn, topic.labelHi)}
                             </span>
                           </button>
                         );
@@ -639,7 +689,7 @@ export default function BvcitsAssistantModal({
                         >
                           <div className="max-w-[80%]">
                             <div className="rounded-2xl rounded-tr-sm bg-crimson px-4 py-2.5 text-white shadow-sm">
-                              <p className="text-sm">{preferredLang === "te" ? msg.textTe : msg.textEn}</p>
+                              <p className="text-sm">{L(msg.textTe, msg.textEn, msg.textHi)}</p>
                             </div>
                             <p className="mr-1 mt-1 text-right text-[10px] text-gray-400">
                               {msg.timestamp}
@@ -663,16 +713,40 @@ export default function BvcitsAssistantModal({
                           <div className="min-w-0">
                             <div className="rounded-2xl rounded-tl-sm border border-gray-100 bg-white p-3.5 shadow-sm">
                               <div className="text-sm leading-relaxed text-navy">
-                                {renderText(preferredLang === "te" ? msg.textTe : msg.textEn)}
+                                {renderText(L(msg.textTe, msg.textEn, msg.textHi))}
                               </div>
+
+                              {/* Office handoff: the records could not answer, so say who can. */}
+                              {msg.handoff && (
+                                <div className="mt-2.5 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[13px] text-amber-950">
+                                  <p className="font-semibold">{L("సంప్రదించండి", "Contact", "संपर्क करें")} · {msg.handoff.office}</p>
+                                  <p className="mt-1 flex flex-wrap gap-x-3">
+                                    <a className="underline" href={`tel:${msg.handoff.phone.replace(/\s+/g, "")}`}>{msg.handoff.phone}</a>
+                                    <a className="underline" href={`mailto:${msg.handoff.email}`}>{msg.handoff.email}</a>
+                                  </p>
+                                </div>
+                              )}
 
                               {/* Exact figures and links stay verbatim from the grounded
                                   engine, under the conversational reply above. */}
-                              {(preferredLang === "te" ? msg.detailTe : msg.detailEn) && (
+                              {(preferredLang === "te" ? msg.detailTe : preferredLang === "en" ? msg.detailEn : undefined) && (
                                 <div className="mt-2.5 border-t border-dashed border-gray-200 pt-2.5 text-[13px] leading-relaxed text-ink-soft">
                                   {renderText(
                                     (preferredLang === "te" ? msg.detailTe : msg.detailEn) ?? "",
                                   )}
+                                </div>
+                              )}
+
+                              {/* Citations: the college record each answer comes from. */}
+                              {msg.citations && msg.citations.length > 0 && (
+                                <div className="mt-2.5 border-t border-gray-100 pt-2 text-[12px] text-gray-500">
+                                  <span className="font-semibold">{L("ఆధారం", "Source", "स्रोत")}:</span>{" "}
+                                  {msg.citations.map((source, i) => (
+                                    <React.Fragment key={source.url}>
+                                      {i > 0 && " · "}
+                                      <a href={source.url} className="underline hover:text-crimson" onClick={onClose}>{source.title}</a>
+                                    </React.Fragment>
+                                  ))}
                                 </div>
                               )}
                             </div>
@@ -684,7 +758,7 @@ export default function BvcitsAssistantModal({
                                 className="flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600 hover:bg-gray-200"
                               >
                                 <Volume2 className="h-3 w-3" />
-                                {preferredLang === "te" ? "వినండి" : "Listen"}
+                                {L("వినండి", "Listen", "सुनें")}
                               </button>
                               <span className="text-[10px] text-gray-400">{msg.timestamp}</span>
                             </div>
@@ -702,7 +776,7 @@ export default function BvcitsAssistantModal({
                                           key={key}
                                           payload={payload}
                                           onNavigate={onClose}
-                                          lang={preferredLang}
+                                          lang={cardLang}
                                         />
                                       );
                                     case "hod_contact":
@@ -711,17 +785,17 @@ export default function BvcitsAssistantModal({
                                           key={key}
                                           hod={payload}
                                           onBookAppointment={handleBookAppointment}
-                                          lang={preferredLang}
+                                          lang={cardLang}
                                         />
                                       );
                                     case "appointment_booking":
-                                      return <AppointmentBookingCard key={key} payload={payload} lang={preferredLang} />;
+                                      return <AppointmentBookingCard key={key} payload={payload} lang={cardLang} />;
                                     case "fee_breakdown":
-                                      return <FeeBreakdownCard key={key} payload={payload} lang={preferredLang} />;
+                                      return <FeeBreakdownCard key={key} payload={payload} lang={cardLang} />;
                                     case "placements_showcase":
-                                      return <PlacementsShowcaseCard key={key} payload={payload} lang={preferredLang} />;
+                                      return <PlacementsShowcaseCard key={key} payload={payload} lang={cardLang} />;
                                     case "bus_routes":
-                                      return <BusRoutesCard key={key} payload={payload} lang={preferredLang} />;
+                                      return <BusRoutesCard key={key} payload={payload} lang={cardLang} />;
                                     default:
                                       return null;
                                   }
@@ -740,7 +814,7 @@ export default function BvcitsAssistantModal({
                                     onClick={() => void handleSend(chip.query)}
                                     className="rounded-full border border-crimson-200 bg-crimson-50 px-3 py-1.5 text-xs font-semibold text-crimson transition-colors hover:bg-crimson-100"
                                   >
-                                    {preferredLang === "te" ? chip.te : chip.en}
+                                    {cardLang === "te" ? chip.te : chip.en}
                                   </button>
                                 ))}
                               </div>
@@ -783,9 +857,7 @@ export default function BvcitsAssistantModal({
                         <p className="text-sm font-bold text-emerald-900">
                           {interimTranscript
                             ? `"${interimTranscript}"`
-                            : preferredLang === "te"
-                              ? "మాట్లాడండి…"
-                              : "Go ahead…"}
+                            : L("మాట్లాడండి…", "Go ahead…", "बोलिए…")}
                         </p>
                         <div className="mt-1.5 flex h-4 items-end gap-1">
                           {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -808,7 +880,7 @@ export default function BvcitsAssistantModal({
                     role="status"
                     className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
                   >
-                    {preferredLang === "te" ? NOTICE_TEXT[notice].te : NOTICE_TEXT[notice].en}
+                    {L(NOTICE_TEXT[notice].te, NOTICE_TEXT[notice].en, NOTICE_TEXT[notice].hi)}
                   </div>
                 )}
 
@@ -852,12 +924,8 @@ export default function BvcitsAssistantModal({
                       type="text"
                       value={inputText}
                       onChange={(e) => setInputText(e.target.value)}
-                      placeholder={
-                        preferredLang === "te"
-                          ? "మీ ప్రశ్న టైప్ చేయండి…"
-                          : "Type your question…"
-                      }
-                      aria-label="Message"
+                      placeholder={L("మీ ప్రశ్న టైప్ చేయండి…", "Type your question…", "अपना प्रश्न लिखें…")}
+                      aria-label={L("సందేశం", "Message", "संदेश")}
                       className="w-full rounded-full border border-gray-200 bg-gray-50 py-3 pl-4 pr-10 text-sm text-gray-800 outline-none focus:border-crimson focus:bg-white focus:ring-2 focus:ring-crimson/10"
                     />
                     {inputText && (
@@ -884,12 +952,11 @@ export default function BvcitsAssistantModal({
 
                 <p className="mt-2 text-center text-[11px] text-gray-400">
                   {conversationMode
-                    ? preferredLang === "te"
-                      ? "🎙️ సంభాషణ మోడ్ — మాట్లాడండి, నేను జవాబిచ్చాక మళ్ళీ వింటాను"
-                      : "🎙️ Conversation mode — I'll listen again after each answer"
-                    : preferredLang === "te"
-                      ? "📍 BVCITS అమలాపురం · 📞 +91 99854 22678"
-                      : "📍 BVCITS Amalapuram · 📞 +91 99854 22678"}
+                    ? L("🎙️ సంభాషణ మోడ్ — మాట్లాడండి, నేను జవాబిచ్చాక మళ్ళీ వింటాను",
+                      "🎙️ Conversation mode — I'll listen again after each answer",
+                      "🎙️ बातचीत मोड — हर उत्तर के बाद मैं फिर सुनूँगा")
+                    : L("📍 BVCITS అమలాపురం · 📞 +91 99854 22678", "📍 BVCITS Amalapuram · 📞 +91 99854 22678",
+                      "📍 BVCITS अमलापुरम · 📞 +91 99854 22678")}
                 </p>
               </div>
             </motion.div>
@@ -900,7 +967,7 @@ export default function BvcitsAssistantModal({
       <StaffAppointmentLedgerModal
         isOpen={showStaffLedger}
         onClose={() => setShowStaffLedger(false)}
-        lang={preferredLang}
+        lang={cardLang}
       />
     </>
   );

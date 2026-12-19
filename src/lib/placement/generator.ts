@@ -8,7 +8,7 @@
 
 import "server-only";
 
-import { generateJson } from "./gemini";
+import { generateJson } from "./ai";
 import type { Difficulty, ExamQuestion, PaperBlueprint } from "./types";
 
 export interface GeneratedPaperItem {

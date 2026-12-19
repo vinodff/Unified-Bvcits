@@ -11,13 +11,13 @@ import { ScrollProgress } from "@/components/motion/Primitives";
  * The active exam-taking route runs as a locked-down, distraction-free
  * environment: no site nav (a student could click away mid-exam), no chat
  * widget, no scroll-progress bar layered above the exam's own header.
- * Everything else keeps the normal site chrome.
+ * The portal and sign-in page have their own navigation and language controls.
  */
 export default function AppChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isSecureExam = pathname?.startsWith("/placement-portal/exam/") ?? false;
 
-  if (isSecureExam) {
+  if (isSecureExam || pathname === "/dashboard" || pathname?.startsWith("/dashboard/") || pathname === "/login") {
     return <main id="main">{children}</main>;
   }
 
@@ -26,8 +26,8 @@ export default function AppChrome({ children }: { children: ReactNode }) {
       <ScrollProgress />
       <SiteHeader />
       <main id="main">{children}</main>
-      <SiteFooter />
       <BvcitsAssistantLauncher />
+      <SiteFooter />
     </>
   );
 }

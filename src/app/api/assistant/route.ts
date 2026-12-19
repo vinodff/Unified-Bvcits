@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { processQuery } from "@/lib/campus-agent/engine";
+import { answerAssistant } from "@/lib/bridge/assistant";
+import type { Lang } from "@/lib/bridge/shared";
 import { buildFactSheet, extractNumbers } from "@/lib/campus-agent/facts";
 import { resolveDepartment } from "@/lib/campus-agent/catalog";
 import { tokenize } from "@/lib/campus-agent/normalize";
 import { EMPTY_CONTEXT, type ConversationContext } from "@/lib/campus-agent/types";
-import { generateNaturalReply, isGeminiConfigured, type GeminiTurn } from "@/lib/gemini";
+import { generateNaturalReply, isAssistantConfigured, type GeminiTurn } from "@/lib/gemini";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -20,6 +21,17 @@ const MAX_HISTORY_TURNS = 6;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX = 25;
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+let paidWindowStart = 0;
+let paidRequests = 0;
+
+function allowModelRequest(): boolean {
+  const now = Date.now();
+  if (now - paidWindowStart >= RATE_LIMIT_WINDOW_MS) {
+    paidWindowStart = now;
+    paidRequests = 0;
+  }
+  return ++paidRequests <= 60;
+}
 
 function isRateLimited(clientKey: string): boolean {
   const now = Date.now();
@@ -127,29 +139,29 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "query is too long" }, { status: 400 });
   }
 
-  const language = body.language === "en" ? "en" : "te";
+  const language: Lang = body.language === "en" ? "en" : body.language === "hi" ? "hi" : "te";
   const context = parseContext(body.context);
   const history = parseHistory(body.history);
 
-  // Retrieval always runs first: it produces the facts, the links and the cards, and it
-  // is what the response falls back to whenever the model cannot be used.
-  const { reply, context: nextContext } = processQuery(query, context);
+  // The college records answer first: they decide the facts, the citation and the office
+  // handoff, and they are what the response falls back to whenever the model cannot be used.
+  const answer = answerAssistant(query, language, context);
   const dept = resolveDepartment(tokenize(query));
-  const facts = buildFactSheet(reply.topic, dept);
-
-  const groundedTelugu = reply.spokenTelugu;
-  const groundedEnglish = reply.spokenEnglish;
+  const grounded = language === "te" ? answer.replyTelugu : answer.replyEnglish;
+  const detail = language === "te" ? answer.detailTelugu : answer.detailEnglish;
+  const facts = buildFactSheet(answer.topic, dept) + "\n" + toPlainText(grounded) + "\n" + toPlainText(detail ?? "");
 
   let naturalText = "";
-  let source: "gemini" | "grounded" = "grounded";
+  let source: "openai" | "gemini" | "grounded" = "grounded";
   let rejection: string | undefined;
   let model: string | undefined;
 
-  if (isGeminiConfigured()) {
+  // Natural phrasing is offered in English and Telugu; Hindi uses the verified text as is.
+  if (language !== "hi" && isAssistantConfigured() && allowModelRequest()) {
     const result = await generateNaturalReply({
       question: query,
       facts,
-      groundedAnswer: toPlainText(language === "te" ? reply.replyTelugu : reply.replyEnglish),
+      groundedAnswer: toPlainText(grounded),
       language,
       history,
     });
@@ -157,10 +169,10 @@ export async function POST(req: NextRequest) {
 
     if (result.text && hasOnlyGroundedNumbers(result.text, facts, query)) {
       naturalText = result.text;
-      source = "gemini";
+      source = process.env.OPENAI_API_KEY ? "openai" : "gemini";
     } else {
       // A reply that states a number we never supplied is discarded outright — the
-      // templated answer is worth more than fluent phrasing with an invented figure.
+      // verified answer is worth more than fluent phrasing with an invented figure.
       rejection = result.rejection ?? "ungrounded-number";
       if (rejection === "ungrounded-number") {
         console.warn(`[assistant] discarded ${model ?? "model"} reply: ungrounded number`);
@@ -168,23 +180,25 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const spokenTelugu = source === "gemini" && language === "te" ? naturalText : groundedTelugu;
-  const spokenEnglish = source === "gemini" && language === "en" ? naturalText : groundedEnglish;
-
+  const natural = (lang: Lang) => Boolean(naturalText) && language === lang;
   return NextResponse.json({
-    topic: reply.topic,
-    // Natural prose replaces the templated lead line, while the deterministic detail
-    // block below it keeps the exact figures and the real links.
-    replyTelugu: source === "gemini" && language === "te" ? naturalText : reply.replyTelugu,
-    replyEnglish: source === "gemini" && language === "en" ? naturalText : reply.replyEnglish,
-    detailTelugu: source === "gemini" ? reply.replyTelugu : undefined,
-    detailEnglish: source === "gemini" ? reply.replyEnglish : undefined,
-    spokenTelugu,
-    spokenEnglish,
-    actionCards: reply.actionCards,
-    quickReplies: reply.quickReplies,
-    isFallback: reply.isFallback,
-    context: nextContext,
+    topic: answer.topic,
+    // Natural prose replaces the lead line; the verified answer and the exact links stay
+    // visible underneath it.
+    replyTelugu: natural("te") ? naturalText : answer.replyTelugu,
+    replyEnglish: natural("en") ? naturalText : answer.replyEnglish,
+    replyHindi: answer.replyHindi,
+    detailTelugu: natural("te") ? (answer.detailTelugu ?? answer.replyTelugu) : answer.detailTelugu,
+    detailEnglish: natural("en") ? (answer.detailEnglish ?? answer.replyEnglish) : answer.detailEnglish,
+    spokenTelugu: natural("te") ? naturalText : answer.spokenTelugu,
+    spokenEnglish: natural("en") ? naturalText : answer.spokenEnglish,
+    spokenHindi: answer.spokenHindi,
+    actionCards: answer.actionCards,
+    quickReplies: answer.quickReplies,
+    isFallback: answer.isFallback,
+    citations: answer.citations,
+    handoff: answer.handoff,
+    context: answer.context,
     source,
     // Diagnostics only — never rendered to the visitor.
     rejection,

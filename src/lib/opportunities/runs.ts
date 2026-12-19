@@ -104,35 +104,50 @@ export async function startRun(
   supabase: SupabaseClient,
   options: { trigger: RunTrigger; triggeredBy?: string | null; force?: boolean; now?: Date }
 ): Promise<StartRunResult> {
-  const runDate = istDate(options.now);
+  const now = options.now ?? new Date();
+  const runDate = istDate(now);
 
-  const { data: existing } = await supabase
+  const findRun = () => supabase
     .from("opportunity_runs")
     .select("*")
     .eq("run_date", runDate)
     .eq("trigger", options.trigger)
     .maybeSingle();
+  const { data: existing, error: readError } = await findRun();
+  if (readError) throw new Error(`Could not read today's run: ${readError.message}`);
+  const concurrentRun = async () => {
+    const { data, error } = await findRun();
+    if (!data || error) throw new Error("Unable to load the concurrent run.");
+    return { run: toRun(data), reused: true };
+  };
 
   if (existing) {
     // A run left `running` by a crashed invocation must not block today
     // forever — reopen it rather than refusing to work.
-    const stale = existing.status === "running";
-    if (!options.force && !stale) return { run: toRun(existing), reused: true };
+    const running = existing.status === "running";
+    const active = running && now.getTime() - Date.parse(existing.started_at) < 6 * 60_000;
+    if (active || (!options.force && existing.status === "success")) {
+      return { run: toRun(existing), reused: true };
+    }
 
     const { data: reopened, error } = await supabase
       .from("opportunity_runs")
       .update({
         status: "running",
-        started_at: new Date().toISOString(),
+        started_at: now.toISOString(),
+        triggered_by: options.triggeredBy ?? null,
         finished_at: null,
         duration_ms: null,
         error: null,
       })
       .eq("id", existing.id)
+      .eq("started_at", existing.started_at)
+      .eq("status", existing.status)
       .select("*")
-      .single();
+      .maybeSingle();
 
     if (error) throw new Error(`Could not reopen today's run: ${error.message}`);
+    if (!reopened) return concurrentRun();
     return { run: toRun(reopened), reused: false };
   }
 
@@ -142,11 +157,13 @@ export async function startRun(
       trigger: options.trigger,
       triggered_by: options.triggeredBy ?? null,
       run_date: runDate,
+      started_at: now.toISOString(),
       status: "running",
     })
     .select("*")
     .single();
 
+  if (error?.code === "23505") return concurrentRun();
   if (error) throw new Error(`Could not open a run: ${error.message}`);
   return { run: toRun(data), reused: false };
 }
@@ -175,8 +192,9 @@ export async function finishRun(
   if (outcome.error !== undefined) patch.error = outcome.error;
   if (outcome.model !== undefined) patch.model = outcome.model;
 
-  const { error } = await supabase.from("opportunity_runs").update(patch).eq("id", runId);
-  if (error) console.error(`[opportunity-runs] could not close ${runId}: ${error.message}`);
+  const { error } = await supabase.from("opportunity_runs").update(patch)
+    .eq("id", runId).eq("started_at", outcome.startedAt).select("id").single();
+  if (error) throw new Error(`Could not close the opportunity run: ${error.message}`);
 }
 
 export async function listRuns(supabase: SupabaseClient, limit = 30): Promise<OpportunityRun[]> {
@@ -201,20 +219,43 @@ export interface DailyStat {
 }
 
 export async function listDailyStats(supabase: SupabaseClient, days = 7): Promise<DailyStat[]> {
-  const { data, error } = await supabase
-    .from("opportunity_daily_stats")
-    .select("*")
-    .limit(days);
-
+  // Bucket by IST calendar day here rather than reading opportunity_daily_stats.
+  // That view groups on the database's UTC current_date, so from midnight to
+  // 05:30 IST the console filed today's runs under "Yesterday" and showed
+  // "Found today: 0" next to a list of listings found today.
+  const dayList = Array.from({ length: days }, (_, i) => istDate(new Date(Date.now() - i * 86_400_000)));
+  const since = `${dayList[dayList.length - 1]}T00:00:00+05:30`;
+  const [found, retired, runs] = await Promise.all([
+    supabase.from("opportunities").select("discovered_at, status").gte("discovered_at", since),
+    supabase.from("opportunities").select("retired_at").gte("retired_at", since),
+    supabase.from("opportunity_runs").select("run_date, duration_ms, rechecked").gte("run_date", dayList[dayList.length - 1]),
+  ]);
+  const error = found.error ?? retired.error ?? runs.error;
   if (error) throw new Error(`Could not load daily stats: ${error.message}`);
 
-  return (data ?? []).map((row) => ({
-    day: String(row.day),
-    discovered: Number(row.discovered ?? 0),
-    verified: Number(row.verified ?? 0),
-    retired: Number(row.retired ?? 0),
-    runs: Number(row.runs ?? 0),
-    avgDurationMs: row.avg_duration_ms == null ? null : Number(row.avg_duration_ms),
-    rechecked: Number(row.rechecked ?? 0),
-  }));
+  const stats = new Map<string, DailyStat & { durations: number[] }>(dayList.map(day => [day, {
+    day, discovered: 0, verified: 0, retired: 0, runs: 0, avgDurationMs: null, rechecked: 0, durations: [],
+  }]));
+  const bucket = (at: unknown) => (typeof at === "string" && !Number.isNaN(Date.parse(at)) ? stats.get(istDate(new Date(at))) : undefined);
+  for (const row of found.data ?? []) {
+    const day = bucket(row.discovered_at);
+    if (!day) continue;
+    day.discovered++;
+    if (row.status === "verified") day.verified++;
+  }
+  for (const row of retired.data ?? []) {
+    const day = bucket(row.retired_at);
+    if (day) day.retired++;
+  }
+  for (const row of runs.data ?? []) {
+    const day = stats.get(String(row.run_date));
+    if (!day) continue;
+    day.runs++;
+    day.rechecked += Number(row.rechecked ?? 0);
+    if (typeof row.duration_ms === "number") day.durations.push(row.duration_ms);
+  }
+  return dayList.map(key => {
+    const { durations, ...day } = stats.get(key)!;
+    return { ...day, avgDurationMs: durations.length ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) : null };
+  });
 }

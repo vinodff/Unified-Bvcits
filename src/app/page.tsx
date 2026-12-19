@@ -1,5 +1,5 @@
-"use client";
-
+import { readdir } from "node:fs/promises";
+import { join } from "node:path";
 import Image from "next/image";
 import Link from "next/link";
 import { site } from "@/lib/site";
@@ -12,7 +12,6 @@ import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { ClipReveal, CountUp, Magnetic, Parallax, SpotlightCard, TextReveal, ZoomFrame } from "@/components/motion/Primitives";
 import { TiltCard } from "@/components/motion/TiltCard";
 import CustomCursor from "@/components/motion/CustomCursor";
-import { useScroll } from "motion/react";
 import { BtechGrid } from "@/components/home/BtechGrid";
 import HomeHeroScene from "@/components/home/HomeHeroScene";
 import { InteractivePlacementsSection } from "@/components/home/InteractivePlacementsSection";
@@ -31,8 +30,27 @@ const programIcons = [GraduationCap, BookOpen, Award, Wrench];
 const careerIcons = [Target, Handshake, UserCheck];
 const statIcons = [Trophy, Building2, TrendingUp, Users];
 
-export default function HomePage() {
-  
+// The optional frame directories are gitignored. Missing URLs would otherwise
+// hit the catch-all page, queuing hundreds of HTML responses ahead of navigation.
+async function getFrames(directory: "hero-sequence" | "whiteai-sequence"): Promise<string[]> {
+  try {
+    const files = await readdir(join(process.cwd(), "public", directory));
+    return files
+      .filter((name) => /^ezgif-frame-\d{3}\.jpg$/.test(name))
+      .sort()
+      .map((name) => `/${directory}/${name}`);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  }
+}
+
+export default async function HomePage() {
+  const [heroFrames, placementFrames] = await Promise.all([
+    getFrames("hero-sequence"),
+    getFrames("whiteai-sequence"),
+  ]);
+
   return (
     <>
       <CustomCursor />
@@ -53,10 +71,10 @@ export default function HomePage() {
       </div>
 
       {/* ---------- HERO (layered parallax scene) ---------- */}
-      <HomeHeroScene />
+      <HomeHeroScene frames={heroFrames} />
 
       {/* ---------- PLACEMENTS (Global Network) ---------- */}
-      <InteractivePlacementsSection />
+      <InteractivePlacementsSection frames={placementFrames} />
 
       {/* ---------- Accreditation badges (small plates: sources are low-res) ---------- */}
       <section className="border-b border-surface-border bg-white py-10">

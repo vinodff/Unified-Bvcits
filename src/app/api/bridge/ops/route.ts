@@ -1,0 +1,39 @@
+import { bridgeApi, BridgeError } from "@/lib/bridge/server";
+import { getServiceClient } from "@/lib/auth/server";
+import { audit, withinLimit } from "@/lib/bridge/db";
+import { botReply } from "@/lib/bridge/telegram";
+import { runQueue, syncReminders } from "@/lib/bridge/jobs";
+import { appUrl, queueMail, renderMail } from "@/lib/bridge/email";
+import { syncRequestedMail, syncStudentMail } from "@/lib/bridge/notify";
+
+export async function POST(request: Request) {
+  return bridgeApi(request, ["admin"], async (actor, body) => {
+    if (body.action === "preview") return { reply: botReply(body.query) };
+    if (body.action === "testmail") {
+      if (!withinLimit("testmail/"+actor.id,2)) throw new BridgeError(429,"Wait before sending another test.");
+      const { data } = await getServiceClient().auth.admin.getUserById(actor.id);
+      const to = data.user?.email;
+      if (!to) throw new BridgeError(400,"Your account has no email address.");
+      const now = new Date();
+      const mail = renderMail({
+        heading: "CampusBridge email is working",
+        intro: ["This test was sent from the Telegram & scheduler page.",
+          "Announcements, circulars, matched opportunities and deadline reminders use this same route."],
+        action: { label: "Open CampusBridge", url: appUrl("/dashboard/channels") },
+        footer: "Sent because an administrator pressed Send test email.",
+      });
+      queueMail({ key: `test:${actor.id}:${now.getTime()}`, kind: "test", to, subject: "CampusBridge test email", ...mail }, now);
+      audit(actor,"email.test","admin");
+      const queue = await runQueue(now);
+      return {...queue, alerts: 0, queuedMail: 1};
+    }
+    if (body.action !== "tick") throw new BridgeError(400,"Unknown action.");
+    if (!withinLimit("queue/"+actor.id,4)) throw new BridgeError(429,"Wait before running again.");
+    audit(actor,"scheduler.run","queue");
+    const client = getServiceClient();
+    const alerts = await syncReminders(client);
+    const queuedMail = (await syncRequestedMail(client)) + (await syncStudentMail(client));
+    const queue = await runQueue();
+    return {...queue,alerts,queuedMail};
+  });
+}

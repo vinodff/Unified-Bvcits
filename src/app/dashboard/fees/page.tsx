@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { createClient, getSessionUser } from "@/lib/auth/server";
 import { IndianRupee, Wallet, AlertTriangle } from "@/components/ui/icons";
 import { SectionCard, StatTile, Chip, EmptyState, type Tone } from "@/components/dashboard/ui";
+import { pageLanguage, type Translate } from "@/lib/i18n/page";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,16 @@ function statusTone(status: InvoiceRow["status"]): Tone {
   return "neutral";
 }
 
+function statusLabel(status: InvoiceRow["status"], t: Translate): string {
+  return {
+    due: t("Due", "చెల్లించాలి", "देय"),
+    paid: t("Paid", "చెల్లించారు", "भुगतान हो गया"),
+    overdue: t("Overdue", "గడువు మీరింది", "समय सीमा पार"),
+    waived: t("Waived", "మినహాయింపు", "माफ़"),
+    partial: t("Partly paid", "పాక్షికంగా చెల్లించారు", "आंशिक भुगतान"),
+  }[status];
+}
+
 function formatINR(amount: number): string {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(amount);
 }
@@ -35,9 +46,10 @@ function formatINR(amount: number): string {
 export default async function FeesPage() {
   const user = await getSessionUser();
   if (!user) return null;
+  const { lang, t, loc } = await pageLanguage();
 
   if (user.role !== "student") {
-    return <EmptyState icon={<IndianRupee className="h-8 w-8" />} text="Fee status is shown for student accounts." />;
+    return <EmptyState icon={<IndianRupee className="h-8 w-8" />} text={t("Fee status is shown for student accounts.", "ఫీజు వివరాలు విద్యార్థి ఖాతాలకు మాత్రమే చూపబడతాయి.", "शुल्क की स्थिति केवल विद्यार्थी खातों के लिए दिखती है।")} />;
   }
 
   const supabase = await createClient();
@@ -55,48 +67,48 @@ export default async function FeesPage() {
   const totalPaid = rows.reduce((sum, r) => sum + r.paid_amount, 0);
 
   return (
-    <div className="space-y-6">
+    <div lang={lang} className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-navy">Fees</h1>
-        <p className="mt-1 text-sm text-ink-muted">Invoices raised by the accounts office and their payment status.</p>
+        <h1 className="text-2xl font-bold text-navy">{t("Fees", "ఫీజులు", "शुल्क")}</h1>
+        <p className="mt-1 text-sm text-ink-muted">{t("Invoices raised by the accounts office and their payment status.", "ఖాతాల విభాగం జారీ చేసిన బిల్లులు, వాటి చెల్లింపు స్థితి.", "लेखा कार्यालय के बिल और उनके भुगतान की स्थिति।")}</p>
       </div>
 
       {error && (
         <p role="alert" className="rounded-md border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">
-          Could not load fee records: {error.message}
+          {t("Could not load fee records. Try again shortly.", "ఫీజు వివరాలు లోడ్ కాలేదు. కాసేపటి తర్వాత ప్రయత్నించండి.", "शुल्क रिकॉर्ड लोड नहीं हो सके। थोड़ी देर बाद प्रयास करें।")}
         </p>
       )}
 
       {!error && rows.length === 0 ? (
-        <EmptyState icon={<IndianRupee className="h-8 w-8" />} text="No fee invoices have been raised yet." />
+        <EmptyState icon={<IndianRupee className="h-8 w-8" />} text={t("No fee invoices have been raised yet.", "ఇంకా ఫీజు బిల్లులు జారీ కాలేదు.", "अभी तक कोई शुल्क बिल जारी नहीं हुआ है।")} />
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-3">
             <StatTile
               icon={<AlertTriangle className="h-5 w-5" />}
-              label="Outstanding"
+              label={t("Outstanding", "బకాయి", "बकाया")}
               value={formatINR(outstanding)}
               tone={outstanding > 0 ? (overdueCount ? "danger" : "warning") : "success"}
-              hint={overdueCount ? `${overdueCount} overdue` : undefined}
+              hint={overdueCount ? t(`${overdueCount} overdue`, `${overdueCount} గడువు మీరినవి`, `${overdueCount} समय सीमा पार`) : undefined}
             />
-            <StatTile icon={<Wallet className="h-5 w-5" />} label="Paid to date" value={formatINR(totalPaid)} tone="success" delayMs={60} />
-            <StatTile icon={<IndianRupee className="h-5 w-5" />} label="Invoices" value={String(rows.length)} delayMs={120} />
+            <StatTile icon={<Wallet className="h-5 w-5" />} label={t("Paid to date", "ఇప్పటివరకు చెల్లించినది", "अब तक भुगतान")} value={formatINR(totalPaid)} tone="success" delayMs={60} />
+            <StatTile icon={<IndianRupee className="h-5 w-5" />} label={t("Invoices", "బిల్లులు", "बिल")} value={String(rows.length)} delayMs={120} />
           </div>
 
-          <SectionCard title="Invoice history" icon={<IndianRupee className="h-4 w-4" />}>
+          <SectionCard title={t("Invoice history", "బిల్లుల చరిత్ర", "बिलों का इतिहास")} icon={<IndianRupee className="h-4 w-4" />}>
             <ul className="divide-y divide-surface-border">
               {rows.map((invoice) => (
                 <li key={invoice.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div>
                     <p className="font-medium text-navy">{invoice.description}</p>
                     <p className="text-xs text-ink-muted">
-                      {invoice.term} · {invoice.academic_year} · Due{" "}
-                      {new Date(invoice.due_date).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                      {invoice.term} · {invoice.academic_year} · {t("Due", "గడువు", "देय तिथि")}{" "}
+                      {new Date(invoice.due_date).toLocaleDateString(loc, { day: "2-digit", month: "short", year: "numeric" })}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="text-sm font-semibold text-navy">{formatINR(invoice.amount)}</span>
-                    <Chip tone={statusTone(invoice.status)}>{invoice.status}</Chip>
+                    <Chip tone={statusTone(invoice.status)}>{statusLabel(invoice.status, t)}</Chip>
                   </div>
                 </li>
               ))}

@@ -1,0 +1,14 @@
+.campus-portal {
+  overflow-wrap: anywhere;
+  --color-ink-muted: #57534e;
+  --color-ink-soft: #44403c;
+}
+.campus-portal .text-ink-muted { color: #57534e; }
+.campus-portal .text-crimson { color: #865400; }
+.campus-portal :is(input, textarea, select) { max-width: 100%; min-width: 0; }
+.campus-portal :focus-visible { outline: 3px solid #865400; outline-offset: 2px; }
+.campus-portal :where(a, button, input, select) { scroll-margin: 12px; }
+@media (max-width: 639px) {
+  .campus-portal header nav ul { column-gap: 0; }
+  .campus-portal header nav li a { padding-inline: 0.5rem; }
+}

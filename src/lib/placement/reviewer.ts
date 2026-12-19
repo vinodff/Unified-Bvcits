@@ -16,7 +16,7 @@
 
 import "server-only";
 
-import { generateJson } from "./gemini";
+import { generateJson } from "./ai";
 import type { ExamPattern, ExamQuestion, PaperBlueprint, ReviewerInsights } from "./types";
 
 const REVIEWER_SCHEMA = {
@@ -252,6 +252,6 @@ export async function reviewExam(
     return { insights, blueprint };
   }
 
-  console.warn("[placement-review] LLM review empty; using heuristic review");
+  console.warn("[placement-review] LLM review unusable; using heuristic review", { rejection: result.rejection ?? "shape", model: result.model });
   return heuristicReview(examName, pattern, dataset);
 }

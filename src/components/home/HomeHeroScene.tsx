@@ -8,7 +8,7 @@ import { ArrowRight, GraduationCap, Sparkles, Trophy } from "@/components/ui/ico
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { CountUp, Magnetic, SpotlightCard, TextReveal } from "@/components/motion/Primitives";
 import { heroHighlights, heroPills } from "@/data/home-content";
-import HeroCanvasSequence from "./HeroCanvasSequence";
+import HomeCanvasSequence from "./HomeCanvasSequence";
 
 const heroIcons = [GraduationCap, Trophy, Sparkles];
 
@@ -18,7 +18,7 @@ const heroIcons = [GraduationCap, Trophy, Sparkles];
  * - glow blobs float away at their own rates
  * - pinned section allows the 3D scroll animation to play out completely before moving to the next section
  */
-export default function HomeHeroScene() {
+export default function HomeHeroScene({ frames }: { frames: string[] }) {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
@@ -35,7 +35,9 @@ export default function HomeHeroScene() {
       <div className="sticky top-0 flex h-screen w-full items-center overflow-hidden text-white">
         
         {/* Background Canvas Layer */}
-        <HeroCanvasSequence scrollYProgress={scrollYProgress} />
+        {frames.length > 0 && (
+          <HomeCanvasSequence frames={frames} progress={scrollYProgress} fit="cover" />
+        )}
         
         {/* Darkening Gradients for readability - lightened so background is visible */}
         <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-navy/30 via-navy/40 to-navy/70" />

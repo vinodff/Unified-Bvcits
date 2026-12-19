@@ -8,6 +8,10 @@ const nextConfig = {
   // the dev server.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   reactStrictMode: true,
+  // The loopback demo runs alongside the main site. Keep its dev cache in memory.
+  ...(process.env.NEXT_PUBLIC_DEMO_LOGINS === "1" && {
+    experimental: { turbopackFileSystemCacheForDev: false },
+  }),
   eslint: {
     // The clone ships without an ESLint setup; type-checking still runs.
     ignoreDuringBuilds: true,

@@ -47,10 +47,12 @@ export async function completeJson(instruction: string, context: Record<string, 
   try {
     const response = await fetch(`${process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1"}/chat/completions`, {
       method: "POST",
+      redirect: "error",
       signal: controller.signal,
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
         model,
+        store: false,
         temperature: 0.3,
         response_format: { type: "json_object" },
         messages: [

@@ -21,6 +21,8 @@
 // evidence retires a row on sight. Everything ambiguous takes two consecutive
 // days to act on — see shouldRetire().
 
+import { classifyHost } from "./sources";
+
 /** What a single liveness check concluded. */
 export const LIVENESS_VERDICTS = ["ok", "blocked", "expired", "gone", "unreachable"] as const;
 export type LivenessVerdict = (typeof LIVENESS_VERDICTS)[number];
@@ -284,30 +286,64 @@ export function nextFailureCount(verdict: LivenessVerdict, priorFailures: number
 // Network layer
 // ---------------------------------------------------------------------------
 
-const TIMEOUT_MS = 12_000;
+const TIMEOUT_MS = 10_000;
+const MAX_REDIRECTS = 4;
 /** Identifies the crawler honestly so a site can allow or block it on purpose. */
 const USER_AGENT = "BVCITS-OpportunityBot/1.0 (+https://bvcits.edu.in)";
 /** Only read enough of the page to find JSON-LD and tombstone copy. */
 const MAX_HTML_BYTES = 400_000;
 
-async function fetchPage(url: string): Promise<{ status: number | null; html: string; error?: string }> {
-  try {
-    const response = await fetch(url, {
-      // GET, not HEAD: a soft-404 is only visible in the body, and some hosts
-      // answer HEAD with 405 while serving GET fine.
-      method: "GET",
-      redirect: "follow",
-      headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xhtml+xml" },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-
-    let html = "";
-    try {
-      html = (await response.text()).slice(0, MAX_HTML_BYTES);
-    } catch {
-      // A body that fails to read does not invalidate the status line.
+/** Validate each destination before the request, including every redirect. */
+export async function safeFetchPage(url: string, signal: AbortSignal): Promise<Response> {
+  let target = new URL(url);
+  for (let hops = 0; ; hops++) {
+    const tier = classifyHost(target.hostname);
+    if (target.protocol !== "https:" || target.username || target.password || target.port ||
+        (tier !== "official" && tier !== "aggregator")) {
+      throw new Error("Untrusted opportunity URL");
     }
-    return { status: response.status, html };
+    const response = await fetch(target.href, {
+      redirect: "manual",
+      cache: "no-store",
+      headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xhtml+xml" },
+      signal,
+    });
+    if (response.status < 300 || response.status >= 400) return response;
+    await response.body?.cancel();
+    const location = response.headers.get("location");
+    if (!location || ![301, 302, 303, 307, 308].includes(response.status) || hops >= MAX_REDIRECTS) {
+      throw new Error("Invalid or excessive application redirects");
+    }
+    target = new URL(location, target);
+  }
+}
+
+/** Stop at the byte cap even if the server omits or misreports Content-Length. */
+export async function readHtml(response: Response): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) return "";
+  const decoder = new TextDecoder();
+  let remaining = MAX_HTML_BYTES;
+  let html = "";
+  try {
+    while (remaining > 0) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const chunk = value.subarray(0, remaining);
+      html += decoder.decode(chunk, { stream: true });
+      remaining -= chunk.byteLength;
+    }
+    if (!remaining) await reader.cancel();
+    return html + decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+async function fetchPage(url: string, signal: AbortSignal): Promise<{ status: number | null; html: string; error?: string }> {
+  try {
+    const response = await safeFetchPage(url, signal);
+    return { status: response.status, html: await readHtml(response) };
   } catch (error) {
     return { status: null, html: "", error: error instanceof Error ? error.message : "unknown error" };
   }
@@ -320,19 +356,15 @@ async function fetchPage(url: string): Promise<{ status: number | null; html: st
  * answer changes the verdict — and it costs a second request, so it is not
  * worth spending on every row.
  */
-async function detectSoft404(url: string): Promise<boolean | null> {
+async function detectSoft404(url: string, signal: AbortSignal): Promise<boolean | null> {
   try {
     const parsed = new URL(url);
     const probe = new URL(parsed.toString());
     const suffix = `bvcits-liveness-probe-${Math.random().toString(36).slice(2, 10)}`;
     probe.pathname = `${parsed.pathname.replace(/\/+$/, "")}/${suffix}`;
 
-    const response = await fetch(probe.toString(), {
-      method: "GET",
-      redirect: "follow",
-      headers: { "User-Agent": USER_AGENT, Accept: "text/html" },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
+    const response = await safeFetchPage(probe.toString(), signal);
+    await response.body?.cancel();
     return response.status >= 200 && response.status < 300;
   } catch {
     return null; // Inconclusive — judge() treats this as a plain 404.
@@ -341,8 +373,9 @@ async function detectSoft404(url: string): Promise<boolean | null> {
 
 /** Fetch a URL and grade it. The one function the sweep calls per row. */
 export async function checkLiveness(url: string, now: Date = new Date()): Promise<LivenessResult> {
-  const page = await fetchPage(url);
-  const hostSoft404s = page.status === 404 ? await detectSoft404(url) : null;
+  const signal = AbortSignal.timeout(TIMEOUT_MS);
+  const page = await fetchPage(url, signal);
+  const hostSoft404s = page.status === 404 ? await detectSoft404(url, signal) : null;
 
   return judge(
     { status: page.status, html: page.html, hostSoft404s, networkError: page.error },

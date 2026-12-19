@@ -1,7 +1,12 @@
+import { BridgeCards } from "@/components/bridge/Cards";
+import { legacyCards, portalLink } from "@/lib/bridge/legacy";
+import { bridgeActor } from "@/lib/bridge/permissions";
+import { bridgeLang, getBridgeAlerts } from "@/lib/bridge/server";
+import { locale, roleLabel, tri } from "@/lib/bridge/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getSessionUser, createClient } from "@/lib/auth/server";
-import { ROLE_LABELS, ROLE_PORTAL, can, capabilitiesFor } from "@/lib/auth/roles";
+import { ROLE_LABELS, ROLE_PORTAL } from "@/lib/auth/roles";
 import { portalBySlug } from "@/data/portals";
 import {
   Bell,
@@ -22,85 +27,6 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Dashboard | BVCITS",
   robots: { index: false, follow: false },
-};
-
-interface CapabilityCard {
-  title: string;
-  body: string;
-  href: string;
-  isAgent?: boolean;
-  badge?: string;
-}
-
-const CAPABILITY_CARDS: Record<string, CapabilityCard> = {
-  "marketing.studio": {
-    title: "Marketing Studio Agent",
-    body: "Plan, generate and schedule multi-platform campaigns with autonomous creative agents.",
-    href: "/admin/marketing-studio",
-    isAgent: true,
-    badge: "Campaign Agent",
-  },
-  "blog.agent": {
-    title: "AI Blog Post Agent",
-    body: "Autonomous topic discovery, article drafting, SEO optimization, and live publishing.",
-    href: "/admin/marketing-studio?section=blog",
-    isAgent: true,
-    badge: "Editorial Agent",
-  },
-  "exams.create": {
-    title: "Placement Portal Agent — Admin Console",
-    body: "Run the 5-agent AI pipeline: web research, question extraction, paper prediction, and generation.",
-    href: "/placement-portal/admin",
-    isAgent: true,
-    badge: "Exam Research Agent",
-  },
-  "opportunities.moderate": {
-    title: "Opportunities Agent",
-    body: "Autonomous web scouting, deduplication, scoring, and real-time liveness monitoring for tech internships & hackathons.",
-    href: "/dashboard/opportunities/agent",
-    isAgent: true,
-    badge: "Discovery Agent",
-  },
-  "exams.review": {
-    title: "Placement Portal — Review Workspace",
-    body: "Faculty gate: approve predicted papers, edit questions and publish to students.",
-    href: "/placement-portal/review",
-  },
-  "announcements.write": {
-    title: "Post an announcement",
-    body: "Publish a notice to students, parents or a specific department.",
-    href: "/dashboard/announcements",
-  },
-  "academics.record": {
-    title: "My Classes",
-    body: "Mark attendance and enter results for the classes assigned to you.",
-    href: "/dashboard/classes",
-  },
-  "academics.manage": {
-    title: "Academics overview",
-    body: "Attendance, results and fee status across every class section.",
-    href: "/dashboard/academics",
-  },
-  "enquiries.read": {
-    title: "Admission enquiries",
-    body: "Review enquiries from the website and track which are still waiting.",
-    href: "/dashboard/enquiries",
-  },
-  "assistant.insights": {
-    title: "Campus Assistant Insights",
-    body: "See the questions the campus assistant could not answer.",
-    href: "/dashboard/insights",
-  },
-  "results.publish": {
-    title: "Results upload",
-    body: "Drop the examination branch's Excel sheet in, then publish it to students.",
-    href: "/admin/results",
-  },
-  "users.manage": {
-    title: "Manage users",
-    body: "Assign roles and deactivate accounts.",
-    href: "/dashboard/users",
-  },
 };
 
 const DAY_NAMES = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -204,6 +130,12 @@ export default async function DashboardPage({
   // Set by the middleware capability gate, so a bounced user is told why
   // instead of silently landing back on the overview.
   const { denied } = await searchParams;
+  const lang = await bridgeLang();
+  const t = (en: string, te: string, hi: string) => tri(lang,en,te,hi);
+  const actor = bridgeActor(user);
+  const department = actor?.department ?? user.department;
+  const label = actor ? roleLabel(actor.role,lang) : ROLE_LABELS[user.role];
+  const reminders = actor?.role === "student" ? (await getBridgeAlerts()).length : 0;
 
   const supabase = await createClient();
 
@@ -219,9 +151,8 @@ export default async function DashboardPage({
   const snapshot = user.role === "student" ? await loadStudentSnapshot(supabase, user.id, user.department) : null;
 
   const portal = portalBySlug.get(ROLE_PORTAL[user.role].replace("/", ""));
-  const allCards = capabilitiesFor(user.role)
-    .filter((c) => c in CAPABILITY_CARDS)
-    .map((c) => CAPABILITY_CARDS[c]);
+  const quickLinks = portal?.actions.slice(0, 4).map(action => portalLink(action, lang)) ?? [];
+  const allCards = legacyCards(user.role, lang);
   const agentCards = allCards.filter((c) => c.isAgent);
   const standardTools = allCards.filter((c) => !c.isAgent);
 
@@ -232,28 +163,33 @@ export default async function DashboardPage({
           role="alert"
           className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
         >
-          That area needs a different role. You are signed in as{" "}
-          <strong>{ROLE_LABELS[user.role]}</strong>.
+          {t("Access restricted for your role","మీ పాత్రకు అనుమతి లేదు","आपकी भूमिका को अनुमति नहीं है")} ·{" "}
+          <strong>{label}</strong>.
         </p>
       )}
 
       <section>
         <h1 className="text-2xl font-bold text-navy">
-          Welcome{user.fullName ? `, ${user.fullName.split(" ")[0]}` : ""}
+          {t("Welcome","స్వాగతం","स्वागत है")}{user.fullName ? `, ${user.fullName.split(" ")[0]}` : ""}
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
-          You are signed in as <strong>{ROLE_LABELS[user.role]}</strong>
-          {user.department && ` in ${user.department}`}.
+          {t("Signed in as","మీ పాత్ర","आपकी भूमिका")} <strong>{label}</strong>
+          {department && ` · ${department}`}.
         </p>
       </section>
 
+      {actor && actor.role !== "student" && <BridgeCards role={actor.role} lang={lang} />}
+      {reminders > 0 && <Link href="/dashboard/alerts" className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950 hover:underline">
+        <Bell size={18} aria-hidden />{t("Closing within three days","మూడు రోజుల్లో ముగిసే అవకాశాలు","तीन दिन में बंद होने वाले अवसर")} · {reminders} →
+      </Link>}
+
       {snapshot && (
         <section aria-labelledby="snapshot-heading">
-          <h2 id="snapshot-heading" className="sr-only">Your snapshot</h2>
+          <h2 id="snapshot-heading" className="sr-only">{t("Your snapshot","మీ వివరాలు","आपका विवरण")}</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatTile
               icon={<BarChart3 className="h-5 w-5" />}
-              label="Attendance"
+              label={t("Attendance", "హాజరు", "उपस्थिति")}
               value={snapshot.attendancePct != null ? `${snapshot.attendancePct}%` : "—"}
               tone={snapshot.attendancePct == null ? "neutral" : snapshot.attendancePct >= 75 ? "success" : "danger"}
             />
@@ -266,14 +202,14 @@ export default async function DashboardPage({
             />
             <StatTile
               icon={<Clock className="h-5 w-5" />}
-              label="Next class"
-              value={snapshot.nextClass ? formatTime(snapshot.nextClass.startTime) : "None"}
+              label={t("Next class", "తదుపరి తరగతి", "अगली कक्षा")}
+              value={snapshot.nextClass ? formatTime(snapshot.nextClass.startTime) : t("None","లేదు","कोई नहीं")}
               hint={snapshot.nextClass ? `${DAY_NAMES[snapshot.nextClass.day]} · ${snapshot.nextClass.subjectName}` : undefined}
               delayMs={120}
             />
             <StatTile
               icon={<IndianRupee className="h-5 w-5" />}
-              label="Fees due"
+              label={t("Fees due", "బకాయి ఫీజు", "बकाया शुल्क")}
               value={formatINR(snapshot.feesDue)}
               tone={snapshot.feesDue > 0 ? "warning" : "success"}
               delayMs={180}
@@ -285,33 +221,35 @@ export default async function DashboardPage({
       {user.role === "student" && (
         <section aria-labelledby="quick-access-heading">
           <h2 id="quick-access-heading" className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-muted">
-            Everything in one place
+            {t("Everything in one place","అన్నీ ఒకే చోట","सब एक जगह")}
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <AccessTile href="/dashboard/attendance" icon={<BarChart3 className="h-5 w-5" />} label="Attendance" description="Subject-wise percentage and recent classes" />
-            <AccessTile href="/dashboard/timetable" icon={<CalendarClock className="h-5 w-5" />} label="Timetable" description="Your weekly class schedule" delayMs={40} />
-            <AccessTile href="/dashboard/results" icon={<GraduationCap className="h-5 w-5" />} label="Results" description="Semester marks, SGPA and CGPA" delayMs={80} />
-            <AccessTile href="/dashboard/fees" icon={<IndianRupee className="h-5 w-5" />} label="Fees" description="Invoices and payment status" delayMs={120} />
-            <AccessTile href="/dashboard/opportunities" icon={<Briefcase className="h-5 w-5" />} label="Opportunities" description="Internships and hackathons for you" delayMs={160} />
-            <AccessTile href="/dashboard/resume" icon={<FileText className="h-5 w-5" />} label="Resume Optimizer" description="Rewrite your resume to match any job description" delayMs={180} />
-            <AccessTile href="/placement-portal/exams" icon={<ClipboardCheck className="h-5 w-5" />} label="Placement Prep" description="AI-predicted exam papers, faculty-approved" delayMs={200} />
-            <AccessTile href="/dashboard/announcements" icon={<Bell className="h-5 w-5" />} label="Announcements" description="Notices from your department and college" delayMs={240} />
+            <AccessTile href="/dashboard/attendance" icon={<BarChart3 className="h-5 w-5" />} label={t("Attendance", "హాజరు", "उपस्थिति")} description={t("Subject-wise percentage and recent classes", "సబ్జెక్టుల వారీగా హాజరు, తరగతులు", "विषयवार उपस्थिति और हाल की कक्षाएँ")} />
+            <AccessTile href="/dashboard/timetable" icon={<CalendarClock className="h-5 w-5" />} label={t("Timetable", "సమయ పట్టిక", "समय सारणी")} description={t("Your weekly class schedule", "ఈ వారం తరగతులు", "इस सप्ताह की कक्षाएँ")} delayMs={40} />
+            <AccessTile href="/dashboard/results" icon={<GraduationCap className="h-5 w-5" />} label={t("Results", "ఫలితాలు", "परिणाम")} description={t("Semester marks, SGPA and CGPA", "సెమిస్టర్ మార్కులు, SGPA మరియు CGPA", "सेमेस्टर अंक, SGPA और CGPA")} delayMs={80} />
+            <AccessTile href="/dashboard/fees" icon={<IndianRupee className="h-5 w-5" />} label={t("Fees", "ఫీజులు", "शुल्क")} description={t("Invoices and payment status", "బిల్లులు, చెల్లింపులు", "बिल और भुगतान की स्थिति")} delayMs={120} />
+            <AccessTile href="/dashboard/opportunities" icon={<Briefcase className="h-5 w-5" />} label={t("Opportunities", "అవకాశాలు", "अवसर")} description={t("Internships and hackathons for you", "మీ కోసం ఇంటర్న్‌షిప్‌లు, హ్యాకథాన్‌లు", "आपके लिए इंटर्नशिप और हैकथॉन")} delayMs={160} />
+            <AccessTile href="/dashboard/resume" icon={<FileText className="h-5 w-5" />} label={t("Resume Optimizer", "రెజ్యూమే సవరణ", "रिज़्यूमे सुधार")} description={t("Rewrite your resume to match any job description", "ఉద్యోగానికి తగిన రెజ్యూమే తయారు చేయండి", "नौकरी के अनुसार रिज़्यूमे बदलें")} delayMs={180} />
+            <AccessTile href="/placement-portal/exams" icon={<ClipboardCheck className="h-5 w-5" />} label={t("Placement Prep", "ఉద్యోగ సన్నద్ధత", "प्लेसमेंट तैयारी")} description={t("AI-predicted exam papers, faculty-approved", "అధ్యాపకులు ఆమోదించిన నమూనా పరీక్షలు", "शिक्षक द्वारा स्वीकृत अभ्यास परीक्षाएँ")} delayMs={200} />
+            <AccessTile href="/dashboard/announcements" icon={<Bell className="h-5 w-5" />} label={t("Announcements", "ప్రకటనలు", "घोषणाएँ")} description={t("Notices from your department and college", "మీ విభాగం, కళాశాల నోటీసులు", "विभाग और कॉलेज की सूचनाएँ")} delayMs={240} />
           </div>
         </section>
       )}
 
+      {actor?.role === "student" && <BridgeCards role={actor.role} lang={lang} />}
+
       {/* AI Agents Suite Row */}
       {agentCards.length > 0 && (
         <section aria-labelledby="agents-heading" className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <span className="flex h-2.5 w-2.5 rounded-full bg-gold ring-4 ring-goldLight/40 animate-pulse" />
               <h2 id="agents-heading" className="font-display text-sm font-bold uppercase tracking-wider text-navy">
-                Autonomous AI Agents
+                {t("Autonomous AI Agents","ఏఐ ఏజెంట్లు","एआई एजेंट")}
               </h2>
             </div>
             <span className="rounded-full border border-gold/40 bg-goldLight/20 px-3 py-0.5 text-xs font-bold text-goldDark">
-              {agentCards.length} Autonomous Agents
+              {agentCards.length} {t("Autonomous Agents","ఏజెంట్లు","एजेंट")}
             </span>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -319,15 +257,15 @@ export default async function DashboardPage({
               <Link
                 key={card.href}
                 href={card.href}
-                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-surface-border bg-gradient-to-br from-white via-white to-surface-subtle p-5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-gold hover:shadow-lift"
+                className="group relative flex min-w-0 flex-col justify-between rounded-2xl border border-surface-border bg-gradient-to-br from-white via-white to-surface-subtle p-5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-gold hover:shadow-lift"
               >
                 <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-display text-sm font-bold text-navy transition group-hover:text-goldDark">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <h3 className="min-w-0 font-display text-sm font-bold text-navy transition group-hover:text-goldDark">
                       {card.title}
                     </h3>
                     {card.badge && (
-                      <span className="shrink-0 rounded-full border border-gold/30 bg-goldLight/20 px-2 py-0.5 text-[9px] font-bold text-goldDark">
+                      <span className="max-w-full rounded-full border border-gold/30 bg-goldLight/20 px-2 py-1 text-xs font-semibold text-amber-900">
                         {card.badge}
                       </span>
                     )}
@@ -335,7 +273,7 @@ export default async function DashboardPage({
                   <p className="mt-2 text-xs leading-relaxed text-ink-soft">{card.body}</p>
                 </div>
                 <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-goldDark transition group-hover:translate-x-1">
-                  <span>Launch agent</span>
+                  <span>{t("Launch agent","ప్రారంభించండి","शुरू करें")}</span>
                   <span aria-hidden>→</span>
                 </div>
               </Link>
@@ -348,7 +286,7 @@ export default async function DashboardPage({
       {standardTools.length > 0 && (
         <section aria-labelledby="tools-heading">
           <h2 id="tools-heading" className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-muted">
-            Management & Administrative Tools
+            {t("Management & Administrative Tools","నిర్వహణ సాధనాలు","प्रबंधन के साधन")}
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {standardTools.map((card) => (
@@ -366,17 +304,17 @@ export default async function DashboardPage({
       )}
 
       <SectionCard
-        title="Latest announcements"
+        title={t("Latest announcements","తాజా ప్రకటనలు","नई घोषणाएँ")}
         icon={<Bell className="h-4 w-4" />}
         action={
           <Link href="/dashboard/announcements" className="text-sm font-semibold text-crimson hover:underline">
-            View all
+            {t("View all","అన్నీ చూడండి","सभी देखें")}
           </Link>
         }
       >
         {!announcements || announcements.length === 0 ? (
           <p className="rounded-xl border border-dashed border-surface-border bg-surface-subtle p-6 text-center text-sm text-ink-muted">
-            No announcements for you right now.
+            {t("No announcements for you right now.","ప్రస్తుతం ప్రకటనలు లేవు.","अभी कोई घोषणा नहीं है।")}
           </p>
         ) : (
           <ul className="space-y-3">
@@ -384,11 +322,11 @@ export default async function DashboardPage({
               <li key={a.id} className="rounded-xl border border-surface-border bg-surface-subtle p-4">
                 <div className="flex items-start justify-between gap-4">
                   <h3 className="font-bold text-navy">{a.title}</h3>
-                  {a.pinned && <Chip tone="gold">Pinned</Chip>}
+                  {a.pinned && <Chip tone="gold">{t("Pinned","ముఖ్యం","महत्वपूर्ण")}</Chip>}
                 </div>
                 <p className="mt-1 line-clamp-3 whitespace-pre-line text-sm text-ink-muted">{a.body}</p>
                 <p className="mt-2 text-xs text-ink-muted">
-                  {new Date(a.publish_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                  {new Date(a.publish_at).toLocaleDateString(locale(lang), { day: "numeric", month: "short", year: "numeric" })}
                 </p>
               </li>
             ))}
@@ -396,13 +334,13 @@ export default async function DashboardPage({
         )}
       </SectionCard>
 
-      {user.role !== "student" && portal && (
+      {user.role !== "student" && quickLinks.length > 0 && (
         <section aria-labelledby="portal-heading">
           <h2 id="portal-heading" className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-muted">
-            Quick links from your portal
+            {t("Quick links from your portal","పోర్టల్ లింకులు","पोर्टल लिंक")}
           </h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            {portal.actions.slice(0, 4).map((action) => (
+            {quickLinks.map((action) => (
               <Link
                 key={action.href}
                 href={action.href}

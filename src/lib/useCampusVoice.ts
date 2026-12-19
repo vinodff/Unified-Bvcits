@@ -28,7 +28,7 @@ import { chunkForSpeech } from "./speech-limits";
  */
 
 export type VoiceState = "idle" | "listening" | "thinking" | "speaking";
-export type VoiceLang = "te-IN" | "en-IN";
+export type VoiceLang = "te-IN" | "en-IN" | "hi-IN";
 
 /** Silent turns tolerated before the loop stops on its own. */
 const MAX_SILENT_TURNS = 2;
@@ -377,7 +377,9 @@ export function useCampusVoice({ onUtterance, onNotice }: UseCampusVoiceOptions)
         const voices = synth.getVoices();
         const wanted = lang.startsWith("te")
           ? voices.find((v) => v.lang.toLowerCase().startsWith("te"))
-          : voices.find((v) => v.lang === "en-IN") ?? voices.find((v) => v.lang.startsWith("en"));
+          : lang.startsWith("hi")
+            ? voices.find((v) => v.lang.toLowerCase().startsWith("hi"))
+            : voices.find((v) => v.lang === "en-IN") ?? voices.find((v) => v.lang.startsWith("en"));
 
         // No voice for this language: speaking anyway produces the wrong-accent gibberish
         // described above, so report the failure instead.

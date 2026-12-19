@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { getSessionUser } from "@/lib/auth/server";
 import { can } from "@/lib/auth/roles";
 import { PortalShell } from "@/components/placement/PortalShell";
+import { pageLanguage } from "@/lib/i18n/page";
 
 export const dynamic = "force-dynamic";
 
@@ -13,18 +14,19 @@ export const dynamic = "force-dynamic";
  */
 export default async function PlacementPortalLayout({ children }: { children: ReactNode }) {
   const user = await getSessionUser();
+  const { lang, t } = await pageLanguage();
 
+  // One entry per destination: "Exam Dashboard" and "My Exams" used to point at the same page.
   const nav: { href: string; label: string }[] = [];
-  if (user) nav.push({ href: "/placement-portal/exams", label: "Exam Dashboard" });
-  if (user && user.role === "student") nav.push({ href: "/placement-portal/exams", label: "My Exams" });
-  if (user && can(user.role, "exams.create")) nav.push({ href: "/placement-portal/admin", label: "Admin Console" });
+  if (user) nav.push({ href: "/placement-portal/exams", label: user.role === "student" ? t("My Exams", "నా పరీక్షలు", "मेरी परीक्षाएँ") : t("Exam Dashboard", "పరీక్షల డాష్‌బోర్డ్", "परीक्षा डैशबोर्ड") });
+  if (user && can(user.role, "exams.create")) nav.push({ href: "/placement-portal/admin", label: t("Admin Console", "అడ్మిన్ కన్సోల్", "एडमिन कंसोल") });
   if (user && can(user.role, "exams.review")) {
-    nav.push({ href: "/placement-portal/review", label: "Review Workspace" });
-    nav.push({ href: "/placement-portal/analytics", label: "Analytics" });
+    nav.push({ href: "/placement-portal/review", label: t("Review Workspace", "సమీక్ష వర్క్‌స్పేస్", "समीक्षा वर्कस्पेस") });
+    nav.push({ href: "/placement-portal/analytics", label: t("Analytics", "విశ్లేషణ", "विश्लेषण") });
   }
 
   return (
-    <PortalShell isSignedIn={Boolean(user)} role={user?.role ?? null} nav={nav}>
+    <PortalShell isSignedIn={Boolean(user)} role={user?.role ?? null} nav={nav} lang={lang}>
       {children}
     </PortalShell>
   );

@@ -7,30 +7,34 @@ export function AuthShell({
   subtitle,
   children,
   footer,
+  wide = false,
+  backLabel = "Back to bvcits.edu.in",
 }: {
   title: string;
   subtitle: string;
   children: ReactNode;
   footer: ReactNode;
+  wide?: boolean;
+  backLabel?: string;
 }) {
   return (
-    <main className="flex min-h-[80vh] items-center justify-center bg-surface-subtle px-4 py-16">
-      <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <Link href="/" className="text-sm font-semibold text-crimson hover:underline">
-            ← Back to bvcits.edu.in
+    <div className={`flex min-h-[80vh] items-center justify-center bg-surface-subtle px-4 ${wide ? "py-8" : "py-16"}`}>
+      <div className={wide ? "w-full max-w-md lg:max-w-4xl" : "w-full max-w-md"}>
+        <div className="mx-auto mb-8 max-w-md text-center">
+          <Link href="/" className="text-sm font-semibold text-amber-900 hover:underline">
+            ← {backLabel}
           </Link>
           <h1 className="mt-4 text-2xl font-bold text-navy sm:text-3xl">{title}</h1>
-          <p className="mt-2 text-sm text-ink-muted">{subtitle}</p>
+          <p className="mt-2 text-sm text-stone-600">{subtitle}</p>
         </div>
 
         <div className="rounded-xl border border-surface-border bg-white p-6 shadow-card sm:p-8">
           {children}
         </div>
 
-        <p className="mt-6 text-center text-sm text-ink-muted">{footer}</p>
+        <p className="mt-6 text-center text-sm text-stone-600">{footer}</p>
       </div>
-    </main>
+    </div>
   );
 }
 

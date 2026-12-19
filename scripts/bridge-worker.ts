@@ -1,0 +1,97 @@
+// Long-running local worker. It never reads .env.local or connects to hosted Supabase.
+import { parseEnv } from "node:util";
+import { readFileSync } from "node:fs";
+import { createClient } from "@supabase/supabase-js";
+import { runQueue, syncReminders } from "../src/lib/bridge/jobs";
+import { pollTelegram, telegramLive, usePolling } from "../src/lib/bridge/telegram";
+import { recordJob } from "../src/lib/bridge/db";
+import { istDate } from "../src/lib/opportunities/runs";
+import { collectDiscovery } from "../src/lib/opportunities/discover";
+import { runOpportunityAgent } from "../src/lib/opportunities/agent";
+import { syncRequestedMail, syncStudentMail } from "../src/lib/bridge/notify";
+import { emailLive } from "../src/lib/bridge/email";
+
+const config = parseEnv(readFileSync(".data/local-supabase/app.env","utf8"));
+if (config.NEXT_PUBLIC_SUPABASE_URL !== "http://127.0.0.1:54321" || !config.SUPABASE_SECRET_KEY)
+  throw new Error("Expected local Supabase on port 54321");
+Object.assign(process.env, config);
+const client = createClient(config.NEXT_PUBLIC_SUPABASE_URL,config.SUPABASE_SECRET_KEY,{
+  auth:{persistSession:false,autoRefreshToken:false},
+});
+
+async function queue() {
+  try {
+    await runQueue();
+  } catch { console.error("Scheduler tick failed. Retrying in 10 seconds."); }
+  if (!process.argv.includes("--once")) setTimeout(queue, 10000);
+}
+
+let lastSweep = "";
+async function listings() {
+  try {
+    const now = new Date();
+    if (istDate(now) !== lastSweep) {
+      const {count,error} = await client.from("opportunities").select("id",{head:true,count:"exact"})
+        .eq("status","verified").is("retired_at",null);
+      // 03:00 UTC is 08:30 IST. An empty demo gets its initial import immediately.
+      const minutesIST = (now.getUTCHours()*60 + now.getUTCMinutes() + 330) % 1440;
+      if (!error && (!count || minutesIST >= 510)) {
+        const result = await runOpportunityAgent(client,{
+          trigger:minutesIST < 510 ? "manual" : "cron", collect: time => collectDiscovery(time,{publicOnly:true}),
+        });
+        if (result.ok && minutesIST >= 510) lastSweep = istDate(now);
+        recordJob("feeds",result.ok ? "ok" : "error");
+        if (!result.ok) console.error("Opportunity sweep did not verify any listings:", result.warning || "no reason recorded");
+        await syncReminders(client);
+      }
+    }
+  } catch (error) {
+    console.error("Opportunity sweep failed:", error instanceof Error ? error.message : error);
+    recordJob("feeds","error");
+  }
+  setTimeout(listings, 30*60000);
+}
+
+async function reminders() {
+  try { await syncReminders(client); }
+  catch { console.error("Reminders unavailable. Check the local database."); }
+  try { await syncRequestedMail(client); }
+  catch (error) { console.error("Announcement emails paused:", error instanceof Error ? error.message : "error"); }
+  if (!process.argv.includes("--once")) setTimeout(reminders, 60000);
+}
+
+// Match digests and deadline reminders by email, every 10 minutes.
+async function studentMail() {
+  try {
+    const queued = await syncStudentMail(client);
+    if (queued) console.log(`Queued ${queued} student email${queued === 1 ? "" : "s"}.`);
+  } catch (error) {
+    console.error("Student emails paused:", error instanceof Error ? error.message : "error");
+  }
+  if (!process.argv.includes("--once")) setTimeout(studentMail, 10 * 60000);
+}
+
+// The bot answers questions on a local machine without a public webhook.
+// Set CAMPUS_TELEGRAM_POLLING=0 when a deployed webhook handles updates instead.
+let offset = 0;
+async function bot() {
+  try {
+    offset = await pollTelegram(offset);
+  } catch (error) {
+    console.error("Telegram polling paused for 15 seconds:", error instanceof Error ? error.message : "error");
+    await new Promise(resolve => setTimeout(resolve, 15000));
+  }
+  if (!process.argv.includes("--once")) setTimeout(bot, 250);
+}
+
+void queue();
+void reminders();
+void studentMail();
+console.log(emailLive() ? (config.RESEND_API_KEY ? "Email: sending through Resend." :
+  "Email: CAMPUS_EMAIL_MODE=live but RESEND_API_KEY is empty, so mail waits in the queue.") :
+  "Email: sandbox mode, messages stay in the outbox.");
+if (telegramLive() && config.TELEGRAM_BOT_TOKEN && config.CAMPUS_TELEGRAM_POLLING !== "0") {
+  usePolling().then(() => { console.log("Telegram bot is polling for questions."); void bot(); })
+    .catch(error => console.error("Telegram bot unavailable:", error instanceof Error ? error.message : "error"));
+}
+if (!process.argv.includes("--once")) void listings();

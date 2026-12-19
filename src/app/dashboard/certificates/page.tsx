@@ -6,6 +6,7 @@ import { Award } from "@/components/ui/icons";
 import { CertificateGenerator } from "./certificate-generator";
 import { BatchHistory } from "./batch-history";
 import { listBatches } from "./actions";
+import { pageLanguage } from "@/lib/i18n/page";
 
 export const dynamic = "force-dynamic";
 
@@ -17,12 +18,13 @@ export const metadata: Metadata = {
 export default async function CertificatesPage() {
   const user = await getSessionUser();
   if (!user) return null;
+  const { lang, t } = await pageLanguage();
 
   if (!can(user.role, "certificates.generate")) {
     return (
       <EmptyState
         icon={<Award className="h-8 w-8" />}
-        text="The certificate generator is available for admin, management, and faculty accounts."
+        text={t("The certificate generator is available for admin, management, and faculty accounts.", "సర్టిఫికెట్ జనరేటర్ అడ్మిన్, మేనేజ్‌మెంట్, ఫ్యాకల్టీ ఖాతాలకు మాత్రమే.", "प्रमाणपत्र जनरेटर एडमिन, प्रबंधन और फ़ैकल्टी खातों के लिए है।")}
       />
     );
   }
@@ -30,9 +32,9 @@ export default async function CertificatesPage() {
   const batches = await listBatches();
 
   return (
-    <div className="space-y-8">
-      <CertificateGenerator />
-      {batches.length > 0 && <BatchHistory batches={batches} />}
+    <div lang={lang} className="space-y-8">
+      <CertificateGenerator lang={lang} />
+      {batches.length > 0 && <BatchHistory batches={batches} lang={lang} />}
     </div>
   );
 }

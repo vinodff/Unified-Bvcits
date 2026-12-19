@@ -5,29 +5,33 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, XCircle, Clock } from "@/components/ui/icons";
 import { markAttendance, type MarkAttendanceState } from "./actions";
 import type { RosterStudent } from "../roster";
+import { tri, type Lang } from "@/lib/bridge/shared";
 
 const initialState: MarkAttendanceState = { error: null, message: null };
 
 type Status = "present" | "absent" | "late";
 
-const STATUS_OPTIONS: { value: Status; label: string; icon: typeof CheckCircle2 }[] = [
-  { value: "present", label: "Present", icon: CheckCircle2 },
-  { value: "late", label: "Late", icon: Clock },
-  { value: "absent", label: "Absent", icon: XCircle },
+const STATUS_OPTIONS: { value: Status; label: [string, string, string]; icon: typeof CheckCircle2 }[] = [
+  { value: "present", label: ["Present", "హాజరు", "उपस्थित"], icon: CheckCircle2 },
+  { value: "late", label: ["Late", "ఆలస్యం", "देर से"], icon: Clock },
+  { value: "absent", label: ["Absent", "గైర్హాజరు", "अनुपस्थित"], icon: XCircle },
 ];
 
 export function AttendanceForm({
+  lang,
   slotId,
   classDate,
   roster,
   existingByStudent,
 }: {
+  lang: Lang;
   slotId: string;
   classDate: string;
   roster: RosterStudent[];
   existingByStudent: Record<string, string>;
 }) {
   const router = useRouter();
+  const t = (en: string, te: string, hi: string) => tri(lang, en, te, hi);
   const boundAction = markAttendance.bind(null, slotId);
   const [state, formAction, pending] = useActionState(boundAction, initialState);
 
@@ -48,7 +52,7 @@ export function AttendanceForm({
     <form action={formAction} className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-surface-border bg-white p-4 shadow-card">
         <label className="flex items-center gap-2 text-sm">
-          <span className="font-medium text-ink">Class date</span>
+          <span className="font-medium text-ink">{t("Class date", "తరగతి తేదీ", "कक्षा की तिथि")}</span>
           <input
             type="date"
             defaultValue={classDate}
@@ -60,14 +64,14 @@ export function AttendanceForm({
         <input type="hidden" name="classDate" value={classDate} />
         <div className="flex gap-2">
           <button type="button" onClick={() => setAll("present")} className="text-xs font-medium text-crimson hover:underline">
-            Mark all present
+            {t("Mark all present", "అందరినీ హాజరుగా గుర్తించండి", "सभी को उपस्थित चिह्नित करें")}
           </button>
         </div>
       </div>
 
       {roster.length === 0 ? (
         <p className="rounded-xl border border-dashed border-surface-border bg-white p-8 text-center text-sm text-ink-muted">
-          No students found for this class yet.
+          {t("No students found for this class yet.", "ఈ తరగతిలో ఇంకా విద్యార్థులు లేరు.", "इस कक्षा में अभी कोई विद्यार्थी नहीं मिला।")}
         </p>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-surface-border bg-white shadow-card">
@@ -75,12 +79,13 @@ export function AttendanceForm({
             {roster.map((student) => (
               <li key={student.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <div>
-                  <p className="font-medium text-navy">{student.fullName ?? "Unnamed student"}</p>
-                  <p className="text-xs text-ink-muted">{student.rollNumber ?? "No roll number on file"}</p>
+                  <p className="font-medium text-navy">{student.fullName ?? t("Unnamed student", "పేరు లేని విద్యార్థి", "नाम रहित विद्यार्थी")}</p>
+                  <p className="text-xs text-ink-muted">{student.rollNumber ?? t("No roll number on file", "రోల్ నంబర్ లేదు", "रोल नंबर दर्ज नहीं")}</p>
                 </div>
                 <input type="hidden" name={`status_${student.id}`} value={statuses[student.id]} />
                 <div className="flex gap-1.5">
-                  {STATUS_OPTIONS.map(({ value, label, icon: Icon }) => {
+                  {STATUS_OPTIONS.map(({ value, label: names, icon: Icon }) => {
+                    const label = tri(lang, ...names);
                     const active = statuses[student.id] === value;
                     const tone =
                       value === "present"
@@ -95,6 +100,7 @@ export function AttendanceForm({
                         onClick={() => setStatuses((s) => ({ ...s, [student.id]: value }))}
                         aria-pressed={active}
                         title={label}
+                        aria-label={`${label} · ${student.fullName ?? student.rollNumber ?? ""}`}
                         className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-medium transition ${
                           active ? tone : "border-surface-border text-ink-muted hover:border-ink-faint"
                         }`}
@@ -123,7 +129,7 @@ export function AttendanceForm({
       )}
 
       <button type="submit" disabled={pending || roster.length === 0} className="btn-primary disabled:opacity-60">
-        {pending ? "Saving…" : `Save attendance for ${roster.length} student${roster.length === 1 ? "" : "s"}`}
+        {pending ? t("Saving…", "సేవ్ అవుతోంది…", "सहेजा जा रहा है…") : t(`Save attendance for ${roster.length} student${roster.length === 1 ? "" : "s"}`, `${roster.length} మంది విద్యార్థుల హాజరు సేవ్ చేయండి`, `${roster.length} विद्यार्थियों की उपस्थिति सहेजें`)}
       </button>
     </form>
   );

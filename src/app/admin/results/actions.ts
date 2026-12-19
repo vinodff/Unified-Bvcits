@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { can } from "@/lib/auth/roles";
 import { getServiceClient, getSessionUser } from "@/lib/auth/server";
+import { pageLanguage } from "@/lib/i18n/page";
 
 /**
  * Batch lifecycle actions for the results portal.
@@ -25,8 +26,9 @@ export const IDLE_STATE: BatchActionState = { error: null, message: null };
 
 async function authorize(): Promise<{ userId: string } | { error: string }> {
   const user = await getSessionUser();
-  if (!user) return { error: "Your session has expired. Sign in again." };
-  if (!can(user.role, "results.publish")) return { error: "Your role cannot publish results." };
+  const { t } = await pageLanguage();
+  if (!user) return { error: t("Your session has expired. Sign in again.", "మీ సెషన్ ముగిసింది. మళ్ళీ సైన్ ఇన్ చేయండి.", "आपका सत्र समाप्त हो गया। फिर से साइन इन करें।") };
+  if (!can(user.role, "results.publish")) return { error: t("Your role cannot publish results.", "మీ పాత్రకు ఫలితాలు ప్రచురించే అనుమతి లేదు.", "आपकी भूमिका परिणाम प्रकाशित नहीं कर सकती।") };
   return { userId: user.id };
 }
 
@@ -39,9 +41,10 @@ function batchIdFrom(formData: FormData): string | null {
 export async function publishBatch(_prev: BatchActionState, formData: FormData): Promise<BatchActionState> {
   const auth = await authorize();
   if ("error" in auth) return { error: auth.error, message: null };
+  const { t } = await pageLanguage();
 
   const batchId = batchIdFrom(formData);
-  if (!batchId) return { error: "That batch could not be identified.", message: null };
+  if (!batchId) return { error: t("That batch could not be identified.", "ఆ బ్యాచ్‌ను గుర్తించలేకపోయాం.", "वह बैच पहचाना नहीं जा सका।"), message: null };
 
   const supabase = getServiceClient();
 
@@ -53,9 +56,9 @@ export async function publishBatch(_prev: BatchActionState, formData: FormData):
     .eq("id", batchId)
     .maybeSingle();
 
-  if (!batch) return { error: "That batch no longer exists.", message: null };
+  if (!batch) return { error: t("That batch no longer exists.", "ఆ బ్యాచ్ ఇప్పుడు లేదు.", "वह बैच अब मौजूद नहीं है।"), message: null };
   if (batch.row_count === 0) {
-    return { error: "That batch has no result rows, so publishing it would show students nothing.", message: null };
+    return { error: t("That batch has no result rows, so publishing it would show students nothing.", "ఆ బ్యాచ్‌లో ఫలిత వరుసలు లేవు, ప్రచురిస్తే విద్యార్థులకు ఏమీ కనిపించదు.", "उस बैच में कोई परिणाम पंक्ति नहीं है, प्रकाशित करने पर विद्यार्थियों को कुछ नहीं दिखेगा।"), message: null };
   }
 
   const { error } = await supabase
@@ -63,10 +66,10 @@ export async function publishBatch(_prev: BatchActionState, formData: FormData):
     .update({ status: "published", published_at: new Date().toISOString() })
     .eq("id", batchId);
 
-  if (error) return { error: `Could not publish: ${error.message}`, message: null };
+  if (error) return { error: (console.error("results publish failed:", error.message), t("Could not publish. Try again shortly.", "ప్రచురించలేకపోయాం. కాసేపటి తర్వాత ప్రయత్నించండి.", "प्रकाशित नहीं हो सका। थोड़ी देर बाद प्रयास करें।")), message: null };
 
   revalidatePath("/admin/results");
-  return { error: null, message: `"${batch.title}" is now live. Students can look it up.` };
+  return { error: null, message: t(`"${batch.title}" is now live. Students can look it up.`, `"${batch.title}" ఇప్పుడు ప్రచురించబడింది. విద్యార్థులు చూడవచ్చు.`, `"${batch.title}" अब प्रकाशित है। विद्यार्थी इसे देख सकते हैं।`) };
 }
 
 /**
@@ -79,19 +82,20 @@ export async function publishBatch(_prev: BatchActionState, formData: FormData):
 export async function unpublishBatch(_prev: BatchActionState, formData: FormData): Promise<BatchActionState> {
   const auth = await authorize();
   if ("error" in auth) return { error: auth.error, message: null };
+  const { t } = await pageLanguage();
 
   const batchId = batchIdFrom(formData);
-  if (!batchId) return { error: "That batch could not be identified.", message: null };
+  if (!batchId) return { error: t("That batch could not be identified.", "ఆ బ్యాచ్‌ను గుర్తించలేకపోయాం.", "वह बैच पहचाना नहीं जा सका।"), message: null };
 
   const { error } = await getServiceClient()
     .from("result_batches")
     .update({ status: "draft" })
     .eq("id", batchId);
 
-  if (error) return { error: `Could not unpublish: ${error.message}`, message: null };
+  if (error) return { error: (console.error("results unpublish failed:", error.message), t("Could not unpublish. Try again shortly.", "ప్రచురణ ఆపలేకపోయాం. కాసేపటి తర్వాత ప్రయత్నించండి.", "प्रकाशन नहीं हटा सके। थोड़ी देर बाद प्रयास करें।")), message: null };
 
   revalidatePath("/admin/results");
-  return { error: null, message: "Batch hidden from students and returned to draft." };
+  return { error: null, message: t("Batch hidden from students and returned to draft.", "బ్యాచ్ విద్యార్థుల నుండి దాచబడి ముసాయిదాగా మారింది.", "बैच विद्यार्थियों से छिपाकर मसौदे में लौटाया गया।") };
 }
 
 /**
@@ -104,19 +108,20 @@ export async function unpublishBatch(_prev: BatchActionState, formData: FormData
 export async function archiveBatch(_prev: BatchActionState, formData: FormData): Promise<BatchActionState> {
   const auth = await authorize();
   if ("error" in auth) return { error: auth.error, message: null };
+  const { t } = await pageLanguage();
 
   const batchId = batchIdFrom(formData);
-  if (!batchId) return { error: "That batch could not be identified.", message: null };
+  if (!batchId) return { error: t("That batch could not be identified.", "ఆ బ్యాచ్‌ను గుర్తించలేకపోయాం.", "वह बैच पहचाना नहीं जा सका।"), message: null };
 
   const { error } = await getServiceClient()
     .from("result_batches")
     .update({ status: "archived" })
     .eq("id", batchId);
 
-  if (error) return { error: `Could not archive: ${error.message}`, message: null };
+  if (error) return { error: (console.error("results archive failed:", error.message), t("Could not archive. Try again shortly.", "ఆర్కైవ్ చేయలేకపోయాం. కాసేపటి తర్వాత ప్రయత్నించండి.", "संग्रहित नहीं हो सका। थोड़ी देर बाद प्रयास करें।")), message: null };
 
   revalidatePath("/admin/results");
-  return { error: null, message: "Batch archived. It is kept on record but no longer appears in lookups." };
+  return { error: null, message: t("Batch archived. It is kept on record but no longer appears in lookups.", "బ్యాచ్ ఆర్కైవ్ అయింది. రికార్డులో ఉంటుంది కానీ శోధనలో కనిపించదు.", "बैच संग्रहित हुआ। रिकॉर्ड में रहेगा पर खोज में नहीं दिखेगा।") };
 }
 
 /**
@@ -135,9 +140,10 @@ export async function archiveBatch(_prev: BatchActionState, formData: FormData):
 export async function deleteBatch(_prev: BatchActionState, formData: FormData): Promise<BatchActionState> {
   const auth = await authorize();
   if ("error" in auth) return { error: auth.error, message: null };
+  const { t } = await pageLanguage();
 
   const batchId = batchIdFrom(formData);
-  if (!batchId) return { error: "That batch could not be identified.", message: null };
+  if (!batchId) return { error: t("That batch could not be identified.", "ఆ బ్యాచ్‌ను గుర్తించలేకపోయాం.", "वह बैच पहचाना नहीं जा सका।"), message: null };
 
   const supabase = getServiceClient();
   const { data: batch } = await supabase
@@ -146,19 +152,19 @@ export async function deleteBatch(_prev: BatchActionState, formData: FormData): 
     .eq("id", batchId)
     .maybeSingle();
 
-  if (!batch) return { error: "That batch no longer exists.", message: null };
+  if (!batch) return { error: t("That batch no longer exists.", "ఆ బ్యాచ్ ఇప్పుడు లేదు.", "वह बैच अब मौजूद नहीं है।"), message: null };
   if (batch.status === "published") {
-    return { error: "Unpublish or archive this batch before deleting it.", message: null };
+    return { error: t("Unpublish or archive this batch before deleting it.", "తొలగించే ముందు ఈ బ్యాచ్ ప్రచురణ ఆపండి లేదా ఆర్కైవ్ చేయండి.", "हटाने से पहले इस बैच का प्रकाशन हटाएँ या संग्रहित करें।"), message: null };
   }
 
   const confirmation = String(formData.get("confirmTitle") ?? "").trim();
   if (confirmation !== batch.title) {
-    return { error: "Type the batch title exactly to confirm deletion.", message: null };
+    return { error: t("Type the batch title exactly to confirm deletion.", "తొలగింపును నిర్ధారించడానికి బ్యాచ్ శీర్షికను సరిగ్గా టైప్ చేయండి.", "हटाने की पुष्टि के लिए बैच शीर्षक ठीक वैसा ही लिखें।"), message: null };
   }
 
   const { error } = await supabase.from("result_batches").delete().eq("id", batchId);
-  if (error) return { error: `Could not delete: ${error.message}`, message: null };
+  if (error) return { error: (console.error("results delete failed:", error.message), t("Could not delete. Try again shortly.", "తొలగించలేకపోయాం. కాసేపటి తర్వాత ప్రయత్నించండి.", "हटाया नहीं जा सका। थोड़ी देर बाद प्रयास करें।")), message: null };
 
   revalidatePath("/admin/results");
-  return { error: null, message: `Deleted "${batch.title}" and all of its result rows.` };
+  return { error: null, message: t(`Deleted "${batch.title}" and all of its result rows.`, `"${batch.title}" మరియు దాని ఫలిత వరుసలన్నీ తొలగించబడ్డాయి.`, `"${batch.title}" और उसकी सभी परिणाम पंक्तियाँ हटाई गईं।`) };
 }

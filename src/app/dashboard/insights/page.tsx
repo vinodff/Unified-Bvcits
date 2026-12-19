@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getSessionUser, getServiceClient } from "@/lib/auth/server";
 import { can } from "@/lib/auth/roles";
+import { pageLanguage } from "@/lib/i18n/page";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,7 @@ export default async function InsightsPage() {
   const user = await getSessionUser();
   if (!user) return null;
   if (!can(user.role, "assistant.insights")) notFound();
+  const { lang, t, loc } = await pageLanguage();
 
   const { data, error } = await getServiceClient()
     .from("assistant_gap_report")
@@ -32,24 +34,25 @@ export default async function InsightsPage() {
   const rows = (data ?? []) as GapRow[];
 
   return (
-    <div className="space-y-6">
+    <div lang={lang} className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-navy">Assistant insights</h1>
+        <h1 className="text-2xl font-bold text-navy">{t("Assistant insights", "సహాయకుడి విశ్లేషణ", "सहायक विश्लेषण")}</h1>
         <p className="mt-1 text-sm text-ink-muted">
-          Questions visitors asked the campus assistant that it could not answer, ranked by
-          how often they were missed. This is the content backlog.
+          {t("Questions visitors asked the campus assistant that it could not answer, ranked by how often they were missed. This is the content backlog.",
+            "క్యాంపస్ సహాయకుడు సమాధానం ఇవ్వలేని ప్రశ్నలు, ఎన్నిసార్లు తప్పిపోయాయో దాని ప్రకారం. ఇవి చేర్చవలసిన సమాచారం.",
+            "वे प्रश्न जिनका कैंपस सहायक जवाब नहीं दे सका, कितनी बार छूटे उसके क्रम में। यही जोड़ने लायक सामग्री है।")}
         </p>
       </div>
 
       {error && (
         <p role="alert" className="rounded-md border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">
-          Could not load insights: {error.message}
+          {t("Could not load insights. Try again shortly.", "విశ్లేషణ లోడ్ కాలేదు. కాసేపటి తర్వాత ప్రయత్నించండి.", "विश्लेषण लोड नहीं हुआ। थोड़ी देर बाद प्रयास करें।")}
         </p>
       )}
 
       {rows.length === 0 && !error ? (
         <p className="rounded-xl border border-dashed border-surface-border bg-white p-8 text-center text-sm text-ink-muted">
-          No gaps recorded in the last 90 days.
+          {t("No gaps recorded in the last 90 days.", "గత 90 రోజుల్లో లోపాలు నమోదు కాలేదు.", "पिछले 90 दिनों में कोई कमी दर्ज नहीं हुई।")}
         </p>
       ) : (
         <ul className="space-y-3">
@@ -58,12 +61,12 @@ export default async function InsightsPage() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <h2 className="font-semibold text-navy">{row.question}</h2>
                 <span className="shrink-0 rounded-full bg-crimson-100 px-2.5 py-0.5 text-xs font-semibold text-crimson">
-                  {row.miss_rate_pct}% missed
+                  {t(`${row.miss_rate_pct}% missed`, `${row.miss_rate_pct}% తప్పిపోయాయి`, `${row.miss_rate_pct}% छूटे`)}
                 </span>
               </div>
               <p className="mt-1 text-sm text-ink-muted">
-                Asked {row.times_asked}×, answered {row.times_answered}×. Last asked{" "}
-                {new Date(row.last_asked_at).toLocaleDateString("en-IN", {
+                {t(`Asked ${row.times_asked}×, answered ${row.times_answered}×. Last asked`, `${row.times_asked} సార్లు అడిగారు, ${row.times_answered} సార్లు సమాధానం. చివరిసారి`, `${row.times_asked} बार पूछा, ${row.times_answered} बार जवाब। पिछली बार`)}{" "}
+                {new Date(row.last_asked_at).toLocaleDateString(loc, {
                   day: "numeric",
                   month: "short",
                   year: "numeric",

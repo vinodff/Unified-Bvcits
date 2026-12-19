@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { istDate } from "./runs";
 import { checkLiveness, nextFailureCount, shouldRetire, type LivenessResult } from "./liveness";
 
 /**
@@ -34,6 +35,7 @@ export interface RefreshOutcome {
   verdict: LivenessResult["verdict"];
   evidence: string[];
   retired: boolean;
+  saveFailed?: boolean;
 }
 
 export interface RefreshSummary {
@@ -60,7 +62,7 @@ async function inBatches<T, R>(items: T[], size: number, worker: (item: T) => Pr
 
 export async function runRefresh(
   supabase: SupabaseClient,
-  options: { runId?: string; limit?: number; now?: Date } = {}
+  options: { limit?: number; now?: Date } = {}
 ): Promise<RefreshSummary> {
   const limit = options.limit ?? DEFAULT_SWEEP_LIMIT;
   const now = options.now ?? new Date();
@@ -72,6 +74,10 @@ export async function runRefresh(
     .select("id, title, apply_url, check_failures")
     .eq("status", "verified")
     .is("retired_at", null)
+    .or(`deadline.is.null,deadline.gte.${istDate(now)}`)
+    // Discovery already checked fresh links. Keep retries from counting the
+    // same temporary outage as two successive days of failures.
+    .or(`last_checked_at.is.null,last_checked_at.lt.${new Date(now.getTime() - 12 * 3600_000).toISOString()}`)
     .order("last_checked_at", { ascending: true, nullsFirst: true })
     .limit(limit);
 
@@ -98,7 +104,6 @@ export async function runRefresh(
       // rather than to paper over a missing explanation.
       patch.retired_reason = result.evidence.join(" · ") || `Liveness check returned ${result.verdict}`;
     }
-    if (options.runId) patch.last_seen_run = options.runId;
 
     const { error: updateError } = await supabase.from("opportunities").update(patch).eq("id", row.id);
     if (updateError) {
@@ -112,6 +117,7 @@ export async function runRefresh(
         verdict: result.verdict,
         evidence: [...result.evidence, `NOT SAVED: ${updateError.message}`],
         retired: false,
+        saveFailed: true,
       };
     }
 
@@ -126,7 +132,7 @@ export async function runRefresh(
   });
 
   return {
-    rechecked: outcomes.length,
+    rechecked: outcomes.filter(o => !o.saveFailed).length,
     retired: outcomes.filter((o) => o.retired).length,
     outcomes,
   };

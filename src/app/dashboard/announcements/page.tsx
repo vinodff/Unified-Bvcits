@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { createClient, getSessionUser } from "@/lib/auth/server";
-import { ROLE_LABELS, can, isUserRole } from "@/lib/auth/roles";
+import { can, isUserRole } from "@/lib/auth/roles";
+import { pageLanguage } from "@/lib/i18n/page";
+import { userRoleName } from "@/lib/i18n/roles";
 import { ComposeForm } from "./compose-form";
 
 export const dynamic = "force-dynamic";
@@ -10,8 +12,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-function formatDate(value: string): string {
-  return new Date(value).toLocaleString("en-IN", {
+function formatDate(value: string, loc: string): string {
+  return new Date(value).toLocaleString(loc, {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -23,6 +25,7 @@ function formatDate(value: string): string {
 export default async function AnnouncementsPage() {
   const user = await getSessionUser();
   if (!user) return null;
+  const { lang, t, loc } = await pageLanguage();
 
   const supabase = await createClient();
 
@@ -38,25 +41,25 @@ export default async function AnnouncementsPage() {
   const canWrite = can(user.role, "announcements.write");
 
   return (
-    <div className="space-y-8">
+    <div lang={lang} className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-navy">Announcements</h1>
+        <h1 className="text-2xl font-bold text-navy">{t("Announcements", "ప్రకటనలు", "घोषणाएँ")}</h1>
         <p className="mt-1 text-sm text-ink-muted">
-          Notices visible to you as <strong>{ROLE_LABELS[user.role]}</strong>.
+          {t("Notices visible to you as", "మీకు కనిపించే ప్రకటనలు ·", "आपको दिखने वाली सूचनाएँ ·")} <strong>{userRoleName(user.role, lang)}</strong>
         </p>
       </div>
 
-      {canWrite && <ComposeForm />}
+      {canWrite && <ComposeForm lang={lang} />}
 
       {error && (
         <p role="alert" className="rounded-md border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">
-          Could not load announcements: {error.message}
+          {t("Could not load announcements. Try again shortly.", "ప్రకటనలు లోడ్ కాలేదు. కాసేపటి తర్వాత ప్రయత్నించండి.", "घोषणाएँ लोड नहीं हो सकीं। थोड़ी देर बाद प्रयास करें।")}
         </p>
       )}
 
       {!error && (!data || data.length === 0) ? (
         <p className="rounded-xl border border-dashed border-surface-border bg-white p-8 text-center text-sm text-ink-muted">
-          Nothing here yet.
+          {t("Nothing here yet.", "ఇంకా ఏమీ లేవు.", "अभी यहाँ कुछ नहीं है।")}
         </p>
       ) : (
         <ul className="space-y-4">
@@ -69,12 +72,12 @@ export default async function AnnouncementsPage() {
                   <div className="flex flex-wrap gap-1.5">
                     {a.pinned && (
                       <span className="rounded-full bg-crimson-100 px-2 py-0.5 text-xs font-semibold text-crimson">
-                        Pinned
+                        {t("Pinned", "పిన్ చేయబడింది", "पिन किया गया")}
                       </span>
                     )}
                     {!a.published && (
                       <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
-                        Draft
+                        {t("Draft", "ముసాయిదా", "मसौदा")}
                       </span>
                     )}
                   </div>
@@ -83,12 +86,12 @@ export default async function AnnouncementsPage() {
                 <p className="mt-2 whitespace-pre-line text-sm text-ink">{a.body}</p>
 
                 <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
-                  <span>{formatDate(a.publish_at)}</span>
+                  <span>{formatDate(a.publish_at, loc)}</span>
                   <span aria-hidden>·</span>
                   <span>
                     {audience.length === 0
-                      ? "Everyone"
-                      : audience.map((r) => ROLE_LABELS[r]).join(", ")}
+                      ? t("Everyone", "అందరూ", "सभी")
+                      : audience.map((r) => userRoleName(r, lang)).join(", ")}
                   </span>
                   {a.department && (
                     <>
@@ -99,7 +102,7 @@ export default async function AnnouncementsPage() {
                   {a.expires_at && (
                     <>
                       <span aria-hidden>·</span>
-                      <span>Expires {formatDate(a.expires_at)}</span>
+                      <span>{t("Expires", "ముగింపు", "समाप्ति")} {formatDate(a.expires_at, loc)}</span>
                     </>
                   )}
                 </div>

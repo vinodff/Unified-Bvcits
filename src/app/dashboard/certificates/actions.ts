@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient, getSessionUser, getServiceClient } from "@/lib/auth/server";
 import { can } from "@/lib/auth/roles";
+import { pageLanguage } from "@/lib/i18n/page";
 import type { CertificateBatch } from "@/lib/certificates/cert-types";
 
 // ---------------------------------------------------------------------------
@@ -40,8 +41,9 @@ export interface SaveBatchResult {
  */
 export async function saveBatch(input: SaveBatchInput): Promise<SaveBatchResult> {
   const user = await getSessionUser();
+  const { t } = await pageLanguage();
   if (!user || !can(user.role, "certificates.generate")) {
-    return { ok: false, error: "You do not have permission to generate certificates." };
+    return { ok: false, error: t("You do not have permission to generate certificates.", "సర్టిఫికెట్లు రూపొందించే అనుమతి మీకు లేదు.", "आपको प्रमाणपत्र बनाने की अनुमति नहीं है।") };
   }
 
   try {
@@ -58,7 +60,7 @@ export async function saveBatch(input: SaveBatchInput): Promise<SaveBatchResult>
 
     if (batchError) {
       console.error("[certificates] batch insert failed:", batchError.message);
-      return { ok: false, error: `Could not save the batch record: ${batchError.message}` };
+      return { ok: false, error: t("Could not save the batch record. Try again.", "బ్యాచ్ రికార్డు సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.", "बैच रिकॉर्ड सहेजा नहीं जा सका। फिर प्रयास करें।") };
     }
 
     // 2. Insert certificates in chunks (Supabase has a row limit per insert)
@@ -92,7 +94,7 @@ export async function saveBatch(input: SaveBatchInput): Promise<SaveBatchResult>
     return { ok: true, savedCount };
   } catch (error) {
     console.error("[certificates] saveBatch failed:", error instanceof Error ? error.message : error);
-    return { ok: false, error: "Could not save certificates. Try again." };
+    return { ok: false, error: t("Could not save certificates. Try again.", "సర్టిఫికెట్లు సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.", "प्रमाणपत्र सहेजे नहीं जा सके। फिर प्रयास करें।") };
   }
 }
 

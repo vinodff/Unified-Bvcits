@@ -108,6 +108,10 @@ export async function middleware(request: NextRequest) {
   }
 
   if (user && AUTH_PAGES.includes(pathname)) {
+    // An inactive account can still have a valid cookie. Allow switching
+    // accounts instead of bouncing between the dashboard and sign-in.
+    const { data } = await supabase.from("profiles").select("is_active,role").eq("id",user.id).maybeSingle();
+    if (!data?.is_active || !isUserRole(data.role)) return response;
     const redirect = request.nextUrl.clone();
     redirect.pathname = "/dashboard";
     redirect.search = "";

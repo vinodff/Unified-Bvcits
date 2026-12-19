@@ -69,11 +69,11 @@ export function AccessTile({
       className="fade-up group flex items-start gap-3.5 rounded-2xl border border-surface-border bg-white p-4 shadow-card transition duration-300 hover:-translate-y-0.5 hover:border-crimson-200 hover:shadow-lift"
       style={{ animationDelay: `${delayMs}ms` }}
     >
-      <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold-50 text-crimson-700 transition-colors group-hover:bg-crimson group-hover:text-white">
+      <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold-50 text-crimson-700 transition-colors group-hover:bg-amber-800 group-hover:text-white">
         {icon}
       </span>
       <span className="min-w-0">
-        <span className="block font-semibold text-navy group-hover:text-crimson">{label}</span>
+        <span className="block font-semibold text-navy group-hover:text-amber-900">{label}</span>
         <span className="mt-0.5 block text-xs leading-relaxed text-ink-muted">{description}</span>
       </span>
     </a>
@@ -94,7 +94,7 @@ export function SectionCard({
   className?: string;
 }) {
   return (
-    <section className={`rounded-2xl border border-surface-border bg-white p-5 shadow-card sm:p-6 ${className}`}>
+    <section className={`rounded-2xl border border-surface-border bg-white p-5 shadow-card sm:p-6${className ? ` ${className}` : ""}`}>
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-ink-soft">
           {icon}

@@ -8,28 +8,9 @@
 // Every component is bounded and the breakdown is returned alongside the total
 // so the UI can explain a ranking instead of presenting a magic number.
 
+import { profileFit, type ProfileFit, type StudentProfile } from "./fit";
 import { TIER_WEIGHT } from "./sources";
-import type { OpportunityKind, OpportunityRecord, StudentContext } from "./types";
-
-/**
- * Keywords that indicate an opportunity is aimed at a department.
- *
- * Deliberately plain-text matching over the title and skills rather than
- * embeddings: it is inspectable, it costs nothing per request, and when it is
- * wrong a human can see exactly which word did it.
- */
-const DEPARTMENT_KEYWORDS: Record<string, readonly string[]> = {
-  CSE: ["software", "sde", "developer", "backend", "frontend", "full stack", "python", "java", "web", "cloud", "devops", "computer science"],
-  "CSE (AI & ML)": ["machine learning", "ml", "ai", "deep learning", "nlp", "computer vision", "data science", "python", "llm"],
-  "AI & DS": ["data science", "data analyst", "machine learning", "ai", "analytics", "python", "sql", "statistics"],
-  ECE: ["embedded", "vlsi", "iot", "electronics", "firmware", "signal processing", "rf", "semiconductor", "hardware"],
-  EEE: ["electrical", "power", "energy", "plc", "scada", "grid", "renewable", "control systems"],
-  Mechanical: ["mechanical", "cad", "manufacturing", "thermal", "automobile", "design engineer", "solidworks", "ansys"],
-  Civil: ["civil", "structural", "construction", "autocad", "surveying", "geotechnical", "estimation"],
-  MBA: ["marketing", "finance", "human resources", "business analyst", "sales", "operations", "consulting", "strategy"],
-  MCA: ["software", "developer", "java", "python", "full stack", "database", "application", "dotnet"],
-  "Basic Sciences & Humanities": ["research", "fellowship", "teaching", "physics", "chemistry", "mathematics", "communication"],
-};
+import type { OpportunityKind, OpportunityRecord } from "./types";
 
 /** How much a kind is worth to a student, before any personalisation. */
 const KIND_WEIGHT: Record<OpportunityKind, number> = {
@@ -56,12 +37,13 @@ export interface ScoreBreakdown {
 export interface ScoredOpportunity {
   total: number;
   breakdown: ScoreBreakdown;
+  fit: ProfileFit;
   /** Short reasons shown on the card: "Closes in 3 days", "Matches CSE". */
   reasons: string[];
 }
 
 /**
- * Whole days from `now` until `deadline`; null when there is no deadline.
+ * Whole IST calendar days from `now` until `deadline`; null when there is no deadline.
  *
  * Compares calendar days rather than subtracting instants. Doing it by instant
  * makes a deadline of *today* come out as a fraction that rounds to 1 — so the
@@ -74,8 +56,9 @@ export function daysUntil(deadline: string | null | undefined, now: Date): numbe
   const parsed = new Date(`${deadline}T00:00:00Z`);
   if (Number.isNaN(parsed.getTime())) return null;
 
-  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  return Math.round((parsed.getTime() - today) / 86_400_000);
+  // India has a fixed UTC+05:30 offset. Use the same day boundary as discovery.
+  const today = Math.floor((now.getTime() + 330 * 60_000) / 86_400_000);
+  return parsed.getTime() / 86_400_000 - today;
 }
 
 /**
@@ -96,26 +79,6 @@ function urgencyPoints(days: number | null): number {
   return 3;
 }
 
-function profilePoints(
-  opportunity: OpportunityRecord,
-  student: StudentContext
-): { points: number; matched: string[] } {
-  const keywords = student.department ? DEPARTMENT_KEYWORDS[student.department] : undefined;
-  if (!keywords) return { points: 0, matched: [] };
-
-  const haystack = [opportunity.title, ...(opportunity.skills ?? []), opportunity.eligibility ?? ""]
-    .join(" ")
-    .toLowerCase();
-
-  const matched = keywords.filter((keyword) => haystack.includes(keyword));
-
-  // Diminishing returns: three matching keywords is a strong signal, ten is
-  // not three times stronger — it usually means the posting lists every
-  // technology it has ever heard of.
-  const points = Math.min(30, matched.length * 10);
-  return { points, matched };
-}
-
 /** Recently discovered rows rank slightly higher — the feed should feel live. */
 function freshnessPoints(discoveredAt: string, now: Date): number {
   const parsed = new Date(discoveredAt);
@@ -129,16 +92,16 @@ function freshnessPoints(discoveredAt: string, now: Date): number {
 
 export function scoreOpportunity(
   opportunity: OpportunityRecord,
-  student: StudentContext,
+  student: StudentProfile,
   now: Date = new Date()
 ): ScoredOpportunity {
   const days = daysUntil(opportunity.deadline, now);
-  const { points: profile, matched } = profilePoints(opportunity, student);
+  const fit = profileFit(opportunity, student);
 
   const breakdown: ScoreBreakdown = {
     source: TIER_WEIGHT[opportunity.sourceTier],
     urgency: urgencyPoints(days),
-    profile,
+    profile: Math.round((fit.percent ?? 0) * 0.3),
     kind: KIND_WEIGHT[opportunity.kind],
     freshness: freshnessPoints(opportunity.discoveredAt, now),
   };
@@ -152,25 +115,29 @@ export function scoreOpportunity(
   if (days !== null && days >= 0 && days <= 7) {
     reasons.push(days === 0 ? "Closes today" : `Closes in ${days} day${days === 1 ? "" : "s"}`);
   }
-  if (matched.length > 0 && student.department) {
+  if (fit.departmentMatches?.length && student.department) {
     reasons.push(`Matches ${student.department}`);
   }
   if (opportunity.sourceTier === "official") {
     reasons.push("Official source");
   }
 
-  return { total, breakdown, reasons };
+  return { total, breakdown, reasons, fit };
 }
 
-/** Highest score first; ties broken by the nearer deadline. */
+/** Students can prioritise profile fit, then use the usual ranking to break ties. */
 export function rankOpportunities(
   opportunities: readonly OpportunityRecord[],
-  student: StudentContext,
-  now: Date = new Date()
+  student: StudentProfile,
+  now: Date = new Date(),
+  order: "priority" | "fit" = "priority"
 ): { opportunity: OpportunityRecord; score: ScoredOpportunity }[] {
   return opportunities
     .map((opportunity) => ({ opportunity, score: scoreOpportunity(opportunity, student, now) }))
     .sort((a, b) => {
+      if (order === "fit" && a.score.fit.percent !== b.score.fit.percent) {
+        return (b.score.fit.percent ?? -1) - (a.score.fit.percent ?? -1);
+      }
       if (b.score.total !== a.score.total) return b.score.total - a.score.total;
       const aDays = daysUntil(a.opportunity.deadline, now) ?? Number.MAX_SAFE_INTEGER;
       const bDays = daysUntil(b.opportunity.deadline, now) ?? Number.MAX_SAFE_INTEGER;

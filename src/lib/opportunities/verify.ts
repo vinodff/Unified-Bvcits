@@ -304,6 +304,15 @@ export function verifyCandidate(
       canonicalUrl,
     };
   }
+  if (candidate.closesAt) {
+    const cutoff = Date.parse(candidate.closesAt);
+    if (!Number.isFinite(cutoff) || cutoff <= options.now.getTime()) {
+      return { status: "rejected", sourceTier, signals: ["registration deadline passed or invalid"], canonicalUrl };
+    }
+    // Keep the source's timestamp in the verification evidence. The indexed
+    // deadline column holds a calendar date only.
+    signals.push(`Registration cutoff: ${new Date(cutoff).toISOString()}`);
+  }
 
   if (!candidate.organization.trim() || !candidate.title.trim()) {
     return {

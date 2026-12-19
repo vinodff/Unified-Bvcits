@@ -82,8 +82,7 @@ const GROUNDING_KINDS: ReadonlySet<AgentKind> = new Set(["extraction", "image_an
  * provider, so the system still works with zero keys.
  *
  * "openai" here means the OpenAI *protocol*, not the vendor: OPENAI_BASE_URL
- * points at whichever compatible endpoint is in use. Google exposes one for
- * Gemini, which is what this project runs on.
+ * points at the configured compatible endpoint.
  */
 export function routingFor(kind: AgentKind): ModelRouting[AgentKind] {
   const fallback = DEFAULT_ROUTING[kind];
@@ -365,9 +364,12 @@ export class OpenAICompatibleLLM implements LlmProvider {
     }
     const res = await fetch(`${process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1"}/chat/completions`, {
       method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(45_000),
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
         model: this.model,
+        store: false,
         temperature: req.temperature ?? 0.4,
         response_format: req.jsonSchemaHint ? { type: "json_object" } : undefined,
         messages: [
@@ -381,7 +383,7 @@ export class OpenAICompatibleLLM implements LlmProvider {
       }),
     });
     if (!res.ok) {
-      throw new Error(`LLM request failed: ${res.status} ${await res.text()}`);
+      throw new Error(`LLM request failed: ${res.status}`);
     }
     const json = (await res.json()) as { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } };
     return {
