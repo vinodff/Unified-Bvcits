@@ -49,7 +49,7 @@ test("landing keeps primary actions visible in all languages and opens every age
 
 test("build, reopen, run, edit and delete a local agent at phone width", async ({page}) => {
   await page.setViewportSize({width:360, height:780});
-  await page.goto("/dashboard");
+  await page.goto("/agents");
   const dialog = page.getByRole("dialog");
   await page.getByRole("button", {name:"Build an agent"}).click();
   await expect(dialog).toBeVisible();
@@ -93,13 +93,13 @@ test("the demo exposes no private account details or privileged forms", async ({
 test("direct links keep user input and clear the agent query on close", async ({ page }) => {
   const errors: Error[] = [];
   page.on("pageerror", error => errors.push(error));
-  await page.goto("/dashboard?agent=blog");
+  await page.goto("/agents?agent=blog");
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Article topic").fill("Starting a campus robotics club");
   await dialog.getByRole("button", {name:"Create outline"}).click();
   await expect(dialog.getByRole("region")).toContainText("Starting a campus robotics club");
   await dialog.getByRole("button", {name:"Close"}).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/agents$/);
   await page.reload();
   await expect(page.getByText("First time here?")).toBeVisible();
   await expect(dialog).toHaveCount(0);

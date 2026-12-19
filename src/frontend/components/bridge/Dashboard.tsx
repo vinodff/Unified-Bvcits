@@ -120,7 +120,7 @@ export function Dashboard({role, authEnabled, serviceEnabled, build, denied, ini
   function close() {
     setIssue(null);
     setPanel(null);
-    if (build || initialAgent) window.history.replaceState(null, "", "/dashboard");
+    if (build || initialAgent) window.history.replaceState(null, "", "/agents");
   }
 
   function save(next: CustomAgent[]) {

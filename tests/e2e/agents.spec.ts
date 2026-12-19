@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function openAgent(page: Page, agent: string) {
-  await page.goto("/dashboard");
+  await page.goto("/agents");
   await expect(page.getByText("First time here?")).toBeVisible();
   await page.locator(`button[data-agent="${agent}"]`).click();
   return page.getByRole("dialog");

@@ -18,7 +18,7 @@ export default function AppChrome({ children }: { children: ReactNode }) {
   const isSecureExam = pathname?.startsWith("/placement-portal/exam/") ?? false;
 
   if (pathname.startsWith("/campusbridge")) return <>{children}</>;
-  if (pathname === "/" || pathname === "/campus-map") return <main id="main">{children}</main>;
+  if (pathname === "/" || pathname === "/agents" || pathname === "/campus-map") return <main id="main">{children}</main>;
 
   if (isSecureExam || pathname === "/dashboard" || pathname?.startsWith("/dashboard/") || pathname === "/login" || pathname === "/signup") {
     return <main id="main">{children}</main>;

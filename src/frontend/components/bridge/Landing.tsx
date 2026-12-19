@@ -17,7 +17,7 @@ export function Landing() {
   const locale = useLanguage();
   const {lang} = locale;
   return <div className={css.root} lang={lang}>
-    <Header {...locale} action={<Link href="/dashboard" className={css.dark}>{ui.dashboard[lang]} <ArrowUpRight size={17} /></Link>}>
+    <Header {...locale} action={<Link href="/agents" className={css.dark}>{ui.dashboard[lang]} <ArrowUpRight size={17} /></Link>}>
       <a href="#agents">{ui.agents[lang]}</a>
       <a href="#how">{ui.how[lang]}</a>
       <a href="#why">{ui.why[lang]}</a>
@@ -29,12 +29,12 @@ export function Landing() {
         <h1>{ui.line1[lang]}<br />{ui.line2[lang]} <em>{ui.focus[lang]}</em></h1>
         <p>{ui.intro[lang]}</p>
         <div className={css.ctas}>
-          <Link href="/dashboard" className={css.primary}>{ui.open[lang]} <ArrowRight size={19} /></Link>
-          <Link href="/dashboard?agent=circulars" className={css.secondary}><Play size={15} fill="currentColor" /> {ui.demo[lang]}</Link>
+          <Link href="/agents" className={css.primary}>{ui.open[lang]} <ArrowRight size={19} /></Link>
+          <Link href="/agents?agent=circulars" className={css.secondary}><Play size={15} fill="currentColor" /> {ui.demo[lang]}</Link>
         </div>
       </div>
       <div className={css.pins}>
-        {pins.map(([agent, Icon]) => <Link key={agent} data-agent={agent} href={"/dashboard?agent=" + agent}>
+        {pins.map(([agent, Icon]) => <Link key={agent} data-agent={agent} href={"/agents?agent=" + agent}>
           <Icon size={18} strokeWidth={2.2} />{names[agent][lang]}
         </Link>)}
       </div>
@@ -43,11 +43,11 @@ export function Landing() {
     <section className={css.library + " " + css.container} id="agents">
       <div className={css.heading}>
         <h2>{ui.meet[lang]}</h2>
-        <Link className={css.textLink} href="/dashboard?build=1">{ui.build[lang]} <Plus size={18} /></Link>
+        <Link className={css.textLink} href="/agents?build=1">{ui.build[lang]} <Plus size={18} /></Link>
       </div>
       <div className={css.grid}>
         {agents.map(agent => <AgentCard key={agent} lang={lang} agent={agent} />)}
-        <Link className={css.buildCard} href="/dashboard?build=1">
+        <Link className={css.buildCard} href="/agents?build=1">
           <Art agent="build" /><strong>{ui.build[lang]} <Plus size={19}/></strong>
         </Link>
       </div>
@@ -60,14 +60,14 @@ export function Landing() {
         <ol>
           {steps.map(([title, body], i) => <li key={i}><span>0{i+1}</span><h3>{title[lang]}</h3><p>{body[lang]}</p></li>)}
         </ol>
-        <Link className={css.primary} href="/dashboard?agent=circulars">{ui.start[lang]} <ArrowRight size={18}/></Link>
+        <Link className={css.primary} href="/agents?agent=circulars">{ui.start[lang]} <ArrowRight size={18}/></Link>
       </div>
     </section>
     <section className={css.why + " " + css.container} id="why">
       <div>
         <span className={css.kicker}>{ui.why[lang]}</span>
         <h2>{ui.whyTitle[lang]}</h2>
-        <Link className={css.textLink} href="/dashboard">{ui.explore[lang]} <ArrowRight size={18}/></Link>
+        <Link className={css.textLink} href="/agents">{ui.explore[lang]} <ArrowRight size={18}/></Link>
       </div>
       <div>{benefits.map(([title, body], i) => <div className={css.benefit} key={i}>
         <Art agent={agents[i + 1]} /><div><h3>{title[lang]}</h3><p>{body[lang]}</p></div>

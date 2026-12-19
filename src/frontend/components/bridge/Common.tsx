@@ -61,7 +61,7 @@ export function AgentCard({agent, lang, title, summary, onOpen}: {
   </>;
   const props = {className: css.card, "data-agent": agent};
   return onOpen ? <button {...props} onClick={onOpen}>{content}</button>
-    : <Link {...props} href={"/dashboard?agent=" + agent}>{content}</Link>;
+    : <Link {...props} href={"/agents?agent=" + agent}>{content}</Link>;
 }
 
 export function Footer({lang}: {lang: Lang}) {

@@ -1,6 +1,6 @@
 # BVCITS — Route Inventory (prioritized for build order)
 
-CampusBridge uses `/` for the product landing page and `/dashboard` for all seven agents. The original home is now at `/campus` and the private account overview at `/dashboard/services`. The inventory below covers the institutional pages.
+CampusBridge uses `/` for the product landing page and `/agents` for all seven agents. The original home is now at `/campus` and the private account overview at `/dashboard/services`. The inventory below covers the institutional pages.
 
 Priority: **P0** = essential (demo-critical) · **P1** = important · **P2** = secondary/long-tail.
 Status: `done` = real page in this app · `stub` = resolves to the migration notice at

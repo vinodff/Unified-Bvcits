@@ -10,7 +10,7 @@ import { safeNext } from "@/shared/auth/return-path";
  *  1. Refresh the auth token on every matched request and write the rotated
  *     cookies back. Server Components cannot set cookies, so without this the
  *     session would expire mid-visit and log the user out.
- *  2. Keep unauthenticated visitors out of private /dashboard subpages. The index is a public agent catalog.
+ *  2. Keep unauthenticated visitors out of the private dashboard.
  *
  * Capability-specific routes also check the profile before rendering.
  * Pages independently enforce their own role requirements.
@@ -28,6 +28,13 @@ const PROTECTED_PREFIXES = [
 const AUTH_PAGES = ["/login", "/signup"];
 
 export async function proxy(request: NextRequest) {
+  const { pathname, searchParams } = request.nextUrl;
+  if (pathname === "/dashboard" && (searchParams.has("agent") || searchParams.has("build"))) {
+    const target = request.nextUrl.clone();
+    target.pathname = "/agents";
+    return NextResponse.redirect(target);
+  }
+
   let response = NextResponse.next({ request });
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -60,7 +67,6 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname } = request.nextUrl;
   function redirectTo(path: string) {
     const target = new URL(path, request.url);
     const redirect = NextResponse.redirect(target);

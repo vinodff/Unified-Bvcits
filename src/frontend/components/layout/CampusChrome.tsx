@@ -15,7 +15,7 @@ export default function CampusChrome({ children }: { children: ReactNode }) {
   return (
     <>
       {isPortal && <div className="flex justify-center bg-[#101c33] px-4 text-white">
-        <Link href="/dashboard" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
+        <Link href="/agents" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
           CampusBridge · Agent dashboard <ArrowUpRight size={16} />
         </Link>
       </div>}

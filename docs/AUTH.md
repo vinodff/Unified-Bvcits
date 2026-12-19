@@ -1,6 +1,6 @@
 # Authentication & Roles
 
-The public `/dashboard` presents sample workflows. Sign-in protects its subpages.
+The public `/agents` page presents sample workflows. Sign-in protects `/dashboard` and its subpages.
 The original records overview is at `/dashboard/services`. The demo HOD is a
 simulation within Circulars and has no authority over the database.
 The deployment notes below describe earlier BVCITS setup work.
