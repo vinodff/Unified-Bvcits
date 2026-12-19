@@ -47,9 +47,7 @@ export default async function ResultsAdminPage() {
         <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           {t("The results portal needs", "ఫలితాల పోర్టల్‌కు", "परिणाम पोर्टल के लिए")} <code className="font-mono">SUPABASE_SECRET_KEY</code>{" "}
           <code className="font-mono">.env.local</code> {t("before sheets can be imported. See", "లో ఉండాలి. చూడండి", "में होना चाहिए। देखें")}{" "}
-          <Link href="/docs" className="underline">
-            docs/SUPABASE.md
-          </Link>
+          <code>docs/SUPABASE.md</code>
           .
         </p>
       </Shell>

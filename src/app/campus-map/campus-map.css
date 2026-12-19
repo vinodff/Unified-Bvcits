@@ -1,0 +1,233 @@
+/* Keep the full-screen controls local to the map, including after Next.js navigation. */
+#campus-scene {
+  --ink: #0b0b0c;
+  --sub: #57534e;
+  --gold: #f5b800;
+  --pale: #fcf7e6;
+  --line: #e5e0d5;
+  --shadow: 0 3px 15px #0b0b0c21, 0 1px 4px #0b0b0c17;
+  --edge: 24px;
+  --top: 78px;
+  --s: 46px;
+  font: 400 16px/1.35 var(--font-inter), sans-serif;
+  color: var(--ink);
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  background: #f8f6f0;
+}
+#campus-scene * {box-sizing:border-box}
+#campus-scene button, #campus-scene select, #campus-scene input {font:inherit; color:inherit}
+#campus-scene button {font-size:14px; font-weight:600; border:0; padding:0; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; background:transparent; gap:8px; touch-action:manipulation; transition:background .14s,color .14s}
+#campus-scene button:hover {background-color:#f8f6f0}
+#campus-scene button:disabled {opacity:.5; cursor:default}
+#campus-scene :focus-visible {outline:3px solid #0086fd; outline-offset:3px}
+#campus-scene a {color:#745200; font-weight:600; text-decoration:underline; text-underline-offset:2px}
+#campus-scene button svg, #campus-scene .input-wrap svg, #campus-scene .row svg, #campus-scene .soft svg {width:20px; height:20px; flex:none}
+#campus-scene [hidden] {display:none!important}
+#campus-scene #map, #campus-scene #loading, #campus-scene #line, #campus-scene #markers, #campus-scene.walking #map {position:absolute; inset:0; width:100%; height:100%}
+#campus-scene #map {display:block; touch-action:none; cursor:grab; outline-offset:-4px}
+#campus-scene #map:active {cursor:grabbing}
+#campus-scene #loading {background:#f8f6f0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:15px; font-weight:700; color:var(--ink); z-index:10}
+#campus-scene #markers, #campus-scene #line, #campus-scene #you {pointer-events:none}
+#campus-scene #line {fill:none; stroke-linejoin:round; stroke-linecap:round; display:none}
+#campus-scene.has-route #line {display:block}
+#campus-scene #you {position:absolute; border:3px solid white; background:#1f6af7; width:19px; height:19px; border-radius:50%; box-shadow:0 0 0 12px #328aff48,0 1px 6px #21407055; translate:-50% -50%}
+#campus-scene .surface {background:#fff; border-radius:15px; box-shadow:var(--shadow)}
+#campus-scene #identity {display:flex; align-items:center; gap:10px}
+#campus-scene #back-map {border-radius:50%}
+#campus-scene #ask-map {min-height:44px; border-radius:12px; font-weight:700; background:var(--ink); color:white; padding:0 14px}
+#campus-scene #ask-map svg {color:var(--gold)}
+#campus-scene #ask-map:hover {background:#353535}
+#campus-scene header {height:var(--top); display:grid; align-items:center; grid-template-columns:minmax(212px,1fr) minmax(295px,495px) minmax(332px,1fr); gap:22px; background:#fff; box-shadow:0 2px 12px #0d272517; position:relative; padding:0 30px; z-index:6}
+#campus-scene #brand {gap:11px; text-align:left; justify-self:start; line-height:1; letter-spacing:-.5px}
+#campus-scene #brand:hover {background:none}
+#campus-scene #brand span {display:flex; flex-direction:column; gap:5px}
+#campus-scene #brand strong {font-family:var(--font-manrope),sans-serif; font-weight:800; font-size:23px; letter-spacing:-.9px}
+#campus-scene #brand small {font-weight:550; letter-spacing:.1px; font-size:12px; color:var(--sub)}
+#campus-scene #searchbox {position:relative}
+#campus-scene .input-wrap {border-radius:14px; background:#f8f6f0; border:1px solid #e5e0d5; display:flex; align-items:center; padding:0 14px 0 17px; gap:12px; height:48px; color:#57534e}
+#campus-scene .input-wrap:focus-within {background:white; border-color:var(--ink); box-shadow:0 0 0 3px #f5b80044}
+#campus-scene #query {background:none; border:0; min-width:0; flex:1; outline:none; font-size:14px; color:var(--ink); padding:0; line-height:42px}
+#campus-scene #query::placeholder {color:#57534e}
+#campus-scene kbd {color:#57534e; background:white; border:1px solid #d9e0dc; padding:3px 7px; border-radius:6px; line-height:1.15; font-size:13px}
+#campus-scene #clear {margin-right:-10px}
+#campus-scene #actions {justify-self:end; display:flex; gap:10px; align-items:center}
+#campus-scene .primary {border-radius:12px; min-height:44px; padding:0 15px; background:var(--gold); color:var(--ink); font-weight:700}
+#campus-scene .primary:hover {background:#e0a600}
+#campus-scene #locate[aria-pressed=true] {background:#1559c2; color:white}
+#campus-scene #info {width:42px; height:42px; border:1px solid #dee5e2; border-radius:50%}
+#campus-scene #info svg {width:21px; height:21px}
+#campus-scene .square {width:var(--s); height:var(--s); flex:none; padding:0; border-radius:13px}
+#campus-scene #filters {position:absolute; top:calc(var(--top) + 19px); left:var(--edge); display:flex; gap:9px; align-items:center; z-index:2}
+#campus-scene #filters button {border-radius:28px; box-shadow:var(--shadow); height:39px; padding:0 16px 0 13px; font-size:13px; white-space:nowrap; background:white}
+#campus-scene #filters svg {width:17px; height:17px; color:var(--tone)}
+#campus-scene #filters button[aria-pressed=true] {background:#0b0b0c; color:white}
+#campus-scene #filters button[aria-pressed=true] svg {color:white}
+#campus-scene #filters button:hover {box-shadow:0 2px 2px #112f3533,0 0 0 2px #f5b800}
+#campus-scene #results {position:absolute; left:0; right:0; top:calc(100% + 12px); padding:10px 8px; border:1px solid var(--line); overflow:auto; max-height:min(465px,70dvh)}
+#campus-scene .eyebrow {font-size:11px; color:var(--ink); font-weight:750; text-transform:uppercase; letter-spacing:1.25px}
+#campus-scene #resultheading {padding:8px 13px 10px; color:var(--sub)}
+#campus-scene #matches button {width:100%; text-align:left; justify-content:start; border-radius:10px; gap:12px; padding:10px 12px; font-size:14px}
+#campus-scene #matches button[aria-selected=true] {background:#fcf7e6}
+#campus-scene #matches small {color:var(--sub); margin-left:auto; font-size:12px; font-weight:500}
+#campus-scene #matches p {margin:10px; font-size:14px; line-height:1.6}
+#campus-scene .icon {display:inline-flex; align-items:center; justify-content:center; color:white; background:var(--tone); border-radius:50%; width:28px; height:28px; flex:none}
+#campus-scene .icon svg {width:16px; height:16px}
+#campus-scene .pin {position:absolute; top:0; left:0; pointer-events:auto; translate:-50% calc(-100% - 15px); box-shadow:0 2px 7px #0a271938,0 1px 2px #3333; white-space:nowrap; background:white; padding:5px 12px 5px 5px; gap:7px; line-height:1.2; border-radius:19px; font-size:13px; font-weight:680; letter-spacing:-.22px}
+#campus-scene .pin .icon {width:24px; height:24px}
+#campus-scene .pin svg {width:14.5px; height:14.5px; stroke-width:2.25}
+#campus-scene .pin::after, #campus-scene .pin::before {content:''; position:absolute; left:50%; translate:-50% 0; box-shadow:0 1px 3px #0004}
+#campus-scene .pin::before {width:2px; height:13px; top:100%; background:white}
+#campus-scene .pin::after {border-radius:50%; top:calc(100% + 10px); height:6px; width:6px; background:var(--tone); border:2px solid white}
+#campus-scene .pin:hover, #campus-scene .pin.selected {color:white; background:var(--tone); box-shadow:0 0 0 2px white,0 4px 8px #102e2950; z-index:1}
+#campus-scene .pin:hover .icon, #campus-scene .pin.selected .icon {background:white; color:var(--tone)}
+#campus-scene #controls {position:absolute; right:var(--edge); bottom:52px; display:grid; gap:10px; justify-items:center}
+#campus-scene #controls .surface {border-radius:14px; display:grid}
+#campus-scene #controls .surface:hover {background:#fff}
+#campus-scene #controls button:hover {color:var(--ink); background:#fcf7e6!important}
+#campus-scene #controls svg {width:21px; height:21px}
+#campus-scene #controls #compass {border-radius:50%; display:flex; position:relative; height:var(--s); width:var(--s)}
+#campus-scene #controls #compass svg {width:37px; height:37px}
+#campus-scene #compass span {position:absolute; color:#b32e22; font-size:9px; line-height:9px; font-weight:800; top:0; left:0}
+#campus-scene #plus {border-radius:14px 14px 0 0; position:relative}
+#campus-scene #plus::after {content:''; position:absolute; bottom:0; height:1px; left:10px; right:10px; background:var(--line)}
+#campus-scene #minus {border-radius:0 0 14px 14px}
+#campus-scene #labels[aria-pressed=false] {color:#78847f}
+#campus-scene #labels[aria-pressed=false]::after {position:absolute; content:''; width:25px; height:2px; background:#78847f; transform:rotate(45deg)}
+#campus-scene #bottom {position:absolute; display:flex; align-items:center; gap:20px; bottom:var(--edge); left:var(--edge)}
+#campus-scene #mode {display:flex; padding:5px; gap:2px}
+#campus-scene #mode button {height:38px; padding:0 14px; border-radius:10px; gap:7px; font-size:13px; font-weight:700}
+#campus-scene #mode button svg {width:17px; height:17px}
+#campus-scene #mode button[aria-pressed=true] {background:var(--ink); color:white}
+#campus-scene #scale {font-size:11px; font-weight:650; text-align:center; color:#fff; text-shadow:0 1px 3px #000,0 0 4px #222; letter-spacing:.3px}
+#campus-scene #scale:after {display:block; content:''; height:5px; border:white solid 2px; border-top:0; filter:drop-shadow(0 1px 2px #223)}
+#campus-scene #hints {position:absolute; bottom:29px; left:50%; transform:translateX(-50%); display:flex; gap:0; padding:10px 0; border-radius:26px; background:#0b0b0ce0; box-shadow:var(--shadow); color:white; font-size:12px; font-weight:500; align-items:center; pointer-events:none}
+#campus-scene #hints span {display:flex; align-items:center; gap:7px; white-space:nowrap; padding:0 15px}
+#campus-scene #hints span+span {border-left:1px solid #ffffff45}
+#campus-scene #hints svg {width:15px; height:15px}
+#campus-scene #credit {font-size:10.5px; position:absolute; bottom:0; right:0; color:#28322e; background:#ffffffd9; padding:4px 9px; border-top-left-radius:7px; font-weight:500}
+#campus-scene #detail {position:absolute; left:var(--edge); top:calc(var(--top) + 20px); width:342px; padding:19px; max-height:calc(100% - var(--top) - 108px); overflow:auto; overscroll-behavior:contain; z-index:3}
+#campus-scene .row {display:flex; justify-content:space-between; align-items:center; gap:9px}
+#campus-scene h2, #campus-scene h3, #campus-scene p {margin:0}
+#campus-scene h2 {font:800 23px/1.2 var(--font-manrope),sans-serif; letter-spacing:-.6px}
+#campus-scene h3 {font-size:15px; letter-spacing:-.25px}
+#campus-scene p {font-size:13px; line-height:1.6; color:var(--sub)}
+#campus-scene #detail .place-title {display:flex; align-items:center; gap:10px}
+#campus-scene #detail .place-title .icon {width:35px; height:35px}
+#campus-scene #detail .place-title svg {width:20px; height:20px}
+#campus-scene #detail .square, #campus-scene #about .square, #campus-scene #exit {width:36px; height:36px; margin-right:-6px; border-radius:50%}
+#campus-scene #detail .description {margin-top:12px}
+#campus-scene #detail .mobile-description {display:none}
+#campus-scene hr {border:0; border-top:1px solid var(--line); margin:17px 0}
+#campus-scene #detail label {display:block; margin:0 0 8px; font-weight:650; font-size:13px}
+#campus-scene select {width:100%; border:1px solid #ded9cd; border-radius:10px; padding:11px 12px; background:#f8f6f0; font-size:14px; font-weight:540; min-height:44px}
+#campus-scene #detail .primary {width:100%; margin-top:12px}
+#campus-scene #detail .preview {width:100%; margin-top:9px; min-height:42px; border-radius:11px; background:var(--pale); color:var(--ink)}
+#campus-scene #detail .preview:hover {background:#f9edc0}
+#campus-scene #detail .preview svg {width:16px; height:16px}
+#campus-scene.selected-place #hints {display:none}
+#campus-scene #detail .meta {margin:15px 0 3px; display:flex; align-items:center; gap:6px; font-size:14px; color:var(--sub); font-weight:550}
+#campus-scene .meta svg {height:20px; width:20px; color:var(--ink)}
+#campus-scene .meta strong {font-size:19px; color:var(--ink); letter-spacing:-.6px}
+#campus-scene #detail .note {font-size:12px; margin-top:9px}
+#campus-scene #detail .notice {font-weight:550; color:#744215; margin:10px 0}
+#campus-scene #detail .more {font-size:13px; display:block; margin-top:10px}
+#campus-scene #detail details {margin-top:12px; font-size:13px; border-top:1px solid var(--line)}
+#campus-scene summary {cursor:pointer; font-size:13px; font-weight:650; padding:14px 0 0}
+#campus-scene ol {margin-top:14px; list-style:none; padding-left:5px; margin-bottom:0}
+#campus-scene li {padding:0 0 12px 14px; font-size:13px; border-left:2px dotted #c8d6d1; line-height:18px; position:relative}
+#campus-scene li:before {content:''; position:absolute; left:-5px; top:5px; width:8px; height:8px; background:var(--ink); border-radius:50%}
+#campus-scene li:last-child {border:0; padding-bottom:0; font-weight:650}
+#campus-scene li span {float:right; color:var(--sub)}
+#campus-scene #toast {position:absolute; left:50%; translate:-50%; bottom:84px; padding:15px 19px; font-size:14px; line-height:1.5; width:max-content; max-width:min(90%,410px); z-index:5}
+#campus-scene #toast a {display:block; margin-top:4px}
+#campus-scene dialog {margin:auto; border:0; padding:24px; width:min(440px,92%); color:var(--ink); max-height:90dvh}
+#campus-scene dialog::backdrop {background:#10262180; backdrop-filter:blur(3px)}
+#campus-scene dialog p {margin-top:8px; font-size:14px}
+#campus-scene dialog h3 {margin-top:20px}
+#campus-scene.walking > :not(#map,#player,#credit) {display:none!important}
+#campus-scene #player {position:absolute; bottom:32px; left:50%; translate:-50%; padding:16px 20px 18px; width:min(420px,94vw)}
+#campus-scene #player .row+.row {margin-top:13px}
+#campus-scene #walktitle {display:block; margin-top:4px}
+#campus-scene #play {border-radius:50%}
+#campus-scene #seek {min-width:0; flex:1; accent-color:var(--ink)}
+#campus-scene #progress {font-size:12px; font-variant-numeric:tabular-nums; min-width:60px}
+#campus-scene .soft {background:var(--pale); color:var(--ink); min-height:40px; flex:1; padding:6px 4px; gap:3px; font-size:13px; border-radius:9px}
+#campus-scene .soft svg {width:14px}
+@media(max-width:1050px){
+  #campus-scene header {grid-template-columns:auto 1fr auto; gap:14px; padding:0 18px}
+  #campus-scene #ask-map span {display:none}
+  #campus-scene #ask-map {width:44px; padding:0}
+  #campus-scene #actions {gap:7px}
+  #campus-scene #hints {display:none}
+}
+@media(max-width:820px){
+  #campus-scene {--edge:16px; --top:70px}
+  #campus-scene #locate span, #campus-scene #ask-map span {display:none}
+  #campus-scene #locate, #campus-scene #ask-map {width:44px; padding:0}
+  #campus-scene #filters {gap:6px; right:var(--edge); overflow:auto; scrollbar-width:none; padding:6px 0}
+  #campus-scene #filters button {padding:0 11px; font-size:12px; gap:5px}
+}
+@media(max-width:680px){
+  #campus-scene {--edge:13px; --top:116px; --s:44px}
+  #campus-scene header {display:flex; justify-content:space-between; padding:0 12px 55px 6px; gap:4px}
+  #campus-scene #brand {gap:6px}
+  #campus-scene #identity, #campus-scene #actions {gap:5px}
+  #campus-scene #brand img {width:33px; height:33px}
+  #campus-scene #brand span {gap:3px}
+  #campus-scene #brand strong {font-size:19px}
+  #campus-scene #brand small {font-size:11px; color:#44403c; font-weight:600}
+  #campus-scene #locate, #campus-scene #info, #campus-scene #ask-map, #campus-scene #back-map {width:40px; min-height:40px; height:40px}
+  #campus-scene #searchbox {position:absolute; bottom:10px; left:var(--edge); right:var(--edge)}
+  #campus-scene #results {max-height:58dvh}
+  #campus-scene #query {font-size:16px; letter-spacing:-.3px}
+  #campus-scene #query::placeholder {font-size:14px}
+  #campus-scene .input-wrap {height:44px; padding-left:13px; gap:8px}
+  #campus-scene kbd, #campus-scene #scale {display:none}
+  #campus-scene #filters {left:0; right:0; top:var(--top); overflow-x:auto; scrollbar-width:none; padding:13px; gap:7px}
+  #campus-scene #filters button {height:36px; font-size:12px; padding:0 13px}
+  #campus-scene #controls {bottom:88px; gap:8px}
+  #campus-scene #bottom {bottom:28px}
+  #campus-scene .pin {font-size:11.5px; gap:5px; padding:4px 9px 4px 4px}
+  #campus-scene .pin .icon {width:21px; height:21px}
+  #campus-scene .pin svg {width:13px; height:13px}
+  #campus-scene #detail {top:auto; bottom:0; width:100%; left:0; right:0; border-radius:21px 21px 0 0; padding:14px 18px max(16px,env(safe-area-inset-bottom)); max-height:min(54dvh,345px)}
+  #campus-scene #detail:has(details[open]) {max-height:72dvh}
+  #campus-scene #detail h2 {font-size:21px}
+  #campus-scene #detail .description {display:none}
+  #campus-scene #detail .mobile-description {display:block; margin-top:8px}
+  #campus-scene #detail hr {display:none}
+  #campus-scene #detail label {margin-top:8px}
+  #campus-scene #detail .primary, #campus-scene #detail .preview {min-height:40px}
+  #campus-scene #detail .preview {margin-top:6px}
+  #campus-scene #detail details {margin-top:8px}
+  #campus-scene #detail summary {padding-top:9px}
+  #campus-scene #detail .meta {margin-top:9px}
+  #campus-scene #detail .place-title .icon {width:31px; height:31px}
+  #campus-scene #detail label {margin-bottom:5px}
+  #campus-scene #detail .primary {margin-top:9px}
+  #campus-scene #detail .note {margin-top:6px}
+  #campus-scene.selected-place #bottom, #campus-scene.selected-place #controls>:not(#fit), #campus-scene.selected-place #credit {display:none}
+  #campus-scene.selected-place #controls {top:calc(var(--top) + 12px); bottom:auto}
+  #campus-scene.selected-place #toast {bottom:auto; top:calc(var(--top) + 10px)}
+  #campus-scene #credit {font-size:10px}
+  #campus-scene #player {padding:14px}
+}
+@media(max-width:350px){
+  #campus-scene #query::placeholder {font-size:13px}
+  #campus-scene #brand img {width:29px; height:29px}
+  #campus-scene #brand strong {font-size:16px}
+  #campus-scene #brand small {font-size:10px}
+  #campus-scene #identity, #campus-scene #actions {gap:3px}
+}
+@media(max-height:550px){
+  #campus-scene #controls {gap:5px; bottom:24px}
+  #campus-scene #controls #labels, #campus-scene #hints, #campus-scene #compass {display:none}
+  #campus-scene #detail {max-height:calc(100dvh - var(--top) - 35px)}
+  #campus-scene.selected-place #bottom {display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  #campus-scene * {transition:none!important}
+}

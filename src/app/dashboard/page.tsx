@@ -1,26 +1,27 @@
 import { BridgeCards } from "@/components/bridge/Cards";
+import { CircularSummary } from "./circulars/summary";
 import { legacyCards, portalLink } from "@/lib/bridge/legacy";
 import { bridgeActor } from "@/lib/bridge/permissions";
 import { bridgeLang, getBridgeAlerts } from "@/lib/bridge/server";
 import { locale, roleLabel, tri } from "@/lib/bridge/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { getSessionUser, createClient } from "@/lib/auth/server";
 import { ROLE_LABELS, ROLE_PORTAL } from "@/lib/auth/roles";
 import { portalBySlug } from "@/data/portals";
 import {
   Bell,
   BarChart3,
-  CalendarClock,
+  ArrowRight,
   GraduationCap,
   IndianRupee,
   Briefcase,
-  TrendingUp,
   Clock,
   ClipboardCheck,
   FileText,
 } from "@/components/ui/icons";
-import { StatTile, AccessTile, SectionCard, Chip } from "@/components/dashboard/ui";
+import { AccessTile, SectionCard, Chip } from "@/components/dashboard/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -28,8 +29,6 @@ export const metadata: Metadata = {
   title: "Dashboard | BVCITS",
   robots: { index: false, follow: false },
 };
-
-const DAY_NAMES = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function formatTime(value: string): string {
   const [h, m] = value.split(":").map(Number);
@@ -44,9 +43,32 @@ function formatINR(amount: number): string {
 
 interface StudentSnapshot {
   attendancePct: number | null;
+  attended: number;
+  classes: number;
   cgpa: number | null;
-  feesDue: number;
+  credits: number;
+  feesDue: number | null;
+  outstandingInvoices: number;
   nextClass: { subjectName: string; day: number; startTime: string } | null;
+}
+
+function SummaryLink({ href, icon: Icon, label, value, hint, color }: {
+  href: string;
+  icon: typeof Clock;
+  label: string;
+  value: string;
+  hint: string;
+  color: string;
+}) {
+  return <Link href={href} className="student-metric group">
+    <span className="flex items-center gap-2 text-sm font-semibold text-ink">
+      <span className={`metric-icon ${color}`}><Icon size={18} aria-hidden /></span>
+      {label}
+      <ArrowUpRight size={16} aria-hidden className="ml-auto shrink-0 text-stone-500 group-hover:text-amber-800" />
+    </span>
+    <span className="metric-value">{value}</span>
+    <span className="text-xs leading-5 text-ink-muted">{hint}</span>
+  </Link>;
 }
 
 /** Everything the student stat row needs, in as few round trips as the RLS
@@ -64,8 +86,9 @@ async function loadStudentSnapshot(
   ]);
 
   const attendanceRows = attendanceRes.data ?? [];
+  const attended = attendanceRows.filter(r => r.status === "present" || r.status === "late").length;
   const attendancePct = attendanceRows.length
-    ? Math.round((attendanceRows.filter((r) => r.status === "present" || r.status === "late").length / attendanceRows.length) * 100)
+    ? Math.round((attended / attendanceRows.length) * 100)
     : null;
 
   type ResultJoinRow = { grade_point: number | null; subjects: { credits: number } | { credits: number }[] | null };
@@ -80,16 +103,16 @@ async function loadStudentSnapshot(
   }
   const cgpa = creditSum ? pointSum / creditSum : null;
 
-  const feesDue = (feesRes.data ?? [])
-    .filter((f) => f.status === "due" || f.status === "overdue" || f.status === "partial")
-    .reduce((sum, f) => sum + (f.amount - f.paid_amount), 0);
+  const outstanding = (feesRes.data ?? []).filter(f => ["due", "overdue", "partial"].includes(f.status));
+  const feesDue = feesRes.error ? null : outstanding.reduce((sum, f) => sum + (f.amount - f.paid_amount), 0);
 
   let nextClass: StudentSnapshot["nextClass"] = null;
   const profile = profileRes.data;
   if (department && profile?.study_year && profile.section) {
-    const now = new Date();
-    const isoDay = now.getDay() === 0 ? 7 : now.getDay(); // 1=Mon..7=Sun
-    const nowTime = now.toTimeString().slice(0, 8);
+    // Timetable slots use Indian local time even if the server runs in UTC.
+    const campusNow = new Date(Date.now() + 330 * 60_000);
+    const isoDay = campusNow.getUTCDay() || 7;
+    const nowTime = campusNow.toISOString().slice(11, 19);
 
     const { data: slots } = await supabase
       .from("timetable_slots")
@@ -116,7 +139,8 @@ async function loadStudentSnapshot(
     }
   }
 
-  return { attendancePct, cgpa, feesDue, nextClass };
+  return { attendancePct, attended, classes: attendanceRows.length, cgpa, credits: creditSum,
+    feesDue, outstandingInvoices: outstanding.length, nextClass };
 }
 
 export default async function DashboardPage({
@@ -149,6 +173,9 @@ export default async function DashboardPage({
     .limit(5);
 
   const snapshot = user.role === "student" ? await loadStudentSnapshot(supabase, user.id, user.department) : null;
+  const nextClass = snapshot?.nextClass;
+  const classDay = nextClass && ["", t("Mon","సోమ","सोम"), t("Tue","మంగళ","मंगल"), t("Wed","బుధ","बुध"),
+    t("Thu","గురు","गुरु"), t("Fri","శుక్ర","शुक्र"), t("Sat","శని","शनि"), t("Sun","ఆది","रवि")][nextClass.day];
 
   const portal = portalBySlug.get(ROLE_PORTAL[user.role].replace("/", ""));
   const quickLinks = portal?.actions.slice(0, 4).map(action => portalLink(action, lang)) ?? [];
@@ -168,66 +195,70 @@ export default async function DashboardPage({
         </p>
       )}
 
-      <section>
-        <h1 className="text-2xl font-bold text-navy">
-          {t("Welcome","స్వాగతం","स्वागत है")}{user.fullName ? `, ${user.fullName.split(" ")[0]}` : ""}
-        </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          {t("Signed in as","మీ పాత్ర","आपकी भूमिका")} <strong>{label}</strong>
-          {department && ` · ${department}`}.
-        </p>
+      <section className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-navy">
+            {t("Welcome","స్వాగతం","स्वागत है")}{user.fullName ? `, ${user.fullName.split(" ")[0]}` : ""}
+          </h1>
+          <p className="mt-1 text-sm text-ink-muted">
+            {t("Signed in as","మీ పాత్ర","आपकी भूमिका")} <strong>{label}</strong>
+            {department && ` · ${department}`}.
+          </p>
+        </div>
+        {reminders > 0 && <Link href="/dashboard/alerts" className="student-deadlines">
+          <Bell size={17} aria-hidden className="shrink-0" />
+          <span>{t(reminders === 1 ? "1 opportunity closes within 3 days" : `${reminders} opportunities close within 3 days`,
+            `3 రోజుల్లో ముగిసే అవకాశాలు · ${reminders}`, `3 दिन में बंद होने वाले अवसर · ${reminders}`)}</span>
+          <ArrowRight size={16} aria-hidden className="ml-auto shrink-0" />
+        </Link>}
       </section>
-
-      {actor && actor.role !== "student" && <BridgeCards role={actor.role} lang={lang} />}
-      {reminders > 0 && <Link href="/dashboard/alerts" className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950 hover:underline">
-        <Bell size={18} aria-hidden />{t("Closing within three days","మూడు రోజుల్లో ముగిసే అవకాశాలు","तीन दिन में बंद होने वाले अवसर")} · {reminders} →
-      </Link>}
 
       {snapshot && (
         <section aria-labelledby="snapshot-heading">
           <h2 id="snapshot-heading" className="sr-only">{t("Your snapshot","మీ వివరాలు","आपका विवरण")}</h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatTile
-              icon={<BarChart3 className="h-5 w-5" />}
+          <div className="student-metrics">
+            <SummaryLink href="/dashboard/attendance" icon={BarChart3}
               label={t("Attendance", "హాజరు", "उपस्थिति")}
               value={snapshot.attendancePct != null ? `${snapshot.attendancePct}%` : "—"}
-              tone={snapshot.attendancePct == null ? "neutral" : snapshot.attendancePct >= 75 ? "success" : "danger"}
+              hint={snapshot.classes ? t(`${snapshot.attended} of ${snapshot.classes} classes`, `${snapshot.classes} తరగతుల్లో ${snapshot.attended}`, `${snapshot.classes} में से ${snapshot.attended} कक्षाएँ`)
+                : t("View attendance","హాజరు చూడండి","उपस्थिति देखें")}
+              color={snapshot.attendancePct != null && snapshot.attendancePct < 75 ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-800"}
             />
-            <StatTile
-              icon={<TrendingUp className="h-5 w-5" />}
+            <SummaryLink href="/dashboard/results" icon={GraduationCap}
               label="CGPA"
               value={snapshot.cgpa != null ? snapshot.cgpa.toFixed(2) : "—"}
-              tone="gold"
-              delayMs={60}
+              hint={snapshot.credits ? t(`${snapshot.credits} graded credits`, `${snapshot.credits} క్రెడిట్లు`, `${snapshot.credits} क्रेडिट`)
+                : t("View results","ఫలితాలు చూడండి","परिणाम देखें")}
+              color="bg-amber-50 text-amber-800"
             />
-            <StatTile
-              icon={<Clock className="h-5 w-5" />}
+            <SummaryLink href="/dashboard/timetable" icon={Clock}
               label={t("Next class", "తదుపరి తరగతి", "अगली कक्षा")}
-              value={snapshot.nextClass ? formatTime(snapshot.nextClass.startTime) : t("None","లేదు","कोई नहीं")}
-              hint={snapshot.nextClass ? `${DAY_NAMES[snapshot.nextClass.day]} · ${snapshot.nextClass.subjectName}` : undefined}
-              delayMs={120}
+              value={nextClass ? formatTime(nextClass.startTime) : "—"}
+              hint={nextClass ? `${classDay} · ${nextClass.subjectName}` : t("View timetable","సమయ పట్టిక","समय सारणी देखें")}
+              color="bg-sky-50 text-sky-800"
             />
-            <StatTile
-              icon={<IndianRupee className="h-5 w-5" />}
+            <SummaryLink href="/dashboard/fees" icon={IndianRupee}
               label={t("Fees due", "బకాయి ఫీజు", "बकाया शुल्क")}
-              value={formatINR(snapshot.feesDue)}
-              tone={snapshot.feesDue > 0 ? "warning" : "success"}
-              delayMs={180}
+              value={snapshot.feesDue == null ? "—" : formatINR(snapshot.feesDue)}
+              hint={snapshot.feesDue == null ? t("View invoices","బిల్లులు చూడండి","बिल देखें")
+                : snapshot.outstandingInvoices ? t(snapshot.outstandingInvoices === 1 ? "1 open invoice" : `${snapshot.outstandingInvoices} open invoices`,
+                  `బకాయి బిల్లులు · ${snapshot.outstandingInvoices}`, `बकाया बिल · ${snapshot.outstandingInvoices}`)
+                : t("No outstanding invoices","బకాయి బిల్లులు లేవు","कोई बकाया बिल नहीं")}
+              color={snapshot.feesDue ? "bg-orange-50 text-orange-800" : "bg-stone-100 text-stone-700"}
             />
           </div>
         </section>
       )}
 
+      {actor && <CircularSummary actor={actor} lang={lang} />}
+      {actor && actor.role !== "student" && <BridgeCards role={actor.role} lang={lang} />}
+
       {user.role === "student" && (
         <section aria-labelledby="quick-access-heading">
           <h2 id="quick-access-heading" className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-muted">
-            {t("Everything in one place","అన్నీ ఒకే చోట","सब एक जगह")}
+            {t("Quick links","త్వరిత లింకులు","त्वरित लिंक")}
           </h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <AccessTile href="/dashboard/attendance" icon={<BarChart3 className="h-5 w-5" />} label={t("Attendance", "హాజరు", "उपस्थिति")} description={t("Subject-wise percentage and recent classes", "సబ్జెక్టుల వారీగా హాజరు, తరగతులు", "विषयवार उपस्थिति और हाल की कक्षाएँ")} />
-            <AccessTile href="/dashboard/timetable" icon={<CalendarClock className="h-5 w-5" />} label={t("Timetable", "సమయ పట్టిక", "समय सारणी")} description={t("Your weekly class schedule", "ఈ వారం తరగతులు", "इस सप्ताह की कक्षाएँ")} delayMs={40} />
-            <AccessTile href="/dashboard/results" icon={<GraduationCap className="h-5 w-5" />} label={t("Results", "ఫలితాలు", "परिणाम")} description={t("Semester marks, SGPA and CGPA", "సెమిస్టర్ మార్కులు, SGPA మరియు CGPA", "सेमेस्टर अंक, SGPA और CGPA")} delayMs={80} />
-            <AccessTile href="/dashboard/fees" icon={<IndianRupee className="h-5 w-5" />} label={t("Fees", "ఫీజులు", "शुल्क")} description={t("Invoices and payment status", "బిల్లులు, చెల్లింపులు", "बिल और भुगतान की स्थिति")} delayMs={120} />
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <AccessTile href="/dashboard/opportunities" icon={<Briefcase className="h-5 w-5" />} label={t("Opportunities", "అవకాశాలు", "अवसर")} description={t("Internships and hackathons for you", "మీ కోసం ఇంటర్న్‌షిప్‌లు, హ్యాకథాన్‌లు", "आपके लिए इंटर्नशिप और हैकथॉन")} delayMs={160} />
             <AccessTile href="/dashboard/resume" icon={<FileText className="h-5 w-5" />} label={t("Resume Optimizer", "రెజ్యూమే సవరణ", "रिज़्यूमे सुधार")} description={t("Rewrite your resume to match any job description", "ఉద్యోగానికి తగిన రెజ్యూమే తయారు చేయండి", "नौकरी के अनुसार रिज़्यूमे बदलें")} delayMs={180} />
             <AccessTile href="/placement-portal/exams" icon={<ClipboardCheck className="h-5 w-5" />} label={t("Placement Prep", "ఉద్యోగ సన్నద్ధత", "प्लेसमेंट तैयारी")} description={t("AI-predicted exam papers, faculty-approved", "అధ్యాపకులు ఆమోదించిన నమూనా పరీక్షలు", "शिक्षक द्वारा स्वीकृत अभ्यास परीक्षाएँ")} delayMs={200} />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { authLink } from "@/lib/auth/return-path";
 import { AuthError, AuthField, authInputCls } from "@/components/auth/AuthShell";
 import type { DemoAccount, LoginDemo } from "@/lib/auth/demo";
 import { tri, type Lang } from "@/lib/bridge/shared";
@@ -26,7 +26,6 @@ export function LoginForm({
 }) {
   const t = (en:string,te:string,hi:string) => tri(lang,en,te,hi);
   const ready = useHydrated();
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -37,7 +36,7 @@ export function LoginForm({
     if (demo?.localLoginUrl) {
       const account = demo.accounts.find((item) => item.email === email.toLowerCase());
       if (account) {
-        window.location.assign(`${demo.localLoginUrl}?demo=${account.role}`);
+        window.location.assign(new URL(authLink("/login", next, account.role), demo.localLoginUrl).href);
         return;
       }
     }
@@ -66,8 +65,8 @@ export function LoginForm({
       return;
     }
 
-    // The destination reads the new session on its first request.
-    router.replace(next);
+    // A full navigation discards any prefetched anonymous or previous-role pages.
+    window.location.replace(next);
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -133,7 +132,7 @@ export function LoginForm({
       </form>
 
       {demo && (
-        <DemoAccounts ready={ready} lang={lang} demo={demo} canSignIn={canSignIn} busy={busy} onPick={handleDemoPick} />
+        <DemoAccounts next={next} ready={ready} lang={lang} demo={demo} canSignIn={canSignIn} busy={busy} onPick={handleDemoPick} />
       )}
     </div>
   );

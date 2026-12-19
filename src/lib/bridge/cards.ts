@@ -4,13 +4,15 @@ export function bridgeCards(role: BridgeRole, lang: Lang) {
   const t = (en: string, te: string, hi: string) => tri(lang, en, te, hi);
   const staff = role === "staff", hod = role === "hod", admin = role === "admin";
   const cards = [
+    { page: "circulars/create", show: hod, title: t("Create circular","సర్క్యులర్ రాయండి","परिपत्र बनाएँ"),
+      description: t("Write a department notice and send it to the admin for publication","విభాగం నోటీసును రాసి ప్రచురణకు నిర్వాహకులకు పంపండి","विभाग की सूचना लिखकर प्रकाशन के लिए प्रशासक को भेजें") },
     { page: "circulars/request", show: staff, title: t("Request a circular","సర్క్యులర్ అభ్యర్థన","परिपत्र अनुरोध"),
       description: t("Draft a notice and send it to your HOD","ముసాయిదాను విభాగాధిపతికి పంపండి","मसौदा विभागाध्यक्ष को भेजें") },
-    { page: "circulars/review", show: hod, title: t("Review circulars","సర్క్యులర్ల సమీక్ష","परिपत्र समीक्षा"),
+    { page: "circulars/review", show: hod, title: t("Review staff requests","సిబ్బంది అభ్యర్థనల సమీక్ష","कर्मचारियों के अनुरोध जाँचें"),
       description: t("Edit, approve or return staff requests","అభ్యర్థనలను సవరించండి లేదా ఆమోదించండి","अनुरोध बदलें, स्वीकृत करें या लौटाएँ") },
     { page: "circulars/schedule", show: admin, title: t("Schedule publication","ప్రచురణ సమయం","प्रकाशन तय करें"),
       description: t("Publish approved circulars to the portal and Telegram","ఆమోదించిన సర్క్యులర్లను పోర్టల్, టెలిగ్రామ్‌లో ప్రచురించండి","स्वीकृत परिपत्र पोर्टल और टेलीग्राम पर भेजें") },
-    { page: "circulars", show: true, title: t("Campus circulars","కళాశాల సర్క్యులర్లు","कॉलेज परिपत्र"),
+    { page: "circulars", show: true, title: t("Published circulars","ప్రచురించిన సర్క్యులర్లు","प्रकाशित परिपत्र"),
       description: t("Read or listen to published notices","ప్రచురించిన నోటీసులు చదవండి లేదా వినండి","प्रकाशित सूचनाएँ पढ़ें या सुनें") },
     { page: "circulars/history", show: staff || hod || admin, title: t("Circular history","సర్క్యులర్ చరిత్ర","परिपत्र इतिहास"),
       description: t("Track revisions, decisions and publication","మార్పులు, నిర్ణయాలు, ప్రచురణ వివరాలు","संशोधन, निर्णय और प्रकाशन देखें") },

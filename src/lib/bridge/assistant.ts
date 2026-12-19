@@ -14,6 +14,8 @@ import type { Lang } from "./shared";
  */
 export interface AssistantAnswer {
   topic: Topic;
+  /** Only the campus map resolver can supply a navigation instruction. */
+  mapHref?: string | null;
   replyTelugu: string;
   replyEnglish: string;
   replyHindi: string;
@@ -53,6 +55,9 @@ function feeShown(cards: ActionCard[]) {
 
 export function answerAssistant(query: string, language: Lang, context: ConversationContext): AssistantAnswer {
   const { reply, context: next } = processQuery(query, context);
+  if ("mapHref" in reply) {
+    return { ...reply, verified: false, citations: [{ title: "BVCITS Campus Map", url: reply.mapHref ?? "/campus-map" }] };
+  }
   const te = answerCampus(query, "te"), en = answerCampus(query, "en"), hi = answerCampus(query, "hi");
   const chosen = language === "te" ? te : language === "hi" ? hi : en;
 

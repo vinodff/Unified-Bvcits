@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import { bridgeLang } from "@/lib/bridge/server";
 import { tri } from "@/lib/bridge/shared";
 import { allDepartments, deptUrl } from "@/lib/campus-agent/catalog";
+import { infrastructurePdf, officialCollegeSources } from "@/lib/bridge/public-sources";
 
 export const metadata: Metadata = { title: "College records | BVCITS" };
 
@@ -33,6 +34,7 @@ export default async function SourcesPage() {
           <a className={link} href={college.admissionsHelplineHref}>{college.admissionsHelpline}</a>
           <a className={link} href={"mailto:" + college.email}>{college.email}</a>
           <Link className={link} href="/contact-us">{t("Contact page", "సంప్రదింపులు", "संपर्क")}</Link>
+          <a className={link} href={officialCollegeSources["/campus-records#college"]}>{t("Official college directory", "అధికారిక కళాశాల వివరాలు", "आधिकारिक कॉलेज निर्देशिका")}</a>
         </div>
       </section>
       <section id="fees" className={panel}>
@@ -41,6 +43,7 @@ export default async function SourcesPage() {
           <dt className="font-semibold">{f.program}</dt>
           <dd>{f.category} · {f.tuitionFeePerYear}</dd>
         </div>)}</dl>
+        <a className={link} href={officialCollegeSources["/campus-records#fees"]}>{t("College admissions", "కళాశాల ప్రవేశాలు", "कॉलेज प्रवेश")}</a>
       </section>
       <section id="transport" className={panel}>
         <h2 className="text-lg font-bold">{sources.transport}</h2>
@@ -48,6 +51,7 @@ export default async function SourcesPage() {
           <dt className="font-semibold">{r.routeName} · {r.annualFee}</dt>
           <dd>{r.stops.join(" → ")}</dd>
         </div>)}</dl>
+        <a className={link} href={infrastructurePdf + "#page=2"}>{t("Infrastructure report · page 2", "మౌలిక వసతుల నివేదిక · పేజీ 2", "बुनियादी ढाँचे की रिपोर्ट · पृष्ठ 2")}</a>
       </section>
       <section id="departments" className={panel}>
         <h2 className="text-lg font-bold">{sources.departments}</h2>

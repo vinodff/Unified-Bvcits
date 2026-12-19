@@ -22,9 +22,9 @@ export default async function CampusAccess({ searchParams }: { searchParams: Pro
       <div className="space-y-2">
         <h1 className="text-2xl font-bold text-navy">{t("Campus access", "క్యాంపస్ అనుమతులు", "कैंपस अनुमतियाँ")}</h1>
         <p className="text-sm text-ink-muted">
-          {t("Assign a verified department for circulars. Faculty can draft as staff or review as head of department.",
-            "సర్క్యులర్ల కోసం విభాగం కేటాయించండి. సిబ్బంది ముసాయిదాలు రాస్తారు. విభాగాధిపతులు సమీక్షిస్తారు.",
-            "परिपत्रों के लिए विभाग तय करें। कर्मचारी मसौदे लिखते हैं और विभागाध्यक्ष समीक्षा करते हैं।")}
+          {t("Assign a verified department. Staff can request circulars. HODs can review requests and create department circulars.",
+            "విభాగం కేటాయించండి. సిబ్బంది సర్క్యులర్లు కోరవచ్చు. విభాగాధిపతులు వాటిని సమీక్షించవచ్చు, సర్క్యులర్లు రాయవచ్చు.",
+            "विभाग तय करें। कर्मचारी परिपत्र का अनुरोध कर सकते हैं। विभागाध्यक्ष अनुरोध जाँच सकते हैं और परिपत्र बना सकते हैं।")}
         </p>
       </div>
       {error ? <p role="alert">{t("Could not load the directory.", "జాబితా అందుబాటులో లేదు.", "सूची उपलब्ध नहीं है।")}</p>

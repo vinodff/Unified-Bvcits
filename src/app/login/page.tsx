@@ -7,6 +7,7 @@ import { bridgeLang } from "@/lib/bridge/server";
 import { tri } from "@/lib/bridge/shared";
 import { LanguagePicker } from "@/components/bridge/Controls";
 import { LoginForm } from "./login-form";
+import { authLink, safeNext } from "@/lib/auth/return-path";
 
 export const metadata: Metadata = {
   title: "Sign In | BVCITS",
@@ -14,35 +15,16 @@ export const metadata: Metadata = {
     "Sign in to your BVCITS account to access announcements, resources and services for students, parents, faculty and partners.",
 };
 
-/**
- * Only relative paths are accepted. An open redirect here would let a phishing
- * link sign a user in legitimately and then bounce them to an attacker's page,
- * which is far more convincing than a cold phishing form.
- *
- * `//evil.com` is rejected explicitly: it starts with "/" but browsers treat it
- * as protocol-relative and navigate off-site.
- */
-function safeNext(value: string | string[] | undefined): string {
-  if (
-    typeof value !== "string" ||
-    !value.startsWith("/") ||
-    value.startsWith("//") ||
-    /[\\\u0000-\u001f\u007f]/.test(value)
-  ) {
-    return "/dashboard";
-  }
-  return value;
-}
 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string | string[]; demo?: string | string[] }>;
+  searchParams: Promise<{ next?: string | string[]; demo?: string | string[]; studioLogout?: string }>;
 }) {
   // Read on the server and pass down as a plain prop. Using useSearchParams()
   // inside the form instead made Next client-render the entire subtree, so the
   // email and password inputs were absent from the SSR HTML until JS loaded.
-  const { next, demo: role } = await searchParams;
+  const { next, demo: role, studioLogout } = await searchParams;
   const lang = await bridgeLang();
   const t = (en:string,te:string,hi:string) => tri(lang,en,te,hi);
   const demo = getLoginDemo(role);
@@ -60,12 +42,17 @@ export default async function LoginPage({
       footer={
         <>
           {t("Don’t have an account?","ఖాతా లేదా?","खाता नहीं है?")}{" "}
-          <Link href="/signup" className="font-semibold text-amber-900 hover:underline">
+          <Link href={authLink("/signup", safeNext(next))} className="font-semibold text-amber-900 hover:underline">
             {t("Create one","ఖాతా తెరవండి","खाता बनाएँ")}
           </Link>
         </>
       }
     >
+      {studioLogout === "retry" && <p role="alert" className="mb-4 text-sm text-maroon">
+        {t("Portal sign-out succeeded. Studio sign-out could not be confirmed. Clear this site's cookies before sharing this device.",
+          "పోర్టల్ నుండి నిష్క్రమించారు. స్టూడియో నిష్క్రమణ నిర్ధారణ కాలేదు. పరికరం పంచుకునే ముందు సైట్ కుకీలను తొలగించండి.",
+          "पोर्टल से साइन आउट हो गया। स्टूडियो की पुष्टि नहीं हुई। डिवाइस साझा करने से पहले साइट की कुकी हटाएँ।")}
+      </p>}
       <LoginForm lang={lang} key={demo?.selected?.role} next={safeNext(next)} demo={demo} canSignIn={canSignIn} />
     </AuthShell>
     </div>

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSessionUser, getServiceClient } from "@/lib/auth/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AttemptQuestion } from "@/lib/placement/types";
+import { canAttemptExam } from "@/lib/placement/attempt-access";
 
 /**
  * POST /api/placement/attempts — student starts an attempt on a published
@@ -48,8 +49,8 @@ async function loadAttemptQuestions(supabase: SupabaseClient, paperId: string): 
 export async function POST(request: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
-  if (user.role !== "student" && user.role !== "admin" && user.role !== "faculty") {
-    return NextResponse.json({ error: "Only students can attempt exams." }, { status: 403 });
+  if (!canAttemptExam(user.role)) {
+    return NextResponse.json({ error: "Your role cannot start a practice exam." }, { status: 403 });
   }
 
   let body: { paperId?: string };

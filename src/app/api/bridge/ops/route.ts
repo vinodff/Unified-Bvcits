@@ -3,8 +3,8 @@ import { getServiceClient } from "@/lib/auth/server";
 import { audit, withinLimit } from "@/lib/bridge/db";
 import { botReply } from "@/lib/bridge/telegram";
 import { runQueue, syncReminders } from "@/lib/bridge/jobs";
-import { appUrl, queueMail, renderMail } from "@/lib/bridge/email";
-import { syncRequestedMail, syncStudentMail } from "@/lib/bridge/notify";
+import { appUrl, deliverMail, queueMail, renderMail } from "@/lib/bridge/email";
+import { syncStudentMail } from "@/lib/bridge/notify";
 
 export async function POST(request: Request) {
   return bridgeApi(request, ["admin"], async (actor, body) => {
@@ -22,18 +22,19 @@ export async function POST(request: Request) {
         action: { label: "Open CampusBridge", url: appUrl("/dashboard/channels") },
         footer: "Sent because an administrator pressed Send test email.",
       });
-      queueMail({ key: `test:${actor.id}:${now.getTime()}`, kind: "test", to, subject: "CampusBridge test email", ...mail }, now);
+      const key = `test:${actor.id}:${now.getTime()}`;
+      queueMail({ key, kind: "test", to, subject: "CampusBridge test email", ...mail }, now);
       audit(actor,"email.test","admin");
-      const queue = await runQueue(now);
-      return {...queue, alerts: 0, queuedMail: 1};
+      const mailed = await deliverMail(now, undefined, key);
+      return { mailed, queuedMail: 1 };
     }
     if (body.action !== "tick") throw new BridgeError(400,"Unknown action.");
     if (!withinLimit("queue/"+actor.id,4)) throw new BridgeError(429,"Wait before running again.");
     audit(actor,"scheduler.run","queue");
     const client = getServiceClient();
     const alerts = await syncReminders(client);
-    const queuedMail = (await syncRequestedMail(client)) + (await syncStudentMail(client));
-    const queue = await runQueue();
-    return {...queue,alerts,queuedMail};
+    const studentMail = await syncStudentMail(client);
+    const queue = await runQueue(new Date(), client);
+    return {...queue, alerts, queuedMail: queue.queuedMail + studentMail};
   });
 }

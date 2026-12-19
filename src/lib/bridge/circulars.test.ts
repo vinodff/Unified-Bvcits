@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bridgeDb } from "./db";
 import { type BridgeActor } from "./shared";
-import { changeCircular, circularHistory, listCirculars, listPublished, publishDue } from "./circulars";
+import {
+  changeCircular, circularDeliveries, circularHistory, circularInbox, circularRevision,
+  listCirculars, listPublished, publishDue,
+} from "./circulars";
+import { deliverDue } from "./telegram";
+import { mailStore } from "./email";
 import { acceptableDraft, draftCircular } from "./circulars-draft";
 
 vi.mock("server-only", () => ({}));
@@ -15,10 +20,94 @@ const now = new Date("2026-05-01T00:00:00.000Z");
 const run = (actor: BridgeActor, data: Record<string, unknown>) => changeCircular(actor, data, "en", now);
 const event = (row: { id: string; version: number }, action: string) => ({ id: row.id, version: row.version, action });
 
-beforeEach(() => { vi.stubEnv("BRIDGE_OLLAMA_MODEL", ""); vi.stubEnv("BRIDGE_DRAFT_PROVIDER", ""); });
+beforeEach(() => {
+  vi.stubEnv("BRIDGE_OLLAMA_MODEL", "");
+  vi.stubEnv("BRIDGE_DRAFT_PROVIDER", "");
+  vi.stubEnv("CAMPUS_TELEGRAM_MODE", "sandbox");
+});
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 describe("circular workflow with a real in-memory database", () => {
+  it("keeps a promoted staff member's own request in history and out of their HOD review queue", async () => {
+    const writer = { ...staff, id: "promoted-hod", department: "MBA" };
+    const draft = await run(writer, request);
+    const reviewer = { ...hod, id: writer.id, department: writer.department };
+    expect(listCirculars(reviewer, "review").some(row => row.id === draft.id)).toBe(false);
+    expect(circularInbox(reviewer).some(row => row.id === draft.id)).toBe(false);
+    expect(circularHistory(reviewer, draft.id)[0]).toMatchObject({ stage: "pending" });
+    await expect(run(reviewer, event(draft, "approve"))).rejects.toMatchObject({ status: 403 });
+  });
+  it("refreshes only the relevant portals as a request is approved, published and delivered", async () => {
+    vi.stubEnv("CAMPUS_TELEGRAM_MODE", "live");
+    vi.stubEnv("TELEGRAM_CHAT_ID_CSE", "mock-cse");
+    vi.stubEnv("TELEGRAM_BOT_TOKEN", "mock-only");
+    const send = vi.fn().mockResolvedValueOnce(Response.json({ ok: true }));
+    vi.stubGlobal("fetch", send);
+    const otherHod = { ...hod, department: "ECE" };
+    const otherStaff = { ...staff, id: "another-writer" };
+    const [studentBefore, staffBefore, hodBefore, otherHodBefore, otherStaffBefore] =
+      [student, staff, hod, otherHod, otherStaff].map(circularRevision);
+    const draft = await run(staff, request);
+    expect(circularRevision(hod)).not.toBe(hodBefore);
+    expect(circularRevision(staff)).not.toBe(staffBefore);
+    expect(circularRevision(student)).toBe(studentBefore);
+    expect(circularRevision(otherStaff)).toBe(otherStaffBefore);
+    expect(circularInbox(hod)).toContainEqual({ id: draft.id, stage: "pending", title: draft.title, department: "CSE" });
+    for (const viewer of [student, otherHod, otherStaff]) {
+      expect(circularInbox(viewer)).toEqual([]);
+    }
+    const pending = circularRevision(admin);
+    const approved = await run(hod, event(draft, "approve"));
+    expect(circularRevision(admin)).not.toBe(pending);
+    expect(circularRevision(student)).toBe(studentBefore);
+    expect(circularInbox(admin)[0]).toMatchObject({ id: draft.id, stage: "approved" });
+    expect(circularDeliveries(admin, [draft.id]).size).toBe(0);
+    expect(await deliverDue()).toBe(0);
+    const published = await run(admin, event(approved, "publish"));
+    const studentView = circularRevision(student);
+    const adminView = circularRevision(admin);
+    expect(studentView).not.toBe(studentBefore);
+    expect(circularRevision(otherStaff)).not.toBe(otherStaffBefore);
+    expect(circularRevision(otherHod)).toBe(otherHodBefore);
+    expect(circularInbox(admin).some(row => row.id === draft.id)).toBe(false);
+    expect(circularDeliveries(admin, [draft.id]).get(draft.id)).toBe("queued");
+    expect(listPublished(student).find(row => row.id === draft.id)?.body).toBe(published.body);
+    expect(await Promise.all([deliverDue(), deliverDue()])).toEqual([1, 0]);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(send.mock.calls[0][1].body)).toEqual({
+      chat_id: "mock-cse", text: `CSE · ${published.title}\n\n${published.body}`,
+    });
+    expect(circularRevision(admin)).not.toBe(adminView);
+    expect(circularRevision(student)).toBe(studentView);
+    expect(circularRevision(otherHod)).toBe(otherHodBefore);
+    for (const viewer of [staff, hod, admin]) {
+      expect(circularDeliveries(viewer, [draft.id]).get(draft.id)).toBe("sent");
+    }
+    for (const viewer of [student, otherHod, otherStaff]) {
+      expect(circularDeliveries(viewer, [draft.id]).size).toBe(0);
+    }
+  });
+
+  it("shows a pending Telegram delivery after failure and clears it on a successful retry", async () => {
+    vi.stubEnv("CAMPUS_TELEGRAM_MODE", "live");
+    vi.stubEnv("TELEGRAM_CHAT_ID_CSE", "mock-cse");
+    vi.stubEnv("TELEGRAM_BOT_TOKEN", "mock-only");
+    const send = vi.fn().mockResolvedValueOnce(Response.json({ ok: false }, { status: 503 }))
+      .mockResolvedValueOnce(Response.json({ ok: true }));
+    vi.stubGlobal("fetch", send);
+    const draft = await run(staff, request);
+    const approved = await run(hod, event(draft, "approve"));
+    const { id } = await run(admin, event(approved, "publish"));
+    const queued = circularRevision(admin);
+    expect(await deliverDue(now)).toBe(0);
+    expect(circularRevision(admin)).not.toBe(queued);
+    expect(circularDeliveries(admin, [id]).get(id)).toBe("pending");
+    expect(listPublished(student).some(row => row.id === id)).toBe(true);
+    expect(await deliverDue(new Date(now.getTime() + 30_000))).toBe(1);
+    expect(circularDeliveries(admin, [id]).get(id)).toBe("sent");
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
   it("records versions, prevents early publication and commits one Telegram message", async () => {
     const draft = await run(staff, request);
     expect(draft.stage).toBe("pending");
@@ -35,6 +124,7 @@ describe("circular workflow with a real in-memory database", () => {
     const scheduled = await run(admin, { ...event(approved, "schedule"), publishAt: at.toISOString() });
     expect(publishDue(now)).toBe(0);
     expect(publishDue(at)).toBe(1);
+    expect(circularDeliveries(admin, [draft.id]).get(draft.id)).toBe("sandbox");
     expect(publishDue(at)).toBe(0);
     const copy = listPublished(student).find(row => row.id === draft.id);
     expect(copy).toMatchObject({ title: revised.title, body: revised.body });
@@ -161,5 +251,52 @@ describe("circular workflow with a real in-memory database", () => {
     const entry = bridgeDb().prepare("SELECT actor, detail FROM bridge_audit WHERE target=? ORDER BY id DESC").get(draft.id) as { actor: string; detail: string };
     expect(entry.actor).toBe("Demo Staff");
     expect(entry.detail).toMatch(/local draft in \d+\.\ds/);
+  });
+
+  it("accepts final copy only from an assigned HOD and validates both fields", async () => {
+    const input = { action: "create", title: "Staff meeting", body: "Meet at the lab at noon." };
+    for (const wrong of [admin, staff, student, { ...hod, department: null }, { ...hod, department: " " }]) {
+      await expect(run(wrong, input)).rejects.toMatchObject({ status: 403 });
+    }
+    for (const title of [undefined, " A ", "a".repeat(161)]) {
+      await expect(run(hod, { ...input, title })).rejects.toMatchObject({ status: 400 });
+    }
+    for (const body of [undefined, "short", "a".repeat(3001), "Invalid\u0000body"]) {
+      await expect(run(hod, { ...input, body })).rejects.toMatchObject({ status: 400 });
+    }
+  });
+
+  it("keeps HOD copy separate from staff reviews and queues delivery only at publication", async () => {
+    vi.stubEnv("CAMPUS_EMAIL_MODE", "sandbox");
+    const db = mailStore();
+    const telegram = db.prepare("SELECT message FROM bridge_outbox WHERE key=?");
+    const mail = db.prepare("SELECT source_id FROM bridge_mail_requests WHERE source='circular' AND source_id=?");
+    const draft = await run(staff, request);
+    const title = "Exam timetable";
+    const body = "Check your timetable.\nBring your student ID.";
+    const row = await run(hod, {
+      ...event(draft, "create"), title, body, department: "ECE", author: staff.id, stage: "published",
+    });
+    expect(row.id).not.toBe(draft.id);
+    expect(row).toMatchObject({
+      version: 1, action: "create", stage: "approved", method: "manual", author: hod.id,
+      actor: hod.id, department: hod.department, publishAt: null, title, body,
+    });
+    expect(circularHistory(hod, draft.id)).toEqual([draft]);
+    expect(() => circularHistory(staff, row.id)).toThrow("denied");
+    expect(() => circularHistory({ ...hod, department: "ECE" }, row.id)).toThrow("denied");
+    for (const action of ["edit", "approve", "publish", "schedule"]) {
+      await expect(run(hod, event(row, action))).rejects.toMatchObject({ status: 403 });
+    }
+    const at = new Date(now.getTime() + 120_000);
+    await run(admin, { ...event(row, "schedule"), publishAt: at.toISOString() });
+    const key = "circular:" + row.id;
+    expect(telegram.all(key)).toHaveLength(0);
+    expect(mail.all(row.id)).toHaveLength(0);
+    expect(publishDue(at)).toBe(1);
+    expect(publishDue(at)).toBe(0);
+    expect(telegram.all(key)).toEqual([{ message: "CSE · " + title + "\n\n" + body }]);
+    expect(mail.all(row.id)).toEqual([{ source_id: row.id }]);
+    expect(circularHistory(hod, row.id).map(item => item.action)).toEqual(["publish", "schedule", "create"]);
   });
 });

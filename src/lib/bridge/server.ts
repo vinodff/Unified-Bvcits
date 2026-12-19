@@ -74,8 +74,16 @@ export async function bridgeApi(req: Request, roles: readonly BridgeRole[] | nul
       audit(actor, "access.denied", path);
       return json({ error: "Forbidden" }, 403);
     }
-    const result = await handler(actor, req.method === "GET" ? {} : await readJson(req));
-    return result instanceof Response ? result : json(result);
+    try {
+      const result = await handler(actor, req.method === "GET" ? {} : await readJson(req));
+      return result instanceof Response ? result : json(result);
+    } catch (error) {
+      // The handler's transaction has rolled back by the time we record its denial.
+      if (error instanceof BridgeError && error.status === 403) {
+        audit(actor, "access.denied", path, error.auditDetail ?? req.method);
+      }
+      throw error;
+    }
   } catch (error) {
     if (error instanceof BridgeError) return json({ error: error.message }, error.status);
     return json({ error: "The request could not be completed." }, 500);

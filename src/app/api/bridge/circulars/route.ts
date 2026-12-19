@@ -1,15 +1,27 @@
-import { bridgeApi, bridgeLang } from "@/lib/bridge/server";
-import { changeCircular, circularHistory, listCirculars, listPublished } from "@/lib/bridge/circulars";
+import { bridgeApi, BridgeError, bridgeLang } from "@/lib/bridge/server";
+import type { BridgeRole } from "@/lib/bridge/shared";
+import { changeCircular, circularHistory, circularRevision, listCirculars, listPublished } from "@/lib/bridge/circulars";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  return bridgeApi(req, ["student", "staff", "hod", "admin"], async (actor) => {
-    const params = new URL(req.url).searchParams;
-    const id = params.get("id");
-    if (id) return { history: circularHistory(actor, id) };
-    return { circulars: params.get("view") === "history" ? listCirculars(actor) : listPublished(actor) };
+  const params = new URL(req.url).searchParams;
+  const id = params.get("id");
+  const view = params.get("view") ?? (id ? "history" : "published");
+  const roles: BridgeRole[] = view === "review" ? ["hod"]
+    : view === "schedule" ? ["admin"]
+    : view === "history" ? ["staff", "hod", "admin"]
+    : ["student", "staff", "hod", "admin"];
+
+  return bridgeApi(req, roles, (actor) => {
+    if (id && view === "history") return { history: circularHistory(actor, id) };
+    if (view === "changes") return { revision: circularRevision(actor) };
+    if (view === "published") return { circulars: listPublished(actor) };
+    if (view === "review" || view === "schedule" || view === "history") {
+      return { circulars: listCirculars(actor, view) };
+    }
+    throw new BridgeError(400, "Unknown circular view.");
   });
 }
 

@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getAdminClient } from "@/lib/supabase/client";
+import { getAdminClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { isUserRole, type UserRole } from "./roles";
 import { parsePreferences, type OpportunityPreferences } from "@/lib/opportunities/preferences";
 
@@ -72,6 +72,7 @@ export interface SessionUser {
  * revoked it.
  */
 export const getSessionUser = cache(async function getSessionUser(): Promise<SessionUser | null> {
+  if (!isSupabaseConfigured()) return null;
   const supabase = await createClient();
 
   const {

@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readFile } from "node:fs/promises";
+import { extractText, getDocumentProxy } from "unpdf";
 import { answerCampus } from "./ask";
 import { answerAssistant, shownReply } from "./assistant";
 import { EMPTY_CONTEXT } from "@/lib/campus-agent/types";
@@ -41,6 +43,21 @@ const questions: Fixture[] = [
 ];
 
 describe("CampusBridge assistant", () => {
+  it("cites the original page for counts in the campus infrastructure report", async () => {
+    const pdf = await getDocumentProxy(new Uint8Array(await readFile("public/documents/Infrastructure-Data.pdf")));
+    const { text } = await extractText(pdf);
+    expect(text[1]).toMatch(/No of Laboratories\s*:\s*46/);
+    expect(text[1]).toMatch(/No of Class Rooms\s*:\s*50/);
+    for (const [query, expected] of [
+      ["How many laboratories does the college have?", "46"],
+      ["తరగతి గదులు ఎన్ని?", "50"],
+      ["छात्रावास की क्षमता कितनी है?", "150"],
+    ]) {
+      const answer = answerCampus(query);
+      expect(answer.answer).toContain(expected);
+      expect(answer.citations[0]?.url).toMatch(/Infrastructure-Data\.pdf#page=2$/);
+    }
+  });
   it("reports retrieval accuracy and latency for 30 multilingual questions", () => {
     const failures: string[] = [];
     const timings = questions.map(([query, lang, source, expected, office]) => {

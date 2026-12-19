@@ -37,25 +37,32 @@ describe("chunk limit contract", () => {
       "ప్లేస్‌మెంట్ 12 LPA వరకు, సగటు 4 LPA. " +
       "మరిన్ని వివరాలకు కళాశాల కార్యాలయానికి ఫోన్ చేయండి, సమయం ఉదయం తొమ్మిది నుండి సాయంత్రం ఐదు వరకు.";
 
-    for (const chunk of chunkForSpeech(feeAnswer)) {
+    for (const chunk of chunkForSpeech(feeAnswer, "te-IN")) {
       // Already expanded — the route's own cleaning must be a no-op on it.
-      expect(cleanForSpeech(chunk)).toBe(chunk);
+      expect(cleanForSpeech(chunk, "te-IN")).toBe(chunk);
       expect(chunk.length).toBeLessThanOrEqual(GOOGLE_TTS_MAX_CHARS);
     }
   });
 });
 
 describe("expandForSpeech", () => {
-  it("expands currency and package symbols", () => {
-    expect(expandForSpeech("₹45,000")).toBe("రూపాయలు 45,000");
-    expect(expandForSpeech("12 LPA")).toBe("12 లక్షల రూపాయలు");
+  it("reads fees and salaries in English by default", () => {
+    expect(expandForSpeech("₹45,000")).toBe("rupees 45,000");
+    expect(expandForSpeech("12 LPA")).toBe("12 lakh rupees per year");
+    expect(chunkForSpeech("10LPA")).toEqual(["10 lakh rupees per year"]);
+  });
+
+  it("reads currency and package symbols in the selected language", () => {
+    expect(expandForSpeech("₹45,000", "te-IN")).toBe("రూపాయలు 45,000");
+    expect(expandForSpeech("12 LPA", "te-IN")).toBe("12 లక్షల రూపాయలు");
+    expect(chunkForSpeech("₹45,000, 12 LPA", "hi-IN")).toEqual(["रुपये 45,000, 12 लाख रुपये प्रति वर्ष"]);
   });
 
   // The route re-runs the cleaner on input the chunker already processed (and on cached or
   // direct requests that never went through it), so a second pass must change nothing.
   it("is idempotent", () => {
-    const once = expandForSpeech("ఫీజు ₹45,000, ప్యాకేజీ 12 LPA");
-    expect(expandForSpeech(once)).toBe(once);
+    const once = expandForSpeech("ఫీజు ₹45,000, ప్యాకేజీ 12 LPA", "te-IN");
+    expect(expandForSpeech(once, "te-IN")).toBe(once);
   });
 });
 

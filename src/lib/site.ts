@@ -30,7 +30,7 @@ import { departmentList } from "@/data/departments";
 // data rather than restated here, so a section added to a portal page appears
 // in the header automatically and the two can never drift apart.
 import { portals } from "@/data/portals";
-import { legacySections } from "@/data/legacy-index";
+import { legacySections, publishedLink } from "@/data/legacy-index";
 
 /** Builds a portal's dropdown: an overview link plus one anchor per section. */
 function portalNavItem(portal: (typeof portals)[number]): NavItem {
@@ -69,10 +69,11 @@ export const primaryNav: NavItem[] = [
           { label: "Core Values", href: "/about-us#core-values" },
           { label: "Organisation Structure", href: "/about-us#organisation" },
           { label: "Principal's Message", href: "/about-us#principals-message" },
-          { label: "MoUs", href: "/about-us/mous" },
+          publishedLink({ label: "MoUs", href: "/about-us/mous" }),
           { label: "Admissions", href: "/admissions" },
           { label: "Placements", href: "/placements-cell" },
-          { label: "Campus Life", href: "/campus-life" },
+          publishedLink({ label: "Campus Life", href: "/campus-life" }),
+          { label: "3D Campus Map", href: "/campus-map" },
           { label: "Contact Us", href: "/contact-us" },
         ],
       },
@@ -120,20 +121,21 @@ export const footerColumns: NavColumn[] = [
       { label: "Departments", href: "/departments" },
       { label: "Admissions", href: "/admissions" },
       { label: "Examinations", href: "/others#examinations-autonomous" },
-      { label: "IQAC", href: "/iqac/naac-ssr" },
-      { label: "NIRF", href: "/nirf" },
-      { label: "Polytechnic", href: "/polytechnic" },
+      publishedLink({ label: "IQAC", href: "/iqac/naac-ssr" }),
+      publishedLink({ label: "NIRF", href: "/nirf" }),
+      publishedLink({ label: "Polytechnic", href: "/polytechnic" }),
     ],
   },
   {
     heading: "Institute",
     links: [
       { label: "About Us", href: "/about-us" },
+      { label: "3D Campus Map", href: "/campus-map" },
       { label: "Placements", href: "/placements-cell" },
       { label: "Contact Us", href: "/contact-us" },
       { label: "Full Site Index", href: "/others" },
       { label: "International Admissions", href: site.internationalApplyUrl, external: true },
-      { label: "Privacy Policy", href: "/privacy-policy" },
+      publishedLink({ label: "Privacy Policy", href: "/privacy-policy" }),
     ],
   },
 ];

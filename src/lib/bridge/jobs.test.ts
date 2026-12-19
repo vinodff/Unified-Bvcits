@@ -44,7 +44,7 @@ it("never sends a queued sandbox publication to Telegram after a configuration c
   expect(await deliverDue()).toBe(0);
   expect(fetch).not.toHaveBeenCalled();
   vi.stubEnv("CAMPUS_TELEGRAM_MODE","sandbox");
-  expect(await runQueue()).toEqual({published:0,delivered:1,mailed:0});
+  expect(await runQueue()).toEqual({published:0,delivered:1,mailed:0,queuedMail:0});
   expect(await deliverDue()).toBe(0);
   expect(fetch).not.toHaveBeenCalled();
 });
@@ -114,6 +114,7 @@ it("routes college-wide reminders to the main channel in live mode",async()=>{
 });
 it("answers Telegram questions by long polling when no webhook can reach the machine",async()=>{
   vi.stubEnv("CAMPUS_TELEGRAM_MODE","live");
+  vi.stubEnv("CAMPUS_PUBLIC_URL","http://localhost:3011");
   vi.stubEnv("TELEGRAM_BOT_TOKEN","mock-only");
   vi.mocked(fetch)
     .mockResolvedValueOnce(Response.json({ok:true,result:[
@@ -128,7 +129,15 @@ it("answers Telegram questions by long polling when no webhook can reach the mac
   const reply = JSON.parse(String(send[1]?.body));
   expect(reply.chat_id).toBe(42);
   expect(reply.text).toContain("MCA");
+  expect(reply.text).toContain("https://bvcits.edu.in/admissions/");
+  expect(reply.text).not.toContain("localhost");
   expect(vi.mocked(fetch)).toHaveBeenCalledTimes(2);
   vi.stubEnv("CAMPUS_TELEGRAM_MODE","sandbox");
   expect(await pollTelegram(9)).toBe(9);
+});
+
+it("links the public portal or the original report from Telegram", () => {
+  vi.stubEnv("CAMPUS_PUBLIC_URL", "https://portal.example.edu");
+  expect(botReply("MCA fees")).toContain("https://portal.example.edu/campus-records#fees");
+  expect(botReply("How many laboratories are there?")).toContain("Infrastructure-Data.pdf#page=2");
 });

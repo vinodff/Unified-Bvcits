@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { SignOutButton } from "@/components/auth/SignOutButton";
 import { api, type CampaignDetail } from "./api";
 import { LoginScreen } from "./components/login-screen";
 import { Dashboard } from "./components/dashboard";
@@ -55,7 +56,7 @@ const NAV: { id: SectionId; label: string; icon: ComponentType<{ className?: str
   { id: "activity", label: "Agent Activity", icon: ActivityIcon },
 ];
 
-export default function StudioApp() {
+export default function StudioApp({ portalSignIn }: { portalSignIn: boolean }) {
   const searchParams = useSearchParams();
   const [auth, setAuth] = useState<{ ok: boolean; dev: boolean } | null>(null);
   const [section, setSection] = useState<SectionId>(() => {
@@ -166,12 +167,12 @@ export default function StudioApp() {
             <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest ${auth.dev ? "bg-amber-50 text-amber-800 border border-amber-200" : "bg-emerald-50 text-emerald-800 border border-emerald-200"}`}>
               {auth.dev ? "DEV / MOCK MODE" : "PRODUCTION"}
             </span>
-            <button
+            {portalSignIn ? <SignOutButton /> : <button
               onClick={() => void api.logout().then(() => setAuth({ ok: false, dev: false }))}
               className="text-xs font-semibold text-ink-muted hover:text-crimson"
             >
               Sign out
-            </button>
+            </button>}
           </div>
         </div>
       </div>

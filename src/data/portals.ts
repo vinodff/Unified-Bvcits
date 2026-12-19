@@ -4,10 +4,10 @@
 // the page, and the footer without being written three times.
 //
 // Grounded in docs/SITEMAP.md: every `href` below is either a real route in this
-// app or a documented route on the live site (which currently renders the
-// migration stub at app/[...slug]). No invented paths.
+// app or a documented route on the published institute site.
 
 import type { ComponentType } from "react";
+import { publishedLink } from "./legacy-index";
 import {
   Award,
   BadgeCheck,
@@ -87,7 +87,7 @@ const PLACEMENT_STATS: PortalStat[] = [
   { value: "92%", label: "Placement Rate" },
 ];
 
-export const portals: Portal[] = [
+const portalDirectory: Portal[] = [
   // ---------------------------------------------------------------- STUDENTS
   {
     slug: "students",
@@ -126,7 +126,7 @@ export const portals: Portal[] = [
       {
         label: "Notifications",
         href: "/examinations/autonomous/notifications",
-        description: "Exam notices, fee dates and circulars.",
+        description: "Exam notices and fee dates.",
         icon: Bell,
       },
     ],
@@ -143,6 +143,7 @@ export const portals: Portal[] = [
         description: "Your programme, its regulations and the calendar you are graded against.",
         links: [
           { label: "All Departments", href: "/departments" },
+          { label: "Department Circulars", href: "/dashboard/circulars" },
           { label: "Course Structure & Syllabus", href: "/examinations/autonomous/course-structure-and-syllabus" },
           { label: "Academic Regulations", href: "/examinations/autonomous/academic-regulations" },
           { label: "Academic Calendars", href: "/examinations/autonomous/academic-calendars" },
@@ -883,6 +884,11 @@ export const portals: Portal[] = [
   },
 ];
 
+export const portals: Portal[] = portalDirectory.map(portal => ({
+  ...portal,
+  actions: portal.actions.map(publishedLink),
+  groups: portal.groups.map(group => ({ ...group, links: group.links.map(publishedLink) })),
+}));
 export const portalBySlug = new Map(portals.map((p) => [p.slug, p]));
 
 export function getPortal(slug: string): Portal {

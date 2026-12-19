@@ -12,11 +12,8 @@ const nextConfig = {
   ...(process.env.NEXT_PUBLIC_DEMO_LOGINS === "1" && {
     experimental: { turbopackFileSystemCacheForDev: false },
   }),
-  eslint: {
-    // The clone ships without an ESLint setup; type-checking still runs.
-    ignoreDuringBuilds: true,
-  },
   images: {
+    qualities: [75, 80, 82, 95],
     remotePatterns: [
       { protocol: "https", hostname: "bvcits.edu.in" },
       { protocol: "https", hostname: "images.unsplash.com" },
@@ -31,7 +28,7 @@ const nextConfig = {
   // helpers and the frame masker then throws "t.mask is not a function" at runtime — which
   // surfaced as every Edge TTS call timing out and falling back to the lower-quality
   // Google voice, plus an uncaughtException in the server log.
-  serverExternalPackages: ["xlsx", "ws"],
+  serverExternalPackages: ["xlsx", "ws", "playwright-core"],
 };
 
 export default nextConfig;

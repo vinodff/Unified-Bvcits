@@ -20,12 +20,13 @@ const staff = [...common, "circulars/history"];
 const expected = {
   student: [...common, "alerts", "feedback"],
   faculty: [...staff, "circulars/request"],
-  hod: [...staff, "circulars/review"],
+  hod: [...staff, "circulars/review", "circulars/create"],
   admin: [...staff, "circulars/schedule", "feedback", "audit", "access", "channels"],
 };
 const headings = {
   circulars: /Published circulars/i, matches: /Opportunities for/i, ask: /Welcome/i,
-  "circulars/request": /Request a circular/i, "circulars/review": /Review circulars/i,
+  "circulars/request": /Request a circular/i, "circulars/review": /Review staff requests/i,
+  "circulars/create": /Create circular/i,
   "circulars/history": /Circular history/i, "circulars/schedule": /Schedule publication/i,
   feedback: /Résumé feedback/i, alerts: /Deadline alerts/i, audit: /Audit log/i,
   access: /Campus access/i, channels: /Telegram|scheduler/i,
@@ -68,10 +69,11 @@ async function auditDashboard(page, role) {
 }
 
 async function checkLanguage(page) {
+  const picker = page.locator(".portal-language select");
   for (const [lang, heading] of [["te", "మీ సాధనాలు"], ["hi", "आपके साधन"], ["en", "Your tools"]]) {
-    await page.locator(`button[lang="${lang}"][aria-pressed]`).click();
+    await picker.selectOption(lang);
     await page.locator("#bridge-heading").filter({ hasText: heading }).waitFor();
-    await page.locator(`button[lang="${lang}"][aria-pressed=true]`).waitFor();
+    assert.equal(await picker.inputValue(), lang);
     await checkWidth(page, "dashboard/" + lang);
   }
   console.log("Language switching · Telugu, Hindi, English");
@@ -134,18 +136,24 @@ async function checkRole(browser, role, cards) {
     await page.waitForURL(url => url.pathname === "/dashboard", { waitUntil: "domcontentloaded" });
     const dashboard = page.locator("#campusbridge");
     await dashboard.waitFor();
-    const tour = page.locator('aside[aria-label="CampusBridge"]');
-    await tour.getByRole("button", { name: "Close" }).click();
-    await page.getByRole("button", { name: "Replay tour" }).click();
-    await tour.getByRole("button", { name: "Next" }).click();
-    await tour.getByText(/2 \/ \d/).waitFor();
-    await tour.getByRole("button", { name: "Close" }).click();
-    await tour.waitFor({ state: "hidden" });
+    const tour = page.getByRole("dialog", { name: "Portal tour" });
+    await tour.waitFor();
+    await tour.getByRole("button", { name: "Skip", exact: true }).click();
+    await page.getByRole("button", { name: "Open menu" }).click();
+    const header = page.locator(".portal-header");
+    assert.equal(await header.locator('aside[aria-label="CampusBridge"]').count(), 0);
+    assert.equal(await header.getByText(/^(Replay tour|My portal)$/i).count(), 0);
+    assert.equal(await header.getByRole("combobox", { name: "Language" }).count(), 1);
+    const metrics = await page.locator(".student-metrics a").evaluateAll(links => links.map(link => link.getAttribute("href")));
+    assert.deepEqual(metrics, role === "student" ? [
+      "/dashboard/attendance", "/dashboard/results", "/dashboard/timetable", "/dashboard/fees",
+    ] : []);
     const hrefs = await dashboard.locator("a").evaluateAll(links => links.map(link => link.getAttribute("href")));
     assert.deepEqual(hrefs.sort(), cards.map(card => target(role, card).href).sort());
     await checkWidth(page, role + "/dashboard");
     await auditDashboard(page, role);
     if (role === "student") await checkLanguage(page);
+    await page.getByRole("button", { name: "Close menu" }).click();
     for (const card of cards) {
       const { href, path, heading } = target(role, card);
       try {

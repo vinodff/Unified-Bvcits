@@ -7,6 +7,7 @@ import { safeListing } from "./matches";
 import { publishDue } from "./circulars";
 import { deliverDue } from "./telegram";
 import { deliverMail } from "./email";
+import { syncRequestedMail } from "./notify";
 
 /** One short trilingual message. Telegram shows the first line in notifications. */
 export function reminderText(title: string, organization: string, deadline: string, applyUrl: string, now: Date) {
@@ -70,10 +71,22 @@ export async function syncReminders(client: SupabaseClient, now = new Date()) {
   return replaceReminders(rows,now);
 }
 
-export async function runQueue(now = new Date()) {
+export async function runQueue(now = new Date(), client?: SupabaseClient) {
   const count = publishDue(now);
   const delivered = await deliverDue(now);
+  // Resolve recipients after publication, independently of the opportunity
+  // sweep. Even a directory outage must not block existing mail or Telegram.
+  let queuedMail = 0;
+  if (client) {
+    try {
+      queuedMail = await syncRequestedMail(client, now);
+      recordJob("publication-mail", "ok", now);
+    } catch {
+      console.error("Could not queue publication emails. Retrying on the next scheduler tick.");
+      recordJob("publication-mail", "error", now);
+    }
+  }
   const mailed = await deliverMail(now);
   recordJob("queue",String(delivered),now);
-  return { published:count, delivered, mailed };
+  return { published:count, delivered, mailed, queuedMail };
 }

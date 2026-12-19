@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth/server";
+import { canAttemptExam } from "@/lib/placement/attempt-access";
 import { pageLanguage, type Translate } from "@/lib/i18n/page";
 
 export const dynamic = "force-dynamic";
@@ -52,9 +53,11 @@ const pipeline = (t: Translate) => [
 export default async function PlacementPortalLanding() {
   const user = await getSessionUser();
   const { t } = await pageLanguage();
-  const cta = user
-    ? { href: "/placement-portal/exams", label: t("Open your exam dashboard", "మీ పరీక్షల డాష్‌బోర్డ్ తెరవండి", "अपना परीक्षा डैशबोर्ड खोलें") }
-    : { href: "/login?next=/placement-portal/exams", label: t("Sign in to get started", "ప్రారంభించడానికి సైన్ ఇన్ చేయండి", "शुरू करने के लिए साइन इन करें") };
+  const cta = !user
+    ? { href: "/login?next=/placement-portal/exams", label: t("Sign in to get started", "ప్రారంభించడానికి సైన్ ఇన్ చేయండి", "शुरू करने के लिए साइन इन करें") }
+    : canAttemptExam(user.role)
+      ? { href: "/placement-portal/exams", label: t("Open your exam dashboard", "మీ పరీక్షల డాష్‌బోర్డ్ తెరవండి", "अपना परीक्षा डैशबोर्ड खोलें") }
+      : { href: "/dashboard", label: t("Back to dashboard", "డాష్‌బోర్డ్‌కు తిరిగి వెళ్ళండి", "डैशबोर्ड पर वापस जाएँ") };
 
   return (
     <div>
@@ -78,7 +81,7 @@ export default async function PlacementPortalLanding() {
           </Link>
           {!user && (
             <Link
-              href="/signup"
+              href="/signup?next=/placement-portal/exams"
               className="rounded-xl border border-surface-border bg-white px-6 py-3 font-display text-sm font-bold text-navy shadow-xs transition hover:border-gold hover:bg-surface-subtle"
             >
               {t("Create a student account", "విద్యార్థి ఖాతా సృష్టించండి", "विद्यार्थी खाता बनाएँ")}

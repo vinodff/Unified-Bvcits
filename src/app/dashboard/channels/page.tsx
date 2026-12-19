@@ -1,4 +1,7 @@
 import { bridgeDb } from "@/lib/bridge/db";
+import { collegeRoster } from "@/lib/bridge/college";
+import { circularRevision } from "@/lib/bridge/circulars";
+import { CircularRefresh } from "../circulars/refresh";
 import { telegramLive } from "@/lib/bridge/telegram";
 import { requireBridgePage, bridgeLang } from "@/lib/bridge/server";
 import { tri, locale } from "@/lib/bridge/shared";
@@ -6,15 +9,19 @@ import { Console } from "./Console";
 import { emailLive, mailCounts, recentMail } from "@/lib/bridge/email";
 
 export default async function ChannelPage() {
-  await requireBridgePage(["admin"]);
+  const actor = await requireBridgePage(["admin"]);
   const lang = await bridgeLang();
+  const revision = circularRevision(actor);
   const t = (en:string,te:string,hi:string) => tri(lang,en,te,hi);
   const jobs = bridgeDb().prepare("SELECT * FROM bridge_jobs ORDER BY job").all();
   const outbox = bridgeDb().prepare("SELECT * FROM bridge_outbox ORDER BY created DESC LIMIT 50").all();
+  const roster = collegeRoster();
+  const direct = roster.length > 0 && emailLive() && telegramLive();
   const date = new Intl.DateTimeFormat(locale(lang),{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"medium"});
   const jobLabels: Record<string,string> = {
     alerts:t("Deadline alerts","గడువు హెచ్చరికలు","अंतिम तिथि अलर्ट"),
     mail:t("Student emails","విద్యార్థి ఈమెయిళ్లు","विद्यार्थी ईमेल"),
+    "publication-mail": t("Circular & announcement emails","సర్క్యులర్, ప్రకటన ఈమెయిళ్లు","परिपत्र और घोषणा ईमेल"),
     queue:t("Publication queue","ప్రచురణ క్యూ","प्रकाशन कतार"),
     feeds:t("Opportunity feeds","అవకాశాల మూలాలు","अवसर स्रोत"),
   };
@@ -27,6 +34,7 @@ export default async function ChannelPage() {
     test:t("Test","పరీక్ష","परीक्षण"),
   };
   return <div className="max-w-4xl space-y-5">
+    <CircularRefresh revision={revision} />
     <h1 className="text-2xl font-bold">{t("Telegram, email & scheduler","టెలిగ్రామ్, ఈమెయిల్, షెడ్యూలర్","टेलीग्राम, ईमेल और शेड्यूलर")}</h1>
     <p>{telegramLive() ? t("Live delivery to configured department channels.","ఎంచుకున్న విభాగాలకు ప్రత్యక్ష ప్రసారం.","निर्धारित विभाग चैनलों में लाइव वितरण।") :
       t("Sandbox mode. Scheduled circulars appear here without sending messages to Telegram.",
@@ -51,9 +59,16 @@ export default async function ChannelPage() {
           "ప్రత్యక్ష మోడ్ ఆన్‌లో ఉంది కానీ RESEND_API_KEY ఖాళీగా ఉంది, కాబట్టి ఈమెయిళ్లు క్యూలో ఉంటాయి.",
           "लाइव मोड चालू है पर RESEND_API_KEY खाली है, इसलिए ईमेल कतार में हैं।"))
         : t("Sandbox mode. Emails are recorded here and not sent.","పరీక్ష మోడ్. ఈమెయిళ్లు ఇక్కడ నమోదవుతాయి, పంపబడవు.","परीक्षण मोड। ईमेल यहाँ दर्ज होते हैं, भेजे नहीं जाते।")}
-        {process.env.CAMPUS_EMAIL_REDIRECT ? " " + t("Demo redirect is on: every email goes to one test inbox.",
-          "డెమో దారి మళ్లింపు ఆన్: ప్రతి ఈమెయిల్ ఒకే పరీక్ష ఇన్‌బాక్స్‌కు వెళ్తుంది.",
-          "डेमो रीडायरेक्ट चालू: हर ईमेल एक परीक्षण इनबॉक्स में जाता है।") : ""}</p>
+        {process.env.CAMPUS_EMAIL_REDIRECT ? " " + t("Demo emails go to one test inbox.",
+          "డెమో ఈమెయిళ్లు ఒకే పరీక్ష ఇన్‌బాక్స్‌కు వెళ్తాయి.",
+          "डेमो ईमेल एक परीक्षण इनबॉक्स में जाते हैं।") : ""}</p>
+      {direct && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
+        {t("College recipients", "కళాశాల గ్రహీతలు", "कॉलेज प्राप्तकर्ता")} · {roster.length}
+        {" · "}{[...new Set(roster.map(person => person.department))].join(", ")}.{" "}
+        {t("Live department circulars go directly to each eligible college inbox, even with demo redirect on.",
+          "డెమో దారి మళ్లింపు ఉన్నా, విభాగ సర్క్యులర్లు అర్హులైన వారి కళాశాల ఈమెయిళ్లకు నేరుగా వెళ్తాయి.",
+          "डेमो रीडायरेक्ट चालू होने पर भी विभाग के प्रकाशित परिपत्र पात्र विद्यार्थियों के कॉलेज ईमेल पर सीधे जाते हैं।")}
+      </p>}
       <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
         {[[t("Sent","పంపినవి","भेजे गए"),counts.sent],[t("Queued","క్యూలో","कतार में"),counts.queued],
           [t("Failed","విఫలమైనవి","विफल"),counts.failed],[sandbox,counts.sandbox]].map(([label,value]) =>
@@ -64,7 +79,9 @@ export default async function ChannelPage() {
         {mail.map(row => <li key={row.key} className="py-2">
           <span className="font-semibold">{row.failed ? t("Failed","విఫలమైంది","विफल") : row.delivered ? (row.channel === "sandbox" ? sandbox : t("Sent","పంపబడింది","भेजा गया")) :
             row.attempts ? t("Retry pending","మళ్లీ ప్రయత్నించాలి","पुनः प्रयास लंबित") : t("Queued","వేచి ఉంది","कतार में")}</span>
-          {" · "}{kinds[row.kind] ?? row.kind}{" · "}{row.to}{" · "}{date.format(new Date(row.delivered || row.created))} IST
+          {" · "}{kinds[row.kind] ?? row.kind}
+          {row.channel === "college" && " · " + t("Direct", "నేరుగా", "सीधे")}
+          {" · "}{row.to}{" · "}{date.format(new Date(row.delivered || row.created))} IST
           <div className="break-words text-ink-soft">{row.subject}</div>
         </li>)}
       </ul>}
@@ -74,7 +91,7 @@ export default async function ChannelPage() {
     {outbox.map(row=><details key={String(row.key)} className="rounded-xl border border-surface-border bg-white p-4">
       <summary className="cursor-pointer font-semibold">
         {row.channel === "sandbox" ? sandbox : row.delivered ? "Telegram" : Number(row.attempts) ?
-          t("Retry pending","మళ్లీ ప్రయత్నించాలి","पुनः प्रयास लंबित") : t("Queued","వేచి ఉంది","कतार में")}
+          t("Delivery pending","పంపిణీ పెండింగ్‌లో ఉంది","वितरण लंबित") : t("Queued","వేచి ఉంది","कतार में")}
         {" · "}{date.format(new Date(String(row.delivered || row.created)))} IST · {String(row.message).split("\n")[0]}
       </summary>
       <p className="mt-3 whitespace-pre-line text-sm">{String(row.message)}</p>

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/server";
+import { canAttemptExam } from "@/lib/placement/attempt-access";
 import { StudentDashboard } from "@/components/placement/StudentDashboard";
 import { pageLanguage } from "@/lib/i18n/page";
 
@@ -8,6 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function PlacementExamsPage() {
   const user = await getSessionUser();
   if (!user) redirect("/login?next=/placement-portal/exams");
+  if (!canAttemptExam(user.role)) redirect("/dashboard?denied=1");
   const { t } = await pageLanguage();
 
   return (

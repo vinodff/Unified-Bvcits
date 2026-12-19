@@ -28,7 +28,7 @@ export default async function DeadlineAlerts() {
       {!alerts.length ? (
         <section className="space-y-3 rounded-xl border border-surface-border bg-white p-5">
           <p>{empty}</p>
-          <Listen lang={lang} text={intro + " " + empty} />
+          <Listen lang={lang} text={intro + " " + empty} hosted />
         </section>
       ) : (
         <ul className="divide-y divide-surface-border rounded-xl border border-surface-border bg-white shadow-card">
@@ -45,7 +45,7 @@ export default async function DeadlineAlerts() {
                   <p className="text-sm text-ink-soft">{organization}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <Listen lang={lang} text={[title, organization, when, date].join(". ")} />
+                  <Listen lang={lang} text={[title, organization, when, date].join(". ")} hosted />
                   <a href={applyUrl} target="_blank" rel="noopener noreferrer" className="btn-primary">
                     <ExternalLink size={16} aria-hidden />{t("Open listing", "వివరాలు చూడండి", "विवरण खोलें")}
                     <span className="sr-only">{title}</span>

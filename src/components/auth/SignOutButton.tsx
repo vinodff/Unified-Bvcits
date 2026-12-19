@@ -1,29 +1,32 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { getBrowserClient } from "@/lib/auth/browser";
+import { useHydrated } from "@/components/bridge/useHydrated";
 
 export function SignOutButton({label = "Sign out", pending = "Signing out…", failed = "Sign-out failed. Try again."}: {label?:string;pending?:string;failed?:string}) {
-  const router = useRouter();
+  const ready = useHydrated();
   const [error,setError] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function handleSignOut() {
     setBusy(true);
     setError(false);
-    try {
-      const { error } = await getBrowserClient().auth.signOut({scope:"local"});
-      if (error) throw error;
-    } catch {
+    // Both sessions must be closed independently, even if one service is down.
+    const [portal, studio] = await Promise.allSettled([
+      (async () => getBrowserClient().auth.signOut({ scope: "local" }))(),
+      fetch("/api/marketing/auth/logout", {
+        method: "POST", redirect: "error", signal: AbortSignal.timeout(8000),
+      }).then(async response => response.ok && (await response.json()).ok === true),
+    ]);
+    if (portal.status === "rejected" || portal.value.error) {
       setBusy(false);
       setError(true);
       return;
     }
     // replace() so the back button does not return to a dashboard page whose
     // cached HTML still shows the previous user's data.
-    router.replace("/");
-    router.refresh();
+    window.location.replace(studio.status === "fulfilled" && studio.value ? "/" : "/login?studioLogout=retry");
   }
 
   return (
@@ -31,7 +34,7 @@ export function SignOutButton({label = "Sign out", pending = "Signing out…", f
     <button
       type="button"
       onClick={() => void handleSignOut()}
-      disabled={busy}
+      disabled={!ready || busy}
       className="rounded-md border border-surface-border px-3 py-1.5 text-sm font-medium text-ink transition hover:border-crimson hover:text-crimson disabled:opacity-60"
     >
       {busy ? pending : label}

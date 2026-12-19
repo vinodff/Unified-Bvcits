@@ -43,6 +43,34 @@ const FLAT =
   "SKILLSPython, JavaScript, React, SQL, Full Stack Development";
 
 describe("parsePastedResume — well-formed input", () => {
+  it("separates a location, phone and full college email on one header line", () => {
+    const { contact } = parsePastedResume(
+      "JANE DOE\nAmalapuram, Andhra Pradesh, India | +91 9000000001 | jane@college.edu.in\nSUMMARY\nStudent."
+    );
+    expect(contact).toEqual({
+      fullName: "JANE DOE", email: "jane@college.edu.in", phone: "+91 9000000001",
+      location: "Amalapuram, Andhra Pradesh, India",
+    });
+  });
+
+  it("keeps a numeric college email prefix out of the phone", () => {
+    for (const separator of ["\n", " "]) {
+      const header = "JANE DOE\n+91 9000000001" + separator + "24h000001@college.edu.in";
+      expect(parsePastedResume(header).contact.phone).toBe("+91 9000000001");
+    }
+  });
+
+  it("leaves the phone blank for numeric emails, dates and year ranges", () => {
+    const resume = "JANE DOE\n1234567890@college.edu.in\nDOB: 09-10-2004\nEDUCATION\nCollege (2022 - 2026)";
+    expect(parsePastedResume(resume).contact.phone).toBe("");
+  });
+
+  it("skips dates and links before a location and leaves a missing location blank", () => {
+    const header = "Jane Doe\njane@example.org • May, 2025 • https://example.org/a,b";
+    expect(parsePastedResume(header).contact.location).toBe("");
+    expect(parsePastedResume(header + " • Location: Pune, India").contact.location).toBe("Pune, India");
+  });
+
   it("extracts contact info", () => {
     const result = parsePastedResume(CLEAN);
     expect(result.contact.fullName).toBe("Jane Doe");

@@ -3,6 +3,7 @@ import { allDepartments, deptUrl, LIVE_ROUTES, resolveDepartment } from "@/lib/c
 import { matchTopics } from "@/lib/campus-agent/intents";
 import { hasAlias, normalize, tokenize } from "@/lib/campus-agent/normalize";
 import { tri, type Lang } from "./shared";
+import { infrastructurePdf } from "./public-sources";
 
 export interface CampusAnswer {
   answer: string;
@@ -83,6 +84,25 @@ export function answerCampus(query: string, lang?: Lang): CampusAnswer {
   if (/deadline|last date|cut ?off|refund|scholarship|reimbursement|jvd|eligib|balance|payment|due|paid|vacan|available seats|remaining|timing|time table|when|hours|tomorrow|today|nirf|గడువు|తేదీ|ఎప్పుడు|సమయం|స్కాలర్|బకాయి|कब|तारीख|समय|छात्रवृत्ति|बकाया/.test(q) ||
       /password|otp|private|personal|attendance|menu|curfew|secret|login|verification code|password reset/.test(q) ||
       topics.has("timetable") || topics.has("appointment") || topics.has("hod_contact")) return refer();
+  // Facts transcribed from the college's published infrastructure report, page 2.
+  // The PDF is dated evidence, so current availability still goes through the office.
+  const infrastructureFact = /(?:number of|how many|ఎన్ని|कितने|कितनी|సంఖ్య|capacity|సామర్థ్యం|क्षमता)/.test(q)
+    ? /classrooms?|class rooms?|తరగతి గదు|कक्षाएँ|कक्षाएं/.test(q)
+      ? t("The infrastructure report lists 50 classrooms.", "మౌలిక వసతుల నివేదికలో 50 తరగతి గదులు ఉన్నాయి.", "बुनियादी ढाँचे की रिपोर्ट में 50 कक्षाएँ दर्ज हैं।")
+      : /laborator|\blabs?\b|ప్రయోగశాల|प्रयोगशाला/.test(q)
+        ? t("The infrastructure report lists 46 laboratories.", "మౌలిక వసతుల నివేదికలో 46 ప్రయోగశాలలు ఉన్నాయి.", "बुनियादी ढाँचे की रिपोर्ट में 46 प्रयोगशालाएँ दर्ज हैं।")
+        : topics.has("hostel") && /capacity|సామర్థ్యం|क्षमता/.test(q)
+          ? t("The report lists a capacity of 150 in each of the boys’ and girls’ hostels.", "బాలుర, బాలికల హాస్టళ్లలో ఒక్కోదానిలో 150 మంది సామర్థ్యం ఉందని నివేదిక పేర్కొంది.", "रिपोर्ट के अनुसार लड़कों और लड़कियों के छात्रावास में 150-150 की क्षमता है।")
+          : undefined
+    : undefined;
+  if (infrastructureFact && !feeQuestion) return {
+    answer: infrastructureFact,
+    language,
+    citations: [{
+      title: t("Infrastructure report · page 2", "మౌలిక వసతుల నివేదిక · పేజీ 2", "बुनियादी ढाँचे की रिपोर्ट · पृष्ठ 2"),
+      url: infrastructurePdf + "#page=2",
+    }],
+  };
   if (topics.has("transport")) {
     const route = BUS_ROUTES.find(r => r.stops.some(stop => {
       const place = normalize(stop).replace(/ (?:rtc|clock tower|bus stand|centre|junction|kotipalli).*$/, "");

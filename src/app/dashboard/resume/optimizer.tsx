@@ -74,7 +74,7 @@ export function ResumeOptimizer({ lang }: { lang: Lang }) {
       </header>
 
       <div className="mx-auto mt-10 max-w-5xl space-y-4">
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
           {/* ---- Resume ---- */}
           <section className="rounded-2xl border border-white/10 bg-brand-charcoal p-5">
             <h2 className="flex flex-wrap items-baseline gap-2 text-sm font-bold text-white">

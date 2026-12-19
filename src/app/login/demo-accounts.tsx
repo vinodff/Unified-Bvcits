@@ -2,10 +2,12 @@
 
 import { tri, roleLabel, type Lang } from "@/lib/bridge/shared";
 import type { DemoAccount, LoginDemo } from "@/lib/auth/demo";
+import { authLink } from "@/lib/auth/return-path";
 
 export function DemoAccounts({
-  ready, lang, demo, canSignIn, busy, onPick,
+  next, ready, lang, demo, canSignIn, busy, onPick,
 }: {
+  next: string;
   lang: Lang;
   ready: boolean;
   demo: LoginDemo;
@@ -55,7 +57,7 @@ export function DemoAccounts({
           return (
             <li key={account.email}>
               {localLoginUrl ? (
-                <a href={`${localLoginUrl}?demo=${account.role}`} className={rowClass} referrerPolicy="no-referrer">
+                <a href={new URL(authLink("/login", next, account.role), localLoginUrl).href} className={rowClass} referrerPolicy="no-referrer">
                   {details}
                 </a>
               ) : (

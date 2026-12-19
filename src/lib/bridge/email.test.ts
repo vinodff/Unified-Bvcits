@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { bridgeDb } from "./db";
+import { parseCollegeRoster } from "./college";
 import {
   deliverMail, mailCounts, mailStore, maskEmail, queueMail, recentMail, renderMail, requestMail, resendSend, validEmail,
   type MailRow,
@@ -23,6 +24,23 @@ beforeEach(() => {
   mailStore().exec("DELETE FROM bridge_mail; DELETE FROM bridge_mail_requests; DELETE FROM bridge_mail_seen;");
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+
+it("normalizes college mailboxes and rejects invalid or conflicting department lists", () => {
+  const entry = { department: "CSE", email: "roll01@bvcits.edu.in", name: "Asha" };
+  expect(parseCollegeRoster([entry, { department: "CSE", email: " ROLL01@bvcits.edu.in " }])).toEqual([entry]);
+  expect(() => parseCollegeRoster([entry, { ...entry, department: "ECE" }])).toThrow();
+  expect(() => parseCollegeRoster([{ ...entry, department: "ALL" }])).toThrow();
+  expect(() => parseCollegeRoster([{ ...entry, email: "roll01@example.com" }])).toThrow();
+  expect(() => parseCollegeRoster([null])).toThrow();
+});
+
+it("an admin test only processes its own email and leaves pending circulars alone", async () => {
+  queueMail({ ...mail("other"), kind: "circular" }, now);
+  queueMail(mail("test:admin:1"), now);
+  expect(await deliverMail(now, undefined, "test:admin:1")).toBe(1);
+  expect(recentMail().find(row => row.key === "other")).toMatchObject({ delivered: null, attempts: 0 });
+  expect(mailCounts()).toMatchObject({ queued: 1, sandbox: 1 });
+});
 
 it("validates, masks and escapes", () => {
   expect(validEmail("a.b@college.edu")).toBe(true);

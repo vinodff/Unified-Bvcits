@@ -4,7 +4,7 @@ import PageBanner from "@/components/ui/PageBanner";
 import AudienceSwitcher from "@/components/portal/AudienceSwitcher";
 import { ArrowRight, ExternalLink, Search } from "@/components/ui/icons";
 import { Reveal } from "@/components/motion/Reveal";
-import { legacySections, legacyLinkCount, type LegacyLink } from "@/data/legacy-index";
+import { legacySections, legacyLinkCount, publishedLink, type LegacyLink } from "@/data/legacy-index";
 
 export const metadata: Metadata = {
   title: "Others — Full Site Index",
@@ -17,7 +17,8 @@ const liveCount = legacySections.reduce(
   0,
 );
 
-function IndexLink({ link }: { link: LegacyLink }) {
+function IndexLink({ link: entry }: { link: LegacyLink }) {
+  const link = publishedLink(entry);
   const className =
     "group/link flex items-start justify-between gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-surface-grey";
 
@@ -74,9 +75,8 @@ export default function OthersPage() {
                 <p className="mt-3 leading-relaxed text-ink-soft">
                   The main navigation is organised by who you are. This page is organised by what
                   the section <em>is</em> — useful when you know the name of the page you want.
-                  Entries marked <strong className="text-gold-600">Live</strong> are fully built
-                  here; the rest currently open a migration notice with a link to the published
-                  version on the live institute site.
+                  Entries marked <strong className="text-gold-800">Live</strong> open in this portal.
+                  Other entries open their published pages in a new tab.
                 </p>
                 <p className="mt-2 text-sm text-ink-muted">
                   {liveCount} of {legacyLinkCount} entries are fully built in this portal.

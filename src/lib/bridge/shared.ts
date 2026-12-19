@@ -15,7 +15,7 @@ export function locale(lang: Lang) {
 }
 
 export class BridgeError extends Error {
-  constructor(public readonly status: number, message: string) {
+  constructor(public readonly status: number, message: string, public readonly auditDetail?: string) {
     super(message);
   }
 }

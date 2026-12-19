@@ -3,6 +3,8 @@ import { createClient, getSessionUser } from "@/lib/auth/server";
 import { can, isUserRole } from "@/lib/auth/roles";
 import { pageLanguage } from "@/lib/i18n/page";
 import { userRoleName } from "@/lib/i18n/roles";
+import { bridgeActor } from "@/lib/bridge/permissions";
+import { CircularSummary } from "../circulars/summary";
 import { ComposeForm } from "./compose-form";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +41,7 @@ export default async function AnnouncementsPage() {
     .limit(50);
 
   const canWrite = can(user.role, "announcements.write");
+  const actor = bridgeActor(user);
 
   return (
     <div lang={lang} className="space-y-8">
@@ -49,6 +52,7 @@ export default async function AnnouncementsPage() {
         </p>
       </div>
 
+      {actor && <CircularSummary actor={actor} lang={lang} publishedOnly />}
       {canWrite && <ComposeForm lang={lang} />}
 
       {error && (
@@ -59,7 +63,7 @@ export default async function AnnouncementsPage() {
 
       {!error && (!data || data.length === 0) ? (
         <p className="rounded-xl border border-dashed border-surface-border bg-white p-8 text-center text-sm text-ink-muted">
-          {t("Nothing here yet.", "ఇంకా ఏమీ లేవు.", "अभी यहाँ कुछ नहीं है।")}
+          {t("No announcements yet.", "ఇంకా ప్రకటనలు లేవు.", "अभी कोई घोषणा नहीं है।")}
         </p>
       ) : (
         <ul className="space-y-4">

@@ -40,8 +40,8 @@ const ALL_HEADINGS: { key: SectionKey; alias: string }[] = Object.entries(HEADIN
   .flatMap(([key, aliases]) => aliases.map((alias) => ({ key: key as SectionKey, alias })))
   .sort((a, b) => b.alias.length - a.alias.length);
 
-const EMAIL_RE = /[\w.+-]+@[\w-]+\.[\w]{2,}/;
-const PHONE_RE = /(?:\+?\d[\d\s()-]{8,}\d)/;
+const EMAIL_RE = /[\w.+-]{1,64}@(?:[\w-]+\.)+[a-z]{2,}/i;
+const PHONE_CANDIDATES_RE = /\+?\d[\d \t()-]*\d/g;
 const URL_RE = /(?:https?:\/\/|www\.)[^\s,]+|(?:linkedin|github)\.com\/[^\s,]+/i;
 const YEAR_RANGE_RE = /\(?\b((?:19|20)\d{2}\s*[–—-]\s*(?:(?:19|20)\d{2}|present|current|ongoing)|(?:19|20)\d{2})\b\)?/i;
 const BULLET_RE = /^[•●▪◦*·+-]\s*/;
@@ -249,7 +249,7 @@ const NAME_RE = /^[A-Z][A-Za-z.'-]*(?:\s+[A-Z][A-Za-z.'-]*){1,3}$/;
  */
 function findName(header: string[], allLines: string[]): string {
   const isCandidate = (l: string) =>
-    l.length <= 45 && !EMAIL_RE.test(l) && !PHONE_RE.test(l) && !URL_RE.test(l) && !/\d/.test(l) && NAME_RE.test(l.trim());
+    l.length <= 45 && !EMAIL_RE.test(l) && !URL_RE.test(l) && !/\d/.test(l) && NAME_RE.test(l.trim());
 
   return (
     header.find(isCandidate) ??
@@ -273,21 +273,19 @@ export function parsePastedResume(text: string): ResumeSections {
   // ---- Contact: searched across the whole document, since a flattened export
   // gives no guarantee the header block is where these ended up. ----
   sections.contact.email = reflowed.match(EMAIL_RE)?.[0] ?? "";
-  sections.contact.phone = reflowed.match(PHONE_RE)?.[0]?.trim() ?? "";
+  // Exclude numeric student IDs in emails and count digits, not separators in dates.
+  const phoneCandidates = reflowed.replace(new RegExp(EMAIL_RE, "gi"), "|").match(PHONE_CANDIDATES_RE);
+  sections.contact.phone = phoneCandidates?.find(value => /^\d{10,15}$/.test(value.replace(/\D/g, ""))) ?? "";
   sections.contact.fullName = findName(header, lines);
 
   const nameLine = sections.contact.fullName;
-  const locationLine = header.find(
-    (l) =>
-      l.trim() !== nameLine &&
-      l.includes(",") &&
-      !EMAIL_RE.test(l) &&
-      !PHONE_RE.test(l) &&
-      !URL_RE.test(l) &&
-      !/\d/.test(l) &&
-      l.length <= 80
-  );
-  sections.contact.location = locationLine?.trim() ?? "";
+  // PDF headers often put the city, phone and email on one visual line.
+  // Check each segment separately so a phone doesn't disqualify the city.
+  sections.contact.location = header
+    .flatMap(line => line.split(/[|•·]/))
+    .map(part => part.trim().replace(/^(?:location|address)\s*:\s*/i, ""))
+    .find(part => part !== nameLine && part.length <= 80 && !URL_RE.test(part) &&
+      /^[\p{L}\p{M} .’'-]+(?:,\s*[\p{L}\p{M} .’'-]+){1,3}$/u.test(part)) ?? "";
 
   // ---- Summary ----
   const summaryLines = buckets.get("summary");

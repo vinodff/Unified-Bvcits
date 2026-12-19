@@ -5,7 +5,7 @@ import { bridgeCards } from "@/lib/bridge/cards";
 import { type BridgeRole, type Lang, tri } from "@/lib/bridge/shared";
 
 const icons = {
-  "circulars/request": NotebookPen, "circulars/review": BadgeCheck, "circulars/schedule": CalendarClock,
+  "circulars/create": NotebookPen, "circulars/request": NotebookPen, "circulars/review": BadgeCheck, "circulars/schedule": CalendarClock,
   circulars: Files, "circulars/history": History, matches: Target, alerts: BellRing, feedback: FileCheck2,
   ask: MessagesSquare, audit: ListChecks, channels: Send, access: ShieldCheck,
 };

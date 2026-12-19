@@ -1,5 +1,6 @@
-import { capabilitiesFor, type Capability, type UserRole } from "@/lib/auth/roles";
+import { can, capabilitiesFor, type Capability, type UserRole } from "@/lib/auth/roles";
 import type { PortalAction } from "@/data/portals";
+import { publishedHref } from "@/data/legacy-index";
 import { tri, type Lang } from "./shared";
 
 interface CapabilityCard {
@@ -24,7 +25,7 @@ export function legacyCards(role: UserRole, lang: Lang) {
       isAgent: true,
       badge: t("Campaign Agent", "ప్రచార ఏజెంట్", "अभियान एजेंट"),
     },
-    "blog.agent": {
+    "blog.agent": can(role, "marketing.studio") ? {
       title: t("AI Blog Post Agent", "బ్లాగ్ రచన ఏజెంట్", "ब्लॉग लेखन एजेंट"),
       body: t(
         "Autonomous topic discovery, article drafting, SEO optimization, and live publishing.",
@@ -34,7 +35,7 @@ export function legacyCards(role: UserRole, lang: Lang) {
       href: "/admin/marketing-studio?section=blog",
       isAgent: true,
       badge: t("Editorial Agent", "సంపాదక ఏజెంట్", "संपादन एजेंट"),
-    },
+    } : undefined,
     "exams.create": {
       title: t("Placement Portal Agent — Admin Console", "ప్లేస్‌మెంట్ పరీక్షల నిర్వహణ", "प्लेसमेंट परीक्षा प्रबंधन"),
       body: t(
@@ -175,8 +176,9 @@ const portalCopy: Record<string, [labelTe: string, labelHi: string, bodyTe: stri
   ],
 };
 
+const translatedLinks = new Map(Object.entries(portalCopy).map(([path, copy]) => [publishedHref(path), copy]));
 export function portalLink(action: PortalAction, lang: Lang): PortalAction {
-  const copy = portalCopy[action.href];
+  const copy = translatedLinks.get(action.href);
   if (!copy) return action;
   return {
     ...action,

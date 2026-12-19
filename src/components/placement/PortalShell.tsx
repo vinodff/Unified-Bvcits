@@ -64,7 +64,7 @@ export function PortalShell({ isSignedIn, role, nav, lang, children }: PortalShe
                   {t("Sign in", "సైన్ ఇన్", "साइन इन")}
                 </Link>
                 <Link
-                  href="/signup"
+                  href="/signup?next=/placement-portal/exams"
                   className="rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy-700"
                 >
                   {t("Create account", "ఖాతా సృష్టించండి", "खाता बनाएँ")}
@@ -89,6 +89,7 @@ export function PortalShell({ isSignedIn, role, nav, lang, children }: PortalShe
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    aria-current={pathname === item.href ? "page" : undefined}
                     className="inline-block rounded-md px-3 py-1.5 text-sm font-medium text-ink-muted transition hover:bg-surface-grey hover:text-crimson"
                   >
                     {item.label}

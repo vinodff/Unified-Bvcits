@@ -25,9 +25,9 @@ export function Console({lang}: {lang: Lang}) {
       const data = await response.json();
       if (action === "preview") setReply(data.reply);
       else if (action === "testmail") {
-        setStatus(t("Test email sent to your account's address. It may take a minute to arrive.",
-          "పరీక్ష ఈమెయిల్ మీ ఖాతా చిరునామాకు పంపబడింది. చేరడానికి ఒక నిమిషం పట్టవచ్చు.",
-          "परीक्षण ईमेल आपके खाते के पते पर भेजा गया। पहुँचने में एक मिनट लग सकता है।"));
+        setStatus(t("Test email queued. Check its delivery status below.",
+          "పరీక్ష ఈమెయిల్ క్యూలో ఉంది. పంపిణీ స్థితిని కింద చూడండి.",
+          "परीक्षण ईमेल कतार में जोड़ा गया। उसकी स्थिति नीचे देखें।"));
         router.refresh();
       } else {
         setStatus(t("Queue checked","క్యూ తనిఖీ పూర్తయింది","कतार की जाँच पूरी हुई") + " · " + data.published + " " +

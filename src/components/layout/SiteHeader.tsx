@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
 import { primaryNav, site, type NavItem } from "@/lib/site";
+import { useHydrated } from "@/components/bridge/useHydrated";
 import { ChevronDown, CloseIcon, MenuIcon, PhoneIcon } from "@/components/ui/icons";
 
 function BrandMark() {
@@ -59,6 +60,7 @@ function DesktopItem({ item, alignRight = false }: { item: NavItem; alignRight?:
   return (
     <div
       className="group relative"
+      onClick={(event) => { if ((event.target as Element).closest("a")) setOpen(false); }}
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
       // focus/blur bubble from the trigger and every link inside the panel, so
@@ -69,8 +71,8 @@ function DesktopItem({ item, alignRight = false }: { item: NavItem; alignRight?:
       }}
       onKeyDown={(e) => {
         if (e.key !== "Escape" || !open) return;
+        triggerRef.current?.focus();
         setOpen(false);
-        triggerRef.current?.focus(); // return focus to the trigger, not to the void
       }}
     >
       <Link
@@ -138,12 +140,19 @@ function DesktopItem({ item, alignRight = false }: { item: NavItem; alignRight?:
 function MobilePanel({ onClose }: { onClose: () => void }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <div className="fixed inset-0 z-50 lg:hidden">
+    <div className="fixed inset-0 z-50 xl:hidden" role="dialog" aria-modal="true" aria-label="Site menu" onKeyDown={event => {
+      if (event.key === "Escape") return onClose();
+      if (event.key !== "Tab") return;
+      const links = event.currentTarget.querySelectorAll<HTMLElement>("a[href], button:enabled");
+      const first = links[0], last = links[links.length - 1];
+      if (event.shiftKey && event.target === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && event.target === last) { event.preventDefault(); first.focus(); }
+    }}>
       <div className="absolute inset-0 bg-navy/60" onClick={onClose} aria-hidden />
-      <nav className="absolute right-0 top-0 h-full w-[86%] max-w-sm overflow-y-auto bg-white shadow-xl">
+      <nav data-lenis-prevent="" aria-label="Mobile navigation" className="absolute right-0 top-0 h-full w-[86%] max-w-sm overflow-y-auto bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-surface-border px-4 py-3">
           <span className="font-bold text-navy">Menu</span>
-          <button onClick={onClose} aria-label="Close menu" className="rounded p-1 text-ink-soft hover:bg-surface-grey">
+          <button autoFocus onClick={onClose} aria-label="Close menu" className="rounded p-1 text-ink-soft hover:bg-surface-grey">
             <CloseIcon className="h-6 w-6" />
           </button>
         </div>
@@ -211,6 +220,8 @@ function MobilePanel({ onClose }: { onClose: () => void }) {
 }
 
 export default function SiteHeader() {
+  const ready = useHydrated();
+  const trigger = useRef<HTMLButtonElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -277,6 +288,9 @@ export default function SiteHeader() {
               Apply
             </Link>
             <button
+              ref={trigger}
+              disabled={!ready}
+              aria-expanded={mobileOpen}
               onClick={() => setMobileOpen(true)}
               className="rounded-md p-2 text-navy hover:bg-crimson-50 xl:hidden"
               aria-label="Open menu"
@@ -314,7 +328,10 @@ export default function SiteHeader() {
           matters — where it's *called* from does not. */}
       {mobileOpen &&
         typeof document !== "undefined" &&
-        createPortal(<MobilePanel onClose={() => setMobileOpen(false)} />, document.body)}
+        createPortal(<MobilePanel onClose={() => {
+          setMobileOpen(false);
+          trigger.current?.focus({ preventScroll: true });
+        }} />, document.body)}
     </motion.header>
   );
 }

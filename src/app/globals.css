@@ -5,6 +5,9 @@
 /* Design system v2 — premium black/gold/ivory. See docs/DESIGN-SPEC.md.
    Names keep historical provenance; values are the v2 palette. */
 :root {
+  --font-inter: "Inter Variable";
+  --font-manrope: "Manrope Variable";
+  --font-fraunces: "Fraunces Variable";
   --e-global-color-primary: #0b0b0c;
   --e-global-color-accent: #f5b800;
   --e-global-color-secondary: #0b0b0c;

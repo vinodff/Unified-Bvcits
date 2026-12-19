@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { publishedHref } from "@/data/legacy-index";
 import PageBanner from "@/components/ui/PageBanner";
 import SectionHeader from "@/components/ui/SectionHeader";
 import {
@@ -63,7 +64,7 @@ export default function PlacementsPage() {
           <Stagger className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" gap={0.06}>
             {subLinks.map(([label, slug, desc, Icon]) => (
               <StaggerItem key={slug}>
-                <Link href={`/placements-cell/${slug}`} className="block h-full">
+                <Link href={publishedHref(`/placements-cell/${slug}`)} className="block h-full">
                   <SpotlightCard className="flex h-full flex-col rounded-2xl border border-surface-border bg-white p-6 shadow-card transition-colors hover:border-crimson/25">
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gold-50 text-gold-600 transition-colors group-hover:bg-gold group-hover:text-black">
                       <Icon className="h-5 w-5" />

@@ -7,7 +7,7 @@ import { verifyCandidate } from "./verify";
 
 type Board = readonly [provider: "greenhouse" | "lever" | "ashby", slug: string, employer: string];
 
-const BOARDS: readonly Board[] = [
+export const BOARDS: readonly Board[] = [
   ["greenhouse", "enterpret", "Enterpret"],
   ["lever", "Wayground", "Wayground"],
   ["ashby", "airbound", "Airbound"],

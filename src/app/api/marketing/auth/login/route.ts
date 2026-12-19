@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { login, logout, requireAdmin, isDevMode } from "@/lib/marketing/auth";
+import { login, requireAdmin, isDevMode } from "@/lib/marketing/auth";
 
 export const dynamic = "force-dynamic";
 

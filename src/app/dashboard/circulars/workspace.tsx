@@ -1,45 +1,32 @@
 import Link from "next/link";
+import { BookOpen, ClipboardCheck, History, Plus, CalendarClock } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Listen } from "@/components/bridge/Listen";
 import { bridgeLang, requireBridgePage } from "@/lib/bridge/server";
+import { collegeRoster } from "@/lib/bridge/college";
+import { emailLive } from "@/lib/bridge/email";
+import { telegramLive } from "@/lib/bridge/telegram";
 import { BridgeError, tri, type BridgeRole, type Lang } from "@/lib/bridge/shared";
-import { circularHistory, listCirculars, listPublished, type Circular, type Stage } from "@/lib/bridge/circulars";
+import { circularDeliveries, circularHistory, circularRevision, listCirculars, listPublished, type Circular } from "@/lib/bridge/circulars";
 import { CircularControls } from "./controls";
+import { CircularRefresh } from "./refresh";
+import { formatDate, historyLink, root, StageLabel, TelegramStatus } from "./summary";
+import { HistoryList } from "./history/list";
 
-type View = "published" | "request" | "review" | "history" | "schedule";
+type View = "published" | "request" | "create" | "review" | "history" | "schedule";
 const access: Record<View, BridgeRole[]> = {
   published: ["student", "staff", "hod", "admin"],
-  request: ["staff"], review: ["hod"], schedule: ["admin"],
+  review: ["hod"], schedule: ["admin"],
   history: ["staff", "hod", "admin"],
+  request: ["staff"], create: ["hod"],
 };
 
-const root = "/dashboard/circulars";
-const historyLink = (id: string) => root + "/history?id=" + id;
 const card = "min-w-0 space-y-4 rounded-2xl border border-surface-border bg-white p-4 shadow-card [overflow-wrap:anywhere] sm:p-6";
-
-function formatDate(value: string, lang: Lang) {
-  return new Intl.DateTimeFormat(lang + "-IN", {
-    dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata",
-  }).format(new Date(value)) + " IST";
-}
-
-function StageLabel({ stage, lang }: { stage: Stage; lang: Lang }) {
-  const names = {
-    pending: tri(lang, "Awaiting HOD", "ఆమోదం కోసం", "अनुमोदन की प्रतीक्षा"),
-    approved: tri(lang, "Approved", "ఆమోదించారు", "अनुमोदित"),
-    rejected: tri(lang, "Rejected", "తిరస్కరించారు", "अस्वीकृत"),
-    scheduled: tri(lang, "Scheduled", "సమయం నిర్ణయించారు", "समय तय है"),
-    published: tri(lang, "Published", "ప్రచురితమైంది", "प्रकाशित"),
-  };
-  const tone = stage === "rejected" ? "bg-red-50 text-red-800"
-    : stage === "pending" ? "bg-amber-50 text-amber-900"
-    : stage === "scheduled" ? "bg-blue-50 text-blue-800" : "bg-emerald-50 text-emerald-800";
-  return <span className={`rounded-full px-3 py-1 text-xs font-semibold ${tone}`}>{names[stage]}</span>;
-}
 
 function Timeline({ rows, lang }: { rows: Circular[]; lang: Lang }) {
   const t = (en: string, te: string, hi: string) => tri(lang, en, te, hi);
   const events = {
+    create: t("Created by HOD and sent to admin", "విభాగాధిపతి రాసి నిర్వాహకులకు పంపారు", "विभागाध्यक्ष ने बनाकर प्रशासक को भेजा"),
     request: t("Draft submitted", "ముసాయిదా సమర్పించారు", "मसौदा भेजा"),
     edit: t("Edited", "సవరించారు", "संपादित"),
     resubmit: t("Resubmitted", "మళ్లీ సమర్పించారు", "दोबारा भेजा"),
@@ -85,17 +72,29 @@ export async function CircularWorkspace({ view, id }: { view: View; id?: string 
   const titles = {
     published: t("Published circulars", "ప్రచురించిన సర్క్యులర్లు", "प्रकाशित परिपत्र"),
     request: t("Request a circular", "సర్క్యులర్ కోరండి", "परिपत्र का अनुरोध"),
-    review: t("Review circulars", "సర్క్యులర్ల సమీక్ష", "परिपत्र समीक्षा"),
+    create: t("Create circular", "సర్క్యులర్ రాయండి", "परिपत्र बनाएँ"),
+    review: t("Review staff requests", "సిబ్బంది అభ్యర్థనల సమీక్ష", "कर्मचारियों के अनुरोध जाँचें"),
     schedule: t("Schedule publication", "ప్రచురణ సమయం", "प्रकाशन तय करें"),
     history: t("Circular history", "సర్క్యులర్ చరిత్ర", "परिपत्र इतिहास"),
   };
   const hints = {
-    published: t("Official notices approved by the head of department.", "విభాగాధిపతి ఆమోదించిన అధికారిక నోటీసులు.", "विभागाध्यक्ष द्वारा अनुमोदित आधिकारिक सूचनाएँ।"),
+    published: t("Read or listen to the notices students can see, newest first.", "విద్యార్థులకు అందిన నోటీసులను చదవండి లేదా వినండి. తాజావి ముందుగా ఉంటాయి.", "विद्यार्थियों के लिए प्रकाशित सूचनाएँ पढ़ें या सुनें। नई सूचनाएँ पहले दिखती हैं।"),
+    create: t("Write a notice for your department. Preview the final copy and send it directly to the admin for publication.", "విభాగానికి నోటీసు రాయండి. తుది ప్రతిని చూసి ప్రచురణకు నేరుగా నిర్వాహకులకు పంపండి.", "विभाग की सूचना लिखें। अंतिम प्रति जाँचकर सीधे प्रशासक को प्रकाशन के लिए भेजें।"),
     request: t("Describe the notice. The draft will use the college format and go to your HOD for review.", "నోటీసు వివరాలు రాయండి. కళాశాల నమూనాలో ముసాయిదా మీ విభాగాధిపతికి వెళ్తుంది.", "विवरण लिखें। कॉलेज के प्रारूप में मसौदा समीक्षा के लिए आपके विभागाध्यक्ष को जाएगा।"),
-    review: t("Check the original request, edit the wording and approve the final copy or return it with a reason.", "అసలు అభ్యర్థన చూసి సవరించండి. తుది ప్రతిని ఆమోదించండి లేదా కారణంతో తిరస్కరించండి.", "मूल अनुरोध जाँचें। अंतिम प्रति संपादित करके मंज़ूर करें या कारण सहित लौटाएँ।"),
-    schedule: t("Only approved copies can be published. Publication also adds a message to the Telegram queue.", "ఆమోదించిన ప్రతులు మాత్రమే ప్రచురించవచ్చు. టెలిగ్రామ్ పంపిణీ వరుసకు కూడా సందేశం చేరుతుంది.", "केवल स्वीकृत प्रतियाँ प्रकाशित होती हैं। संदेश टेलीग्राम कतार में भी जाता है।"),
-    history: t("Open a circular to see every revision and decision.", "ప్రతి మార్పు, నిర్ణయం చూడటానికి సర్క్యులర్ తెరవండి.", "हर बदलाव और निर्णय देखने के लिए परिपत्र खोलें।"),
+    review: t("Edit pending staff drafts, approve them for admin publication or return them with a reason.", "పెండింగ్‌లో ఉన్న సిబ్బంది ముసాయిదాలను సవరించి ప్రచురణకు ఆమోదించండి లేదా కారణంతో తిరిగి పంపండి.", "लंबित मसौदे संपादित करें, प्रकाशन के लिए मंज़ूर करें या कारण सहित लौटाएँ।"),
+    schedule: t("Publish HOD-approved notices now or schedule them. Publication queues Telegram and student email delivery.", "ఆమోదించిన సర్క్యులర్లను ఇప్పుడే ప్రచురించండి లేదా సమయం నిర్ణయించండి. ప్రచురణతో టెలిగ్రామ్, ఈమెయిల్ పంపిణీ మొదలవుతుంది.", "स्वीकृत सूचनाएँ अभी प्रकाशित करें या समय तय करें। प्रकाशन के बाद टेलीग्राम और ईमेल भेजे जाते हैं।"),
+    history: t("Track each circular from the first draft to publication. Open a record to see who changed it and when.", "ముసాయిదా నుంచి ప్రచురణ వరకు స్థితిని, ఎవరు ఎప్పుడు మార్చారో చూడండి.", "मसौदे से प्रकाशन तक की स्थिति देखें। किसने कब बदलाव किया, जानने के लिए रिकॉर्ड खोलें।"),
   };
+  const composing = view === "create" || view === "request";
+  const tools = {
+    published: { icon: BookOpen, label: t("Published", "ప్రచురించినవి", "प्रकाशित") },
+    review: { icon: ClipboardCheck, label: t("Staff requests", "అభ్యర్థనలు", "कर्मचारी अनुरोध") },
+    history: { icon: History, label: t("History", "చరిత్ర", "इतिहास") },
+    schedule: { icon: CalendarClock, label: t("Publish & schedule", "ప్రచురణ", "प्रकाशन") },
+    request: { icon: Plus, label: titles.request },
+    create: { icon: Plus, label: titles.create },
+  };
+  const revision = circularRevision(actor);
   let history: Circular[] = [];
   if (id) {
     try {
@@ -107,27 +106,36 @@ export async function CircularWorkspace({ view, id }: { view: View; id?: string 
   }
   const published = view === "published" ? listPublished(actor) : [];
   const drafts = id ? history.slice(0, 1)
-    : view === "request" || view === "published" ? []
+    : composing || view === "published" ? []
     : listCirculars(actor, view);
   const detail = !!id || view !== "history";
+  const roster = actor.role === "admin" && emailLive() && telegramLive() ? collegeRoster() : [];
+  const deliveries = circularDeliveries(actor, [
+    ...published.map(row => row.id),
+    ...drafts.filter(row => row.stage === "published").map(row => row.id),
+  ]);
   return (
-    <div className="max-w-4xl space-y-5">
+    <div className="mx-auto max-w-5xl space-y-6" data-circular-view={view}>
+      {!composing && <CircularRefresh revision={revision} />}
+      {actor.role !== "student" && (
+        <nav aria-label={t("Circular tools", "సర్క్యులర్ సాధనాలు", "परिपत्र उपकरण")} className="circular-tools">
+          {(Object.keys(access) as View[]).filter(key => access[key].includes(actor.role)).map(key => {
+            const { icon: Icon, label } = tools[key];
+            return <Link key={key} href={key === "published" ? root : root + "/" + key}
+              aria-current={key === view ? "page" : undefined} className={key === "request" || key === "create" ? "circular-new" : undefined}>
+              <Icon aria-hidden size={17} />{label}
+            </Link>;
+          })}
+        </nav>
+      )}
       <div className="space-y-2">
         <h1 className="text-2xl font-bold text-navy">{titles[view]}</h1>
         {!id && <p className="text-sm text-ink-soft">{hints[view]}</p>}
+        {id && <Link href={root + "/history"} className="inline-block text-sm font-semibold underline underline-offset-4">
+          ← {t("All records","అన్ని రికార్డులు","सभी रिकॉर्ड")}
+        </Link>}
       </div>
-      {actor.role !== "student" && (
-        <nav aria-label={t("Circular tools", "సర్క్యులర్ సాధనాలు", "परिपत्र उपकरण")} className="flex flex-wrap gap-2">
-          {(Object.keys(access) as View[]).filter(key => access[key].includes(actor.role)).map(key => (
-            <Link key={key} href={key === "published" ? root : root + "/" + key}
-              aria-current={!id && key === view ? "page" : undefined}
-              className="rounded-full border border-surface-border bg-white px-3 py-2 text-sm font-semibold hover:border-amber-500 aria-[current=page]:bg-ink aria-[current=page]:text-white">
-              {titles[key]}
-            </Link>
-          ))}
-        </nav>
-      )}
-      {view === "request" && <section className={card}>
+      {composing && <section className={card}>
         {actor.department ? (
           <>
             <p className="text-sm font-semibold text-ink">{t("Department", "విభాగం", "विभाग")} · {actor.department}</p>
@@ -135,30 +143,39 @@ export async function CircularWorkspace({ view, id }: { view: View; id?: string 
           </>
         ) : <p>{t("Ask an administrator to assign your department.", "మీ విభాగాన్ని కేటాయించమని నిర్వాహకులను అడగండి.", "प्रशासक से अपना विभाग तय करवाएँ।")}</p>}
       </section>}
-      {view !== "request" && !drafts.length && !published.length && (
+      {!composing && !drafts.length && !published.length && (
         <p className="rounded-2xl border border-dashed border-stone-300 bg-white p-6 text-sm text-ink-soft">
-          {view === "review" ? t("No drafts awaiting review.", "సమీక్ష కోసం ముసాయిదాలు లేవు.", "कोई मसौदा समीक्षा के लिए नहीं है।")
+          {view === "review" ? t("No drafts awaiting review. New requests from your department’s staff will appear here.", "సిబ్బంది కొత్త అభ్యర్థనలు ఇక్కడ కనిపిస్తాయి. ప్రస్తుతం ఏవీ లేవు.", "अभी कोई लंबित मसौदा नहीं है। विभाग के नए अनुरोध यहाँ दिखेंगे।")
             : view === "schedule" ? t("No approved circulars waiting for publication.", "ప్రచురణ కోసం ఆమోదించిన సర్క్యులర్లు లేవు.", "प्रकाशन के लिए कोई स्वीकृत परिपत्र लंबित नहीं है।")
+            : view === "published" ? t("No published circulars yet.", "ఇంకా సర్క్యులర్లు ప్రచురించలేదు.", "अभी कोई परिपत्र प्रकाशित नहीं हुआ है।")
             : t("No circulars to show yet.", "ఇంకా సర్క్యులర్లు లేవు.", "अभी कोई परिपत्र नहीं है।")}
         </p>
       )}
       {published.map(row => (
-        <article key={row.id} className={card}>
-          <p className="text-sm text-ink-soft">{row.department} · {formatDate(row.updatedAt, lang)}</p>
+        <article key={row.id} id={row.id} className={card + " scroll-mt-4 target:border-amber-500"}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-ink-soft">{row.department} · {formatDate(row.updatedAt, lang)}</p>
+            <TelegramStatus status={deliveries.get(row.id)} lang={lang} />
+          </div>
           <h2 className="text-lg font-bold text-navy">{row.title}</h2>
           <p className="whitespace-pre-wrap text-sm leading-6 text-ink">{row.body}</p>
-          <Listen lang={lang} text={row.title + ". " + row.body} />
+          <Listen lang={lang} text={row.title + ". " + row.body} hosted />
         </article>
       ))}
-      {drafts.map(row => (
-        <article key={row.id + row.version} className={card}>
+      {!detail && drafts.length > 0 && <HistoryList lang={lang} rows={drafts.map(row => ({
+        id: row.id, title: row.title, department: row.department, version: row.version, stage: row.stage,
+        date: formatDate(row.updatedAt, lang), actorName: row.actorName, status: deliveries.get(row.id),
+      }))} />}
+      {detail && drafts.map(row => (
+        <article key={row.id + row.version} id={row.id} className={card + " scroll-mt-4 target:border-amber-500"}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm text-ink-soft">{row.department} · {formatDate(row.updatedAt, lang)}</span>
             <StageLabel stage={row.stage} lang={lang} />
           </div>
           <h2 className="text-lg font-bold text-navy"><Link className="hover:underline" href={historyLink(row.id)}>{row.title}</Link></h2>
-          {detail && (
-            <>
+          <TelegramStatus status={deliveries.get(row.id)} lang={lang} />
+          <div className="space-y-4">
+              {row.action === "create" && <p className="text-sm font-medium text-ink-soft">{row.actorName} · {t("Sent to admin for publication","నిర్వాహకులకు ప్రచురణ కోసం పంపారు","प्रकाशन के लिए प्रशासक को भेजा")}</p>}
               {row.action === "request" && <details className="rounded-lg bg-stone-50 p-3 text-sm">
                 <summary className="cursor-pointer font-semibold">
                   {t("Original request", "అసలు అభ్యర్థన", "मूल अनुरोध")} · {row.method === "gemini" ? t("AI draft · Gemini", "AI ముసాయిదా · Gemini", "AI मसौदा · Gemini")
@@ -175,11 +192,16 @@ export async function CircularWorkspace({ view, id }: { view: View; id?: string 
                 {t("Scheduled for", "నిర్ణయించిన సమయం", "प्रकाशन का समय")} · {formatDate(row.publishAt, lang)}
               </p>}
               <Listen lang={lang} text={row.title + ". " + row.body + (row.stage === "rejected" ? ". " + row.note : "")} />
-              <CircularControls lang={lang} role={actor.role} row={{
+              {(view !== "history" || actor.role === "staff") && !(actor.role === "hod" && row.author === actor.id) &&
+                <CircularControls lang={lang} role={actor.role}
+                collegeCount={roster.filter(person => person.department === row.department).length} row={{
                 id: row.id, title: row.title, body: row.body, version: row.version, stage: row.stage, publishAt: row.publishAt,
-              }} />
-            </>
-          )}
+              }} />}
+              {view === "history" && actor.role === "hod" && row.stage === "pending" && row.author !== actor.id &&
+                <Link className="btn btn-primary" href={root + "/review#" + row.id}>{titles.review} →</Link>}
+              {view === "history" && actor.role === "admin" && (row.stage === "approved" || row.stage === "scheduled") &&
+                <Link className="btn btn-primary" href={root + "/schedule#" + row.id}>{tools.schedule.label} →</Link>}
+          </div>
           {!id && <Link href={historyLink(row.id)} className="inline-block text-sm font-semibold text-ink underline underline-offset-4">
             {t("View history", "చరిత్ర చూడండి", "इतिहास देखें")} →
           </Link>}

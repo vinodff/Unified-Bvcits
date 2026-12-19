@@ -1,5 +1,8 @@
 import "server-only";
+import { createHash } from "node:crypto";
+import { collegeRoster } from "./college";
 import { audit, bridgeDb } from "./db";
+import { telegramLive } from "./telegram";
 
 /**
  * Email notifications through Resend.
@@ -26,7 +29,7 @@ export interface MailInput {
 
 export interface MailRow extends MailInput {
   created: string;
-  channel: "resend" | "sandbox";
+  channel: "resend" | "college" | "sandbox";
   delivered: string | null;
   failed: string | null;
   attempts: number;
@@ -50,6 +53,10 @@ export function mailStore() {
       created TEXT NOT NULL, done TEXT, detail TEXT NOT NULL DEFAULT '',
       PRIMARY KEY (source, source_id)
     );
+    CREATE TABLE IF NOT EXISTS bridge_circular_targets (
+      source_id TEXT NOT NULL, department TEXT NOT NULL, email TEXT NOT NULL,
+      mail_key TEXT NOT NULL UNIQUE, PRIMARY KEY (source_id, email)
+    );
     CREATE TABLE IF NOT EXISTS bridge_mail_seen (
       student_id TEXT NOT NULL, opportunity_id TEXT NOT NULL, created TEXT NOT NULL,
       PRIMARY KEY (student_id, opportunity_id)
@@ -68,8 +75,11 @@ export function validEmail(value: unknown): value is string {
 }
 
 /** Enough to recognise an address in the audit log without publishing it. */
-export function maskEmail(value: string) {
+export function maskEmail(value: string, showRollSuffix = false) {
   const [user = "", domain = ""] = value.split("@");
+  if (showRollSuffix && user.length >= 6 && domain === "bvcits.edu.in") {
+    return "***" + user.slice(-2) + "@" + domain;
+  }
   return (user.slice(0, 1) || "?") + "***@" + domain;
 }
 
@@ -86,10 +96,15 @@ export function appUrl(path: string) {
 /** Queue one email. Returns false for an invalid address or a key that was already queued. */
 export function queueMail(mail: MailInput, now = new Date()): boolean {
   if (!validEmail(mail.to) || !mail.key) return false;
-  const result = mailStore().prepare(`INSERT OR IGNORE INTO bridge_mail
+  const db = mailStore();
+  const direct = mail.kind === "circular" && db.prepare(
+    "SELECT 1 FROM bridge_circular_targets WHERE mail_key=? AND email=?"
+  ).get(mail.key, mail.to.toLowerCase());
+  const channel = !emailLive() ? "sandbox" : direct ? "college" : "resend";
+  const result = db.prepare(`INSERT OR IGNORE INTO bridge_mail
     (key,kind,to_email,subject,text,html,created,channel) VALUES (?,?,?,?,?,?,?,?)`)
     .run(mail.key.slice(0, 200), mail.kind, mail.to.toLowerCase(), mail.subject.slice(0, 200),
-      mail.text.slice(0, 20_000), mail.html.slice(0, 60_000), now.toISOString(), emailLive() ? "resend" : "sandbox");
+      mail.text.slice(0, 20_000), mail.html.slice(0, 60_000), now.toISOString(), channel);
   return result.changes === 1;
 }
 
@@ -99,8 +114,22 @@ export function mailQueued(key: string) {
 
 /** Ask the worker to email an announcement or circular once it is published. */
 export function requestMail(source: "announcement" | "circular", sourceId: string, requestedBy: string | null, now = new Date()) {
-  mailStore().prepare(`INSERT OR IGNORE INTO bridge_mail_requests (source,source_id,requested_by,created)
+  const db = mailStore();
+  const created = db.prepare(`INSERT OR IGNORE INTO bridge_mail_requests (source,source_id,requested_by,created)
     VALUES (?,?,?,?)`).run(source, sourceId, requestedBy, now.toISOString());
+  if (!created.changes || source !== "circular" || !emailLive() || !telegramLive()) return;
+  // Snapshot only the live Telegram publication's audience in the publication
+  // transaction. Adding an address later cannot send it an older circular.
+  const key = "circular:" + sourceId;
+  const route = db.prepare("SELECT department FROM bridge_routes WHERE key=? AND channel='telegram'").get(key);
+  if (!route) return;
+  const insert = db.prepare(`INSERT OR IGNORE INTO bridge_circular_targets
+    (source_id, department, email, mail_key) VALUES (?,?,?,?)`);
+  for (const recipient of collegeRoster()) {
+    if (recipient.department !== route.department) continue;
+    const addressKey = createHash("sha256").update(recipient.email).digest("hex");
+    insert.run(sourceId, recipient.department, recipient.email, key + ":college:" + addressKey);
+  }
 }
 
 export class MailError extends Error {
@@ -113,14 +142,23 @@ export type Sender = (row: MailRow) => Promise<string>;
 
 /**
  * One Resend API call. The key never appears in logs or errors.
- * CAMPUS_EMAIL_REDIRECT sends every message to one test inbox, so demo accounts
- * (example.com addresses) never cause a bounce and no real student is emailed.
+ * CAMPUS_EMAIL_REDIRECT still covers all ordinary demo mail. Direct delivery
+ * requires both the publication snapshot and current college membership.
  */
 export async function resendSend(row: MailRow, fetcher: typeof fetch = fetch): Promise<string> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) throw new MailError("RESEND_API_KEY is not set", false);
   const from = process.env.CAMPUS_EMAIL_FROM?.trim() || "BVCITS CampusBridge <onboarding@resend.dev>";
-  const redirect = process.env.CAMPUS_EMAIL_REDIRECT?.trim();
+  if (row.channel === "college") {
+    const target = mailStore().prepare(
+      "SELECT department FROM bridge_circular_targets WHERE mail_key=? AND email=?"
+    ).get(row.key, row.to);
+    if (!emailLive() || !telegramLive() || row.kind !== "circular" || !target ||
+        !collegeRoster().some(person => person.email === row.to && person.department === target.department)) {
+      throw new MailError("College recipient no longer authorized", true);
+    }
+  }
+  const redirect = row.channel === "college" ? undefined : process.env.CAMPUS_EMAIL_REDIRECT?.trim();
   const redirected = validEmail(redirect) && redirect.toLowerCase() !== row.to.toLowerCase();
   const note = redirected ? `Demo copy · addressed to ${maskEmail(row.to)}` : "";
   let response: Response;
@@ -164,14 +202,14 @@ function toRow(row: Record<string, unknown>): MailRow {
   return {
     key: String(row.key), kind: String(row.kind) as MailKind, to: String(row.to_email),
     subject: String(row.subject), text: String(row.text), html: String(row.html),
-    created: String(row.created), channel: row.channel === "resend" ? "resend" : "sandbox",
+    created: String(row.created), channel: row.channel === "college" || row.channel === "resend" ? row.channel : "sandbox",
     delivered: row.delivered ? String(row.delivered) : null, failed: row.failed ? String(row.failed) : null,
     attempts: Number(row.attempts),
   };
 }
 
 /** Deliver due mail. Returns how many messages were sent (or recorded in the sandbox). */
-export async function deliverMail(now = new Date(), send: Sender = row => resendSend(row)) {
+export async function deliverMail(now = new Date(), send: Sender = row => resendSend(row), onlyKey?: string) {
   const db = mailStore();
   const channel = emailLive() ? "resend" : "sandbox";
   let room = 8;
@@ -179,12 +217,14 @@ export async function deliverMail(now = new Date(), send: Sender = row => resend
     // Stay inside the free plan (100 emails a day): count the last 24 hours.
     const since = new Date(now.getTime() - 86_400_000).toISOString();
     const sent = Number(db.prepare(`SELECT count(*) AS n FROM bridge_mail
-      WHERE channel='resend' AND delivered >= ?`).get(since)?.n ?? 0);
+      WHERE channel IN ('resend','college') AND delivered >= ?`).get(since)?.n ?? 0);
     room = Math.min(room, dailyLimit() - sent);
     if (room <= 0) return 0;
   }
+  const directChannel = channel === "resend" && telegramLive() ? "college" : channel;
   const due = db.prepare(`SELECT * FROM bridge_mail WHERE delivered IS NULL AND failed IS NULL
-    AND channel=? AND next_try<=? ORDER BY created LIMIT ?`).all(channel, now.getTime(), room);
+    AND channel IN (?,?) AND next_try<=? AND (? IS NULL OR key=?) ORDER BY created LIMIT ?`)
+    .all(channel, directChannel, now.getTime(), onlyKey ?? null, onlyKey ?? null, room);
   let delivered = 0;
   for (const raw of due) {
     const row = toRow(raw);
@@ -224,7 +264,7 @@ export async function deliverMail(now = new Date(), send: Sender = row => resend
 export function recentMail(limit = 30) {
   return mailStore().prepare(`SELECT key,kind,to_email,subject,created,channel,delivered,failed,attempts
     FROM bridge_mail ORDER BY created DESC LIMIT ?`).all(limit).map(row => ({
-      key: String(row.key), kind: String(row.kind), to: maskEmail(String(row.to_email)),
+    key: String(row.key), kind: String(row.kind), to: maskEmail(String(row.to_email), row.channel === "college"),
       subject: String(row.subject), created: String(row.created), channel: String(row.channel),
       delivered: row.delivered ? String(row.delivered) : null, failed: row.failed ? String(row.failed) : null,
       attempts: Number(row.attempts),
@@ -233,7 +273,7 @@ export function recentMail(limit = 30) {
 
 export function mailCounts() {
   const row = mailStore().prepare(`SELECT
-    sum(delivered IS NOT NULL AND channel='resend') AS sent,
+    sum(delivered IS NOT NULL AND channel IN ('resend','college')) AS sent,
     sum(delivered IS NOT NULL AND channel='sandbox') AS sandbox,
     sum(delivered IS NULL AND failed IS NULL) AS queued,
     sum(failed IS NOT NULL) AS failed FROM bridge_mail`).get();

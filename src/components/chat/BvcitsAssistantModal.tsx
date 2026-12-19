@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import {
   X,
@@ -15,6 +16,8 @@ import {
   RotateCcw,
   PhoneOff,
   AudioLines,
+  MapPinned,
+  ArrowRight,
 } from "lucide-react";
 import BvcitsAiAvatar from "./BvcitsAiAvatar";
 import {
@@ -28,13 +31,16 @@ import {
 } from "./ChatActionCards";
 import {
   EMPTY_CONTEXT,
-  processQuery,
   welcomeReply,
   type ActionCard,
   type ConversationContext,
   type QuickReply,
 } from "@/lib/campus-agent";
-import { useCampusVoice, type VoiceLang, type VoiceNotice } from "@/lib/useCampusVoice";
+import { answerAssistant } from "@/lib/bridge/assistant";
+import { useCampusVoice, type VoiceNotice } from "@/lib/useCampusVoice";
+import type { Lang as ChatLang } from "@/lib/bridge/shared";
+import { SPEECH_LANG } from "@/lib/campus-agent/language";
+import { campusMapAnswer } from "@/lib/campus-agent/map";
 import type { HodInfo } from "@/data/bvcits-bot-knowledge";
 
 interface ChatMessage {
@@ -50,6 +56,8 @@ interface ChatMessage {
   spokenEn?: string;
   spokenHi?: string;
   actionCards?: ActionCard[];
+  /** Replay a locally resolved route without reloading the map. */
+  mapHref?: string;
   quickReplies?: QuickReply[];
   /** The college records this answer comes from (R3 citations). */
   citations?: { title: string; url: string }[];
@@ -57,17 +65,6 @@ interface ChatMessage {
   handoff?: { office: string; phone: string; email: string };
   timestamp: string;
 }
-
-type ChatLang = "te" | "en" | "hi";
-
-/** The app-wide language choice (header switcher), so the chat opens in the same language. */
-function cookieLang(): ChatLang {
-  if (typeof document === "undefined") return "te";
-  const value = document.cookie.match(/(?:^|;\s*)campus_lang=(te|en|hi)/)?.[1];
-  return value === "en" || value === "hi" ? value : "te";
-}
-
-const SPEECH_LANG: Record<ChatLang, VoiceLang> = { te: "te-IN", en: "en-IN", hi: "hi-IN" };
 
 /** Shape returned by /api/assistant. */
 interface AssistantResponse {
@@ -204,25 +201,28 @@ const NOTICE_TEXT: Record<VoiceNotice, { te: string; en: string; hi: string }> =
   },
 };
 
-function timestamp(lang: ChatLang = "en"): string {
-  const locale = lang === "te" ? "te-IN" : lang === "hi" ? "hi-IN" : "en-IN";
-  return new Date().toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+function timestamp(lang: ChatLang): string {
+  return new Date().toLocaleTimeString(SPEECH_LANG[lang], { hour: "2-digit", minute: "2-digit" });
 }
 
 export default function BvcitsAssistantModal({
   isOpen,
   onClose,
+  preferredLang,
+  onLanguageChange,
 }: {
   isOpen: boolean;
   onClose: () => void;
+  preferredLang: ChatLang;
+  onLanguageChange: (lang: ChatLang) => void;
 }) {
+  const router = useRouter();
+  const onMap = usePathname() === "/campus-map";
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState("");
-  const [preferredLang, setPreferredLang] = useState<ChatLang>("te");
   /** Pick the string for the current language; Hindi falls back to English where no Hindi exists. */
   const L = (te: string, en: string, hi?: string) => (preferredLang === "te" ? te : preferredLang === "hi" ? hi ?? en : en);
-  /** Cards and chips are written in Telugu and English only. */
-  const cardLang: "te" | "en" = preferredLang === "te" ? "te" : "en";
+  const cardLang = preferredLang;
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [isTyping, setIsTyping] = useState(false);
   const [notice, setNotice] = useState<VoiceNotice | null>(null);
@@ -231,8 +231,6 @@ export default function BvcitsAssistantModal({
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   /** Conversation memory, so follow-ups keep the department in scope. */
   const contextRef = useRef<ConversationContext>(EMPTY_CONTEXT);
-  /** Recent turns sent to the model so its replies follow the thread. */
-  const historyRef = useRef<{ role: "user" | "model"; text: string }[]>([]);
   /** Read inside the voice callback, which is registered once. */
   const langRef = useRef(preferredLang);
   const voiceEnabledRef = useRef(voiceEnabled);
@@ -243,6 +241,38 @@ export default function BvcitsAssistantModal({
    * talking into a closed window.
    */
   const isOpenRef = useRef(isOpen);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    const dialog = dialogRef.current;
+    const trigger = document.activeElement;
+    dialog?.focus({ preventScroll: true });
+    return () => {
+      // Directions may have already transferred focus to the map.
+      if (dialog?.contains(document.activeElement) && trigger instanceof HTMLElement && trigger.isConnected)
+        trigger.focus({ preventScroll: true });
+    };
+  }, [isOpen]);
+
+  function handleDialogKey(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onClose();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const controls = [...event.currentTarget.querySelectorAll<HTMLElement>(
+      'a[href], button:enabled, input:enabled, textarea:enabled, select:enabled, [tabindex="0"]',
+    )].filter(el => el.tabIndex >= 0 && el.getClientRects().length > 0);
+    const first = controls[0], last = controls[controls.length - 1];
+    if (event.shiftKey && (event.target === first || event.target === event.currentTarget)) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && event.target === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  }
 
   useEffect(() => {
     langRef.current = preferredLang;
@@ -295,11 +325,6 @@ export default function BvcitsAssistantModal({
     setLanguage(SPEECH_LANG[preferredLang]);
   }, [preferredLang, setLanguage]);
 
-  // Open in the language chosen in the app header.
-  useEffect(() => {
-    if (isOpen) setPreferredLang(cookieLang());
-  }, [isOpen]);
-
   useEffect(() => {
     conversationModeRef.current = conversationMode;
   }, [conversationMode]);
@@ -308,7 +333,6 @@ export default function BvcitsAssistantModal({
   const seedWelcome = useCallback(() => {
     const welcome = welcomeReply();
     contextRef.current = EMPTY_CONTEXT;
-    historyRef.current = [];
     setMessages([
       {
         id: "msg-welcome",
@@ -339,8 +363,7 @@ export default function BvcitsAssistantModal({
   }, [isOpen, stopConversation]);
 
   /**
-   * Asks the server for a naturally-phrased answer. Falls back to the local engine on any
-   * failure, so the assistant still answers with no network, no API key, or a failing model.
+   * Uses the server for current records and the same bundled records when it is offline.
    */
   const resolveAnswer = useCallback(async (query: string): Promise<AssistantResponse> => {
     try {
@@ -351,24 +374,22 @@ export default function BvcitsAssistantModal({
           query,
           language: langRef.current,
           context: contextRef.current,
-          history: historyRef.current,
         }),
       });
       if (!response.ok) throw new Error(`assistant responded ${response.status}`);
       return (await response.json()) as AssistantResponse;
     } catch {
-      const { reply, context } = processQuery(query, contextRef.current);
-      return {
-        replyTelugu: reply.replyTelugu,
-        replyEnglish: reply.replyEnglish,
-        spokenTelugu: reply.spokenTelugu,
-        spokenEnglish: reply.spokenEnglish,
-        actionCards: reply.actionCards,
-        quickReplies: reply.quickReplies,
-        context,
-      };
+      return answerAssistant(query, langRef.current, contextRef.current);
     }
   }, []);
+
+  const openMap = useCallback((href: string) => {
+    isOpenRef.current = false;
+    stopConversation();
+    onClose();
+    if (onMap) window.dispatchEvent(new CustomEvent("bvcits:map-route", { detail: href }));
+    else router.push(href);
+  }, [onClose, onMap, router, stopConversation]);
 
   const handleSend = useCallback(
     async (rawText: string, opts?: { viaVoice?: boolean }) => {
@@ -398,16 +419,13 @@ export default function BvcitsAssistantModal({
       setInputText("");
       setIsTyping(true);
 
-      const answer = await resolveAnswer(query);
+      // Both typed messages and final speech transcripts arrive here. Resolve directions
+      // locally and never use a URL supplied by a remote model for automatic navigation.
+      const map = campusMapAnswer(query, contextRef.current);
+      const answer: AssistantResponse = map ?? await resolveAnswer(query);
       contextRef.current = answer.context;
 
       const spoken = lang === "te" ? answer.spokenTelugu : lang === "hi" ? answer.spokenHindi ?? answer.spokenEnglish : answer.spokenEnglish;
-      // Keep the thread for the model, trimmed so prompt size stays bounded.
-      historyRef.current = [
-        ...historyRef.current,
-        { role: "user" as const, text: query },
-        { role: "model" as const, text: spoken },
-      ].slice(-6);
 
       setIsTyping(false);
       setMessages((prev) => [
@@ -425,7 +443,8 @@ export default function BvcitsAssistantModal({
           detailEn: answer.detailEnglish,
           spokenTe: answer.spokenTelugu,
           spokenEn: answer.spokenEnglish,
-          actionCards: answer.actionCards,
+          actionCards: map ? [] : answer.actionCards,
+          mapHref: map ? map.mapHref ?? "/campus-map" : undefined,
           quickReplies: answer.quickReplies,
           timestamp: timestamp(lang),
         },
@@ -437,6 +456,10 @@ export default function BvcitsAssistantModal({
       if (!isOpenRef.current) {
         // Panel closed while the answer was in flight — do not talk to an empty room.
         endTurn(false);
+        return;
+      }
+      if (map?.mapHref) {
+        openMap(map.mapHref);
         return;
       }
       // Typed messages must not auto-trigger voice unless the user explicitly
@@ -456,7 +479,7 @@ export default function BvcitsAssistantModal({
       // only once playback has actually finished.
       await speak(spoken, { lang: SPEECH_LANG[lang] });
     },
-    [endTurn, resolveAnswer, speak, stopSpeaking],
+    [endTurn, openMap, resolveAnswer, speak, stopSpeaking],
   );
 
   useEffect(() => {
@@ -549,6 +572,11 @@ export default function BvcitsAssistantModal({
               exit={{ opacity: 0, y: 40, scale: 0.96 }}
               transition={{ type: "spring", stiffness: 260, damping: 26 }}
               role="dialog"
+              lang={preferredLang}
+              ref={dialogRef}
+              tabIndex={-1}
+              onKeyDown={handleDialogKey}
+              data-lenis-prevent=""
               aria-modal="true"
               aria-label="BVCITS campus assistant"
               className="pointer-events-auto relative flex h-[94vh] w-full flex-col overflow-hidden rounded-t-3xl border border-gray-200 bg-white shadow-2xl sm:h-[700px] sm:w-[440px] sm:rounded-3xl"
@@ -586,7 +614,7 @@ export default function BvcitsAssistantModal({
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setPreferredLang((p) => (p === "te" ? "en" : p === "en" ? "hi" : "te"))}
+                    onClick={() => onLanguageChange(preferredLang === "en" ? "te" : preferredLang === "te" ? "hi" : "en")}
                     className="rounded-full border border-white/20 bg-white/10 px-2 py-1 text-xs font-bold hover:bg-white/20"
                     aria-label={L("భాష మార్చండి", "Switch language", "भाषा बदलें")}
                   >
@@ -652,6 +680,26 @@ export default function BvcitsAssistantModal({
                         </div>
                       </div>
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => void handleSend(onMap ? "Where is CSE?" : "Open the 3D campus map")}
+                      className="flex w-full items-center gap-3 rounded-2xl border border-gold-200 bg-gold-50 p-3 text-left text-ink transition-colors hover:bg-gold-100"
+                    >
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gold">
+                        <MapPinned aria-hidden size={21} />
+                      </span>
+                      <span className="flex-1">
+                        <span className="block text-sm font-bold">
+                          {onMap ? L("CSE బ్లాక్‌కు దారి", "Directions to CSE Block", "CSE ब्लॉक का रास्ता")
+                            : L("3D క్యాంపస్ మ్యాప్", "3D campus map", "3D कैंपस मैप")}
+                        </span>
+                        <span className="block text-xs text-stone-700">
+                          {L("“CSE ఎక్కడ?” అని అడగండి", "Try asking “Where is CSE?”", "पूछें “CSE कहाँ है?”")}
+                        </span>
+                      </span>
+                      <ArrowRight aria-hidden size={18} />
+                    </button>
 
                     <div className="grid grid-cols-2 gap-2.5 px-1">
                       {QUICK_TOPICS.map((topic) => {
@@ -763,6 +811,18 @@ export default function BvcitsAssistantModal({
                               <span className="text-[10px] text-gray-400">{msg.timestamp}</span>
                             </div>
 
+                            {msg.mapHref && (
+                              <button
+                                type="button"
+                                onClick={() => msg.mapHref && openMap(msg.mapHref)}
+                                className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl bg-gold px-4 text-sm font-bold text-ink hover:bg-gold-500"
+                              >
+                                <MapPinned aria-hidden size={18} />
+                                {msg.mapHref === "/campus-map"
+                                  ? L("3D మ్యాప్ తెరవండి", "Open 3D map", "3D मैप खोलें")
+                                  : L("మార్గం చూడండి", "Show route", "रास्ता देखें")}
+                              </button>
+                            )}
                             {msg.actionCards && msg.actionCards.length > 0 && (
                               <div className="mt-2 space-y-2">
                                 {msg.actionCards.map((card, i) => {
@@ -967,7 +1027,7 @@ export default function BvcitsAssistantModal({
       <StaffAppointmentLedgerModal
         isOpen={showStaffLedger}
         onClose={() => setShowStaffLedger(false)}
-        lang={cardLang}
+        lang={cardLang === "te" ? "te" : "en"}
       />
     </>
   );

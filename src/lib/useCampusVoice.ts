@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { chunkForSpeech } from "./speech-limits";
+import { DEFAULT_VOICE_LANGUAGE, type VoiceLang } from "./campus-agent/language";
 
 /**
  * Voice loop for the campus assistant — listen, think, speak, listen again.
@@ -28,7 +29,7 @@ import { chunkForSpeech } from "./speech-limits";
  */
 
 export type VoiceState = "idle" | "listening" | "thinking" | "speaking";
-export type VoiceLang = "te-IN" | "en-IN" | "hi-IN";
+export type { VoiceLang } from "./campus-agent/language";
 
 /** Silent turns tolerated before the loop stops on its own. */
 const MAX_SILENT_TURNS = 2;
@@ -266,7 +267,7 @@ export function useCampusVoice({ onUtterance, onNotice }: UseCampusVoiceOptions)
     recognition.continuous = false;
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
-    recognition.lang = "te-IN";
+    recognition.lang = DEFAULT_VOICE_LANGUAGE;
 
     recognition.onstart = () => {
       applyState("listening");
@@ -468,8 +469,8 @@ export function useCampusVoice({ onUtterance, onNotice }: UseCampusVoiceOptions)
    */
   const speak = useCallback(
     async (text: string, options: SpeakOptions = {}) => {
-      const { lang = "te-IN", continueConversation = true } = options;
-      const chunks = chunkForSpeech(text);
+      const { lang = DEFAULT_VOICE_LANGUAGE, continueConversation = true } = options;
+      const chunks = chunkForSpeech(text, lang);
 
       if (chunks.length === 0) {
         applyState("idle");
@@ -564,7 +565,7 @@ export function useCampusVoice({ onUtterance, onNotice }: UseCampusVoiceOptions)
 
   // ── Conversation control ──────────────────────────────────────────────────
   const startConversation = useCallback(
-    (lang: VoiceLang = "te-IN") => {
+    (lang: VoiceLang = DEFAULT_VOICE_LANGUAGE) => {
       if (!recognitionRef.current) {
         onNoticeRef.current?.("unsupported");
         return;

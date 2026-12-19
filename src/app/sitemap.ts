@@ -17,6 +17,7 @@ export const revalidate = 3600;
 
 const STATIC_ROUTES: { path: string; priority: number }[] = [
   { path: "/", priority: 1 },
+  { path: "/campus-map", priority: 0.8 },
   { path: "/about-us", priority: 0.8 },
   { path: "/admissions", priority: 0.9 },
   { path: "/departments", priority: 0.9 },

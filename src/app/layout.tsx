@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
-import { Inter, Manrope, Fraunces } from "next/font/google";
+// Bundle the portal fonts so a cold start works without access to Google Fonts.
+import "@fontsource-variable/inter/index.css";
+import "@fontsource-variable/manrope/index.css";
+import "@fontsource-variable/fraunces/index.css";
 import "./globals.css";
 import AppChrome from "@/components/layout/AppChrome";
 import SmoothScroll from "@/components/motion/SmoothScroll";
 import { site } from "@/lib/site";
-
-// Design system v2 — docs/DESIGN-SPEC.md: Manrope (display) + Inter (body),
-// Fraunces retained as the heritage serif accent.
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter", display: "swap" });
-const manrope = Manrope({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-manrope", display: "swap" });
-const fraunces = Fraunces({ subsets: ["latin"], weight: ["700", "900"], variable: "--font-fraunces", display: "swap" });
 
 export const metadata: Metadata = {
   title: {
@@ -24,7 +21,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${inter.variable} ${manrope.variable} ${fraunces.variable}`}>
+    <html lang="en" data-scroll-behavior="smooth">
       <body className="min-h-screen bg-white font-sans">
         <a
           href="#main"

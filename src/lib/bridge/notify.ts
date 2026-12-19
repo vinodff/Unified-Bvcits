@@ -6,7 +6,8 @@ import { daysUntil } from "../opportunities/score";
 import { parsePreferences, type OpportunityPreferences } from "../opportunities/preferences";
 import { resumeSkillSet } from "../resume/gap";
 import { sanitizeSections } from "../resume/types";
-import { audit, recordJob } from "./db";
+import { audit, recordJob, transaction } from "./db";
+import { collegeRoster } from "./college";
 import { rankedMatches } from "./matches";
 import { appUrl, mailQueued, mailStore, queueMail, renderMail, type MailInput } from "./email";
 
@@ -110,7 +111,12 @@ export function planStudentMail(
   return { mails, seen };
 }
 
-interface UserMeta { preferences?: OpportunityPreferences; alerts: boolean }
+interface UserMeta {
+  preferences?: OpportunityPreferences;
+  alerts: boolean;
+  email?: string;
+  department?: string;
+}
 
 async function userMetadata(client: SupabaseClient) {
   const meta = new Map<string, UserMeta>();
@@ -121,11 +127,13 @@ async function userMetadata(client: SupabaseClient) {
       meta.set(user.id, {
         preferences: parsePreferences(user.user_metadata?.opportunity_preferences),
         alerts: user.user_metadata?.email_alerts !== false,
+        email: user.email?.trim().toLowerCase(),
+        department: user.app_metadata?.campus_department,
       });
     }
-    if (data.users.length < 1000) break;
+    if (data.users.length < 1000) return meta;
   }
-  return meta;
+  throw new Error("Recipient directory incomplete");
 }
 
 /** Queue match digests and deadline reminders for every student with email alerts on. */
@@ -182,7 +190,7 @@ export async function syncStudentMail(client: SupabaseClient, now = new Date()) 
 
 /** Recipients for an announcement: active accounts in its audience (all roles when empty) and department. */
 async function recipients(client: SupabaseClient, roles: string[], department: string | null) {
-  let query = client.from("profiles").select("id,email,full_name").eq("is_active", true).limit(2000);
+  let query = client.from("profiles").select("id,email,full_name,role,department,is_active").eq("is_active", true).limit(2000);
   if (roles.length) query = query.in("role", roles);
   if (department) query = query.eq("department", department);
   const { data, error } = await query;
@@ -190,10 +198,50 @@ async function recipients(client: SupabaseClient, roles: string[], department: s
   return data ?? [];
 }
 
+type Recipient = { email: string; name: string; key: string; college: boolean };
+
+/** Only registered, eligible students or explicitly listed college mailboxes.
+ * An inactive or opted-out account must not re-enter through the roster. */
+function circularRecipients(id: string, department: string, people: Awaited<ReturnType<typeof recipients>>,
+  meta: Map<string, UserMeta>): Recipient[] {
+  const contacts = new Map<string, Recipient>();
+  const registered = new Set([...meta.values()].map(info => info.email).filter(Boolean));
+  for (const person of people) {
+    const email = String(person.email).trim().toLowerCase();
+    registered.add(email);
+    const info = meta.get(String(person.id));
+    if (!info?.alerts || person.is_active === false || person.role !== "student" ||
+        (info.email && info.email !== email) || (info.department ?? person.department) !== department) continue;
+    contacts.set(email, { email, name: person.full_name?.trim() || "", key: `circular:${id}:${person.id}`, college: false });
+  }
+  const targets = mailStore().prepare(
+    "SELECT email, mail_key FROM bridge_circular_targets WHERE source_id=? AND department=?"
+  ).all(id, department);
+  if (targets.length) {
+    const roster = new Map(collegeRoster().filter(row => row.department === department).map(row => [row.email, row]));
+    for (const target of targets) {
+      const email = String(target.email);
+      const current = roster.get(email);
+      const student = contacts.get(email);
+      if (!current || (!student && registered.has(email))) continue;
+      const name = student?.name || current.name || email.split("@")[0].toUpperCase();
+      contacts.set(email, { email, name, key: String(target.mail_key), college: true });
+    }
+  }
+  return [...contacts.values()];
+}
+
+function publicPortalLink(path: string): string | undefined {
+  const url = new URL(appUrl(path));
+  if (url.protocol !== "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) return;
+  return url.href;
+}
+
 /** Email announcements and circulars that staff asked to send, once they are live. */
 export async function syncRequestedMail(client: SupabaseClient, now = new Date()) {
   const db = mailStore();
-  const pending = db.prepare(`SELECT * FROM bridge_mail_requests WHERE done IS NULL ORDER BY created LIMIT 20`).all();
+  const pending = db.prepare(`SELECT * FROM bridge_mail_requests WHERE done IS NULL
+    ORDER BY (source='circular') DESC, created LIMIT 20`).all();
   if (!pending.length) return 0;
   const meta = await userMetadata(client);
   const finish = db.prepare("UPDATE bridge_mail_requests SET done=?, detail=? WHERE source=? AND source_id=?");
@@ -227,28 +275,39 @@ export async function syncRequestedMail(client: SupabaseClient, now = new Date()
       }
       if (!row || row.stage !== "published") continue;
       mail = { subject: `${row.department} circular: ${row.title}`, heading: String(row.title), body: String(row.body),
-        roles: ["student"], department: String(row.department), link: appUrl("/dashboard/circulars") };
+        roles: ["student"], department: String(row.department), link: appUrl("/dashboard/circulars#" + id) };
     } else {
       finish.run(now.toISOString(), "unknown", source, id);
       continue;
     }
     const people = await recipients(client, mail.roles, mail.department);
-    let count = 0;
-    for (const person of people) {
-      const uid = String(person.id);
-      if (meta.get(uid)?.alerts === false) continue;
-      const body = renderMail({
-        heading: mail.heading,
-        intro: [`Hi ${person.full_name || "there"},`, mail.body],
-        action: { label: "Open in CampusBridge", url: mail.link },
-        footer: footer(appUrl("/dashboard/profile#email-alerts")),
-      });
-      if (queueMail({ key: `${source}:${id}:${uid}`, kind: source === "circular" ? "circular" : "announcement",
-        to: String(person.email), subject: mail.subject, ...body }, now)) count++;
-    }
-    finish.run(now.toISOString(), `${count} recipients`, source, id);
-    audit(null, "email.queued", `${source}:${id}`, `${count} recipients`);
-    queued += count;
+    const audience: Recipient[] = source === "circular"
+      ? circularRecipients(id, String(mail.department), people, meta)
+      : people.filter(person => meta.get(String(person.id))?.alerts !== false).map(person => ({
+          key: `${source}:${id}:${person.id}`, email: String(person.email), name: person.full_name, college: false,
+        }));
+    // Another worker can finish the same request while Supabase is responding.
+    queued += transaction(() => {
+      if (!db.prepare("SELECT 1 FROM bridge_mail_requests WHERE source=? AND source_id=? AND done IS NULL")
+        .get(source, id)) return 0;
+      let count = 0;
+      for (const person of audience) {
+        const url = person.college ? publicPortalLink("/dashboard/circulars#" + id) : mail.link;
+        const body = renderMail({
+          heading: mail.heading,
+          intro: [`Hi ${person.name || "there"},`, mail.body],
+          action: url ? { label: "Open in CampusBridge", url } : undefined,
+          footer: person.college
+            ? `Sent to your college email for ${mail.department} circulars. Contact your department office to update your email preferences.`
+            : footer(appUrl("/dashboard/profile#email-alerts")),
+        });
+        if (queueMail({ key: person.key, kind: source === "circular" ? "circular" : "announcement",
+          to: person.email, subject: mail.subject, ...body }, now)) count++;
+      }
+      finish.run(now.toISOString(), `${count} recipients`, source, id);
+      audit(null, "email.queued", `${source}:${id}`, `${count} recipients`);
+      return count;
+    });
   }
   return queued;
 }

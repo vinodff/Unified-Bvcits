@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateEdgeTTS } from "@/lib/edge-tts-native";
 import { openAIRequest } from "@/lib/openai";
+import { assistantLanguage, SPEECH_LANG } from "@/lib/campus-agent/language";
 import {
   cleanForSpeech,
   GOOGLE_TTS_MAX_CHARS,
@@ -63,21 +64,21 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const text = searchParams.get("text") || "";
-    const lang = searchParams.get("lang") || "te-IN";
+    const lang = assistantLanguage(searchParams.get("lang")?.toLowerCase().split("-")[0]);
+    const targetLang = SPEECH_LANG[lang];
 
     if (!text.trim()) {
       return new NextResponse("Missing text parameter", { status: 400 });
     }
 
-    const clean = cleanForSpeech(text).slice(0, TTS_REQUEST_MAX_CHARS);
+    const clean = cleanForSpeech(text, targetLang).slice(0, TTS_REQUEST_MAX_CHARS);
     if (!clean) {
       return new NextResponse("Nothing speakable in text parameter", { status: 400 });
     }
 
-    const isEnglish = lang.startsWith("en");
-    const isHindi = lang.startsWith("hi");
+    const isEnglish = lang === "en";
+    const isHindi = lang === "hi";
     const voice = isEnglish ? "en-IN-NeerjaNeural" : isHindi ? "hi-IN-SwaraNeural" : "te-IN-ShrutiNeural";
-    const targetLang = isEnglish ? "en-IN" : isHindi ? "hi-IN" : "te-IN";
 
     if (process.env.OPENAI_API_KEY && allowSpeechRequest()) {
       try {
@@ -126,7 +127,7 @@ export async function GET(req: NextRequest) {
     const gttsUrl =
       "https://translate.google.com/translate_tts?ie=UTF-8" +
       `&q=${encodeURIComponent(googleText)}` +
-      `&tl=${isEnglish ? "en" : isHindi ? "hi" : "te"}` +
+      `&tl=${lang}` +
       // Must describe the text actually sent, or Google's prosody is computed for a
       // length it never received.
       `&total=1&idx=0&textlen=${googleText.length}&client=tw-ob`;

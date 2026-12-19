@@ -58,7 +58,7 @@ export function InteractivePortalsSection() {
               Every audience gets its own entry point — the forms, records and contacts that actually matter to you, without wading through the rest of the institute.
             </p>
             <div className="mt-12">
-              <Link href="/sitemap" className="inline-flex items-center gap-3 rounded-full border border-white/20 bg-white/5 px-6 py-3 text-sm font-semibold text-white backdrop-blur hover:bg-white/10 hover:border-gold-500 transition-all">
+              <Link href="/others" className="inline-flex items-center gap-3 rounded-full border border-white/20 bg-white/5 px-6 py-3 text-sm font-semibold text-white backdrop-blur hover:bg-white/10 hover:border-gold-500 transition-all">
                 Browse the full site index <ArrowRight className="h-4 w-4" />
               </Link>
             </div>

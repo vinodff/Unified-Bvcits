@@ -1,13 +1,13 @@
 import "server-only";
 
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { audit, bridgeDb, enqueue, setRoute, transaction } from "./db";
 import { BridgeError, type BridgeActor, type Lang } from "./shared";
 import { draftCircular, type Draft } from "./circulars-draft";
 import { requestMail } from "./email";
 
 export type Stage = "pending" | "rejected" | "approved" | "scheduled" | "published";
-export type Change = "request" | "edit" | "resubmit" | "approve" | "reject" | "schedule" | "publish";
+export type Change = "request" | "create" | "edit" | "resubmit" | "approve" | "reject" | "schedule" | "publish";
 export interface Circular {
   id: string;
   version: number;
@@ -22,7 +22,7 @@ export interface Circular {
   updatedAt: string;
   publishAt: string | null;
   note: string;
-  method: Draft["method"];
+  method: Draft["method"] | "manual";
 }
 
 // Revisions are append-only. A decision and its exact copy form one row so a
@@ -40,6 +40,9 @@ function store() {
       PRIMARY KEY (id, version)
     );
     CREATE INDEX IF NOT EXISTS circular_due ON circular_revisions(stage, publishAt);
+    CREATE INDEX IF NOT EXISTS circular_activity ON bridge_audit(id DESC)
+      WHERE action GLOB 'circular.*' OR (action GLOB 'telegram.*' AND target GLOB 'circular:*');
+    CREATE INDEX IF NOT EXISTS mail_activity ON bridge_audit(id DESC) WHERE action GLOB 'email.*';
     CREATE TRIGGER IF NOT EXISTS circular_lock_update BEFORE UPDATE ON circular_revisions
       BEGIN SELECT RAISE(ABORT, 'Circular revisions are immutable'); END;
     CREATE TRIGGER IF NOT EXISTS circular_lock_delete BEFORE DELETE ON circular_revisions
@@ -82,8 +85,8 @@ function allowed(user: BridgeActor, row: Circular) {
   return user.role === "hod" || (user.role === "staff" && row.author === user.id);
 }
 
-function forbidden(): never {
-  throw new BridgeError(403, "Circular access denied");
+function forbidden(action?: Change): never {
+  throw new BridgeError(403, "Circular access denied", action && "circular." + action);
 }
 
 function invalid(): never {
@@ -120,11 +123,63 @@ function loadLatest(id: unknown) {
   return row as unknown as Circular;
 }
 
-export function listPublished(user: BridgeActor) {
+/** One opaque change marker per viewer. Revisions and Telegram results are
+ * audited in the same transaction as the change, including worker writes. */
+export function circularRevision(user: BridgeActor): string {
+  const last = store().prepare(`SELECT a.id FROM bridge_audit a
+    JOIN circular_revisions r ON r.version=1 AND r.id=CASE
+      WHEN a.action GLOB 'circular.*' THEN a.target
+      ELSE substr(a.target, length('circular:') + 1)
+    END
+    WHERE (a.action GLOB 'circular.*' OR (a.action GLOB 'telegram.*' AND a.target GLOB 'circular:*'))
+      AND (?='admin' OR r.department=?)
+      AND (a.action='circular.publish' OR ? IN ('admin','hod') OR (?='staff' AND r.author=?))
+    ORDER BY a.id DESC LIMIT 1`)
+    .get(user.role, user.department, user.role, user.role, user.id);
+  // Admin channels also refresh as the worker sends mail or schedules retries.
+  const mail = user.role === "admin" ? bridgeDb().prepare(
+    "SELECT id FROM bridge_audit WHERE action GLOB 'email.*' ORDER BY id DESC LIMIT 1"
+  ).get() : undefined;
+  return createHash("sha256").update(JSON.stringify([user.id,user.role,user.department,last?.id,mail?.id])).digest("hex");
+}
+
+export function listPublished(user: BridgeActor, limit = 100) {
   const all = user.role === "admin";
   return store().prepare(`SELECT id,title,body,department,updatedAt FROM current_circulars
-    WHERE stage='published' AND (? = 1 OR department=?) ORDER BY updatedAt DESC LIMIT 100`)
-    .all(all ? 1 : 0, user.department) as unknown as Pick<Circular, "id" | "title" | "body" | "department" | "updatedAt">[];
+    WHERE stage='published' AND (? = 1 OR department=?) ORDER BY updatedAt DESC, id LIMIT ?`)
+    .all(all ? 1 : 0, user.department, limit) as unknown as Pick<Circular, "id" | "title" | "body" | "department" | "updatedAt">[];
+}
+
+/** Active requests for the dashboard. Put work this viewer can act on first. */
+export function circularInbox(user: BridgeActor) {
+  if (user.role === "student") return [];
+  const priority = { staff: "rejected", hod: "pending", admin: "approved" }[user.role];
+  return store().prepare(`SELECT id, title, department, stage FROM current_circulars
+    WHERE stage != 'published' AND (? = 'admin' OR department = ?)
+      AND (? != 'staff' OR author = ?)
+      AND (? != 'hod' OR stage != 'pending' OR author != ?)
+    ORDER BY (stage = ?) DESC, updatedAt DESC, id LIMIT 3`)
+    .all(user.role, user.department, user.role, user.id, user.role, user.id, priority) as unknown as
+      Pick<Circular, "id" | "title" | "department" | "stage">[];
+}
+
+export type Delivery = "sent" | "sandbox" | "queued" | "pending";
+
+/** Return status only. Staff can track their own publications, HODs their department. */
+export function circularDeliveries(user: BridgeActor, ids: string[]): Map<string, Delivery> {
+  const statuses = new Map<string, Delivery>();
+  if (!ids.length || user.role === "student") return statuses;
+  const rows = store().prepare(`SELECT c.id, o.delivered, o.attempts, coalesce(o.channel, r.channel, 'sandbox') AS channel
+    FROM current_circulars c JOIN bridge_outbox o ON o.key = 'circular:' || c.id
+    LEFT JOIN bridge_routes r ON r.key = o.key
+    WHERE c.stage = 'published' AND c.id IN (SELECT value FROM json_each(?))
+      AND (? = 'admin' OR c.department = ?) AND (? != 'staff' OR c.author = ?)`)
+    .all(JSON.stringify(ids), user.role, user.department, user.role, user.id);
+  for (const row of rows) {
+    statuses.set(String(row.id), row.channel === "sandbox" ? "sandbox"
+      : row.delivered ? "sent" : row.attempts ? "pending" : "queued");
+  }
+  return statuses;
 }
 
 export function listCirculars(user: BridgeActor, queue: "review" | "schedule" | "history" = "history") {
@@ -132,11 +187,11 @@ export function listCirculars(user: BridgeActor, queue: "review" | "schedule" | 
   const all = user.role === "admin";
   return store().prepare(`SELECT * FROM current_circulars
     WHERE (? = 1 OR department=?) AND (? = 1 OR author=?)
-      AND (? = 'history' OR (? = 'review' AND stage='pending')
+      AND (? = 'history' OR (? = 'review' AND stage='pending' AND author != ?)
         OR (? = 'schedule' AND stage IN ('approved','scheduled')))
     ORDER BY updatedAt DESC LIMIT 200`)
     .all(all ? 1 : 0, user.department, user.role === "staff" ? 0 : 1, user.id,
-      queue, queue, queue) as unknown as Circular[];
+      queue, queue, user.id, queue) as unknown as Circular[];
 }
 
 export function circularHistory(user: BridgeActor, id: string) {
@@ -149,7 +204,7 @@ export function circularHistory(user: BridgeActor, id: string) {
 
 async function requestCircular(user: BridgeActor, input: Record<string, unknown>, lang: Lang, now: Date) {
   const department = user.department;
-  if (user.role !== "staff" || !department) forbidden();
+  if (user.role !== "staff" || !department) forbidden("request");
   const title = subject(input.title ?? "", 0);
   if (title && title.length < 3) invalid();
   const details = text(input.details, 10, 2000);
@@ -164,6 +219,21 @@ async function requestCircular(user: BridgeActor, input: Record<string, unknown>
   }, user, `${draft.method} draft in ${(ms / 1000).toFixed(1)}s`));
 }
 
+/** A department head submits final copy directly to the admin publication queue.
+ * Always start a new circular so this cannot approve an existing staff request. */
+function createCircular(user: BridgeActor, input: Record<string, unknown>, now: Date) {
+  const department = user.department;
+  if (user.role !== "hod" || !department?.trim()) forbidden("create");
+  const title = subject(input.title, 3);
+  const body = text(input.body, 10, 3000);
+  store();
+  return transaction(() => append({
+    id: randomUUID(), version: 1, author: user.id, department, title, body,
+    stage: "approved", action: "create", method: "manual",
+    ...actorFields(user, now), publishAt: null, note: "",
+  }, user));
+}
+
 function publish(row: Circular, user: BridgeActor | null, now: Date) {
   if (row.stage !== "approved" && row.stage !== "scheduled") conflict();
   return append({ ...row, version: row.version + 1, ...actorFields(user, now),
@@ -173,18 +243,19 @@ function publish(row: Circular, user: BridgeActor | null, now: Date) {
 export async function changeCircular(user: BridgeActor, input: Record<string, unknown>, lang: Lang, now = new Date()) {
   const { action } = input;
   if (action === "request") return requestCircular(user, input, lang, now);
+  if (action === "create") return createCircular(user, input, now);
   if (action === "edit") {
-    if (user.role !== "staff" && user.role !== "hod") forbidden();
+    if (user.role !== "staff" && user.role !== "hod") forbidden(action);
   } else if (action === "approve" || action === "reject") {
-    if (user.role !== "hod") forbidden();
+    if (user.role !== "hod") forbidden(action);
   } else if (action === "schedule" || action === "publish") {
-    if (user.role !== "admin") forbidden();
+    if (user.role !== "admin") forbidden(action);
   } else invalid();
 
   if (!Number.isSafeInteger(input.version)) invalid();
   return transaction(() => {
     const row = loadLatest(input.id);
-    if (!allowed(user, row) || (user.role === "hod" && user.id === row.author)) forbidden();
+    if (!allowed(user, row) || (user.role === "hod" && user.id === row.author)) forbidden(action);
     if (row.version !== input.version) conflict();
     const next = {
       ...row, ...actorFields(user, now), version: row.version + 1, note: "",

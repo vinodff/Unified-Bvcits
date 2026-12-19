@@ -2,7 +2,8 @@ import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { answerCampus } from "./ask";
 import { audit, bridgeDb, transaction, withinLimit } from "./db";
-import { BridgeError } from "./shared";
+import { BridgeError, tri } from "./shared";
+import { officialCollegeSources, portalPublicOrigin } from "./public-sources";
 
 export function telegramLive() {
   return process.env.CAMPUS_TELEGRAM_MODE === "live";
@@ -23,9 +24,17 @@ export function botReply(query: unknown) {
     return "Ask about BVCITS fees, courses or bus routes.\nఫీజులు, కోర్సులు లేదా బస్సుల గురించి అడగండి.\nशुल्क, पाठ्यक्रम या बसों के बारे में पूछें।";
   }
   const answer = answerCampus(query);
-  const base = process.env.CAMPUS_PUBLIC_URL || "http://localhost:3011";
-  const citations = answer.citations.map(c => c.title + " · " + new URL(c.url, base).href);
-  return [answer.answer, ...citations].join("\n").slice(0, 4000);
+  const base = portalPublicOrigin(process.env.CAMPUS_PUBLIC_URL);
+  const links = new Map<string, string>();
+  for (const citation of answer.citations) {
+    const href = citation.url.startsWith("https://") ? citation.url
+      : base ? new URL(citation.url, base).href : officialCollegeSources[citation.url];
+    if (!href) continue;
+    links.set(href, citation.url.startsWith("/") && !base
+      ? tri(answer.language, "Official college reference", "కళాశాల అధికారిక సమాచారం", "कॉलेज का आधिकारिक संदर्भ")
+      : citation.title);
+  }
+  return [answer.answer, ...Array.from(links, ([href, title]) => title + " · " + href)].join("\n").slice(0, 4000);
 }
 
 // Telegram accepts a sendMessage method response to a webhook. Ignore bot,
