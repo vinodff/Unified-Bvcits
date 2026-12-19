@@ -42,7 +42,13 @@ export function formatAnswerForTelegram(a: AssistantAnswer): string {
   if (a.citations.length) {
     const label = a.lang === "te" ? "మూలాలు" : a.lang === "hi" ? "स्रोत" : "Sources";
     lines.push("", `<b>${label}:</b>`);
-    for (const c of a.citations) lines.push(`[${c.n}] ${escapeHtml(c.title)} — ${escapeHtml(c.section)}`);
+    for (const c of a.citations) {
+      const href = c.href && URL.canParse(c.href) ? new URL(c.href) : null;
+      const title = escapeHtml(c.title);
+      const source = href?.origin === "https://bvcits.edu.in"
+        ? '<a href="' + escapeHtml(href.href.replaceAll('"', "%22")) + '">' + title + "</a>" : title;
+      lines.push("[" + c.n + "] " + source + " · " + escapeHtml(c.section));
+    }
   }
   if (a.handoff) {
     lines.push("", `📞 <a href="${a.handoff.phoneHref}">${escapeHtml(a.handoff.phone)}</a> · ✉️ ${escapeHtml(a.handoff.email)}`);

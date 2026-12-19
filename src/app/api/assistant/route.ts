@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { HOD_DIRECTORY } from "@/shared/data/bvcits-bot-knowledge";
+import { campusDirectory, type CampusRecordId } from "@/shared/data/campus-directory";
 import { answerAssistant } from "@/shared/bridge/assistant";
 import { assistantLanguage } from "@/shared/campus-agent/language";
 import { EMPTY_CONTEXT, type ConversationContext } from "@/shared/campus-agent/types";
@@ -50,6 +51,8 @@ function parseContext(value: unknown): ConversationContext {
   return {
     lastTopic: typeof raw.lastTopic === "string" ? (raw.lastTopic as never) : undefined,
     lastDeptKey: typeof raw.lastDeptKey === "string" && Object.hasOwn(HOD_DIRECTORY, raw.lastDeptKey) ? raw.lastDeptKey : undefined,
+    lastDirectoryRecord: typeof raw.lastDirectoryRecord === "string" && Object.hasOwn(campusDirectory, raw.lastDirectoryRecord)
+      ? raw.lastDirectoryRecord as CampusRecordId : undefined,
     turnCount: typeof raw.turnCount === "number" && raw.turnCount >= 0 ? raw.turnCount : 0,
   };
 }

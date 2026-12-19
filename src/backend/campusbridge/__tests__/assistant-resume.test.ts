@@ -34,8 +34,8 @@ describe("assistant retrieval", () => {
     const te = await answerQuestion(null, "CSE HOD ఎవరు?", { usePolish: false });
     expect(te.lang).toBe("te");
     expect(te.answer).toContain("విభాగాధిపతి");
-    expect(te.answer).toContain("Katikireddy Srinivas");
-    expect(te.citations[0]).toMatchObject({ n: 1, title: "విభాగాధిపతులు (HODs)" });
+    expect(te.answer).toContain("కటికిరెడ్డి శ్రీనివాస్");
+    expect(te.citations[0]).toMatchObject({ n: 1, href: "https://bvcits.edu.in/departments/computer-science-engineering/cse-hod/" });
     expect(te.handoff).toBeNull();
     expect(te.spoken).not.toMatch(/\[\d\]/);
 
@@ -66,6 +66,14 @@ describe("assistant retrieval", () => {
 
   it("strips URLs and markup for speech", () => {
     expect(toSpoken("See https://x.org/a and /students/results **now**")).toBe("See and now");
+  });
+
+  it("uses shared public contacts and includes their source links in Telegram", async () => {
+    const a = await answerQuestion(null, "Who is the CSC HOD and placement officer?", { usePolish: false });
+    expect(a.answer).toContain("Katikireddy Srinivas");
+    expect(a.answer).toContain("A. P. V. D. L. Kumar");
+    expect(a.mode).toBe("extractive");
+    expect(formatAnswerForTelegram(a)).toContain('href="https://bvcits.edu.in/placements-cell/"');
   });
 });
 

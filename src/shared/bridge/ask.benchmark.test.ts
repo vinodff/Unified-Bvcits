@@ -39,8 +39,9 @@ const questions: Fixture[] = [
   ["कॉलेज का पता क्या है?", "hi", "college", ["Batlapalem", "533201"]],
   ["छात्रावास की फीस कितनी है?", "hi", "fees", ["₹55,000", "भोजन"]],
   ["CSE में कितनी सीटें हैं?", "hi", "departments", ["180", "सीटें"]],
-  ["पुस्तकालय कब खुलता है?", "hi", "college", ["+91 99854 22678"], "पुस्तकालय"],
+  ["पुस्तकालय कब खुलता है?", "hi", "https://bvcits.edu.in/library/library-timings/", ["8:00", "9:30"]],
 ];
+const citationUrl = (source: string) => source.startsWith("https://") ? source : "/campus-records#" + source;
 
 describe("CampusBridge assistant", () => {
   it("cites the original page for counts in the campus infrastructure report", async () => {
@@ -65,7 +66,7 @@ describe("CampusBridge assistant", () => {
       const result = answerCampus(query);
       const elapsed = performance.now() - start;
       if (result.language !== lang || result.handoff?.office !== office ||
-          !result.citations.some(c => c.url === "/campus-records#" + source && c.title) ||
+          !result.citations.some(c => c.url === citationUrl(source) && c.title) ||
           !expected.every(fragment => result.answer.includes(fragment))) failures.push(query + " → " + result.answer);
       return elapsed;
     }).sort((a, b) => a - b);
@@ -84,7 +85,7 @@ describe("CampusBridge assistant", () => {
       const answer = answerAssistant(query, lang, EMPTY_CONTEXT);
       // What the student sees: the reply plus, when the records cannot answer, the office card.
       const seen = shownReply(answer, lang) + " " + (answer.handoff ? answer.handoff.phone + " " + answer.handoff.email : "");
-      if (answer.handoff?.office !== office || !answer.citations.some(c => c.url === "/campus-records#" + source) ||
+      if (answer.handoff?.office !== office || !answer.citations.some(c => c.url === citationUrl(source)) ||
           !expected.every(fragment => seen.includes(fragment))) failures.push(query + " → " + seen);
     }
     const accuracy = (questions.length - failures.length) / questions.length;

@@ -1,6 +1,7 @@
 // Shared contracts for the BVCITS campus assistant.
 
 import type { HodInfo } from "@/shared/data/bvcits-bot-knowledge";
+import type { CampusRecordId } from "@/shared/data/campus-directory";
 
 export type Lang = "te" | "en";
 
@@ -95,6 +96,7 @@ export interface QuickReply {
 export interface ConversationContext {
   lastTopic?: Topic;
   lastDeptKey?: string;
+  lastDirectoryRecord?: CampusRecordId;
   turnCount: number;
 }
 

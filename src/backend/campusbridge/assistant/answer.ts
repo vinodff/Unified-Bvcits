@@ -16,6 +16,7 @@ import { stem } from "../opportunities/text";
 import { circularPassage, knowledgeBasePassages, markdownPassages, type Passage } from "./corpus";
 import { detectLanguage, indicContentWords, translateWord, type QueryLang } from "./glossary";
 import { routeToOffice, type Office } from "./offices";
+import { directoryAnswer, isPrivateCampusQuestion } from "@/shared/bridge/directory-answer";
 
 export interface Citation {
   n: number;
@@ -23,6 +24,7 @@ export interface Citation {
   section: string;
   origin: string;
   href: string | null;
+  docId?: string;
 }
 
 export interface AssistantAnswer {
@@ -234,8 +236,17 @@ export async function answerQuestion(
   const started = Date.now();
   const q = question.trim().slice(0, 500);
   const lang = opts.lang ?? detectLanguage(q);
-  const index = await getIndex(db);
-  const hits = search(index, q, 5);
+  const directory = directoryAnswer(q, lang);
+  if (directory) {
+    return {
+      question: q, lang, answer: directory.answer, spoken: toSpoken(directory.answer),
+      citations: directory.citations.map((source, i) => ({
+        n: i + 1, title: source.title, section: "BVCITS directory", origin: "Official college website", href: source.url,
+      })),
+      confidence: 1, handoff: null, mode: "extractive", latencyMs: Date.now() - started,
+    };
+  }
+  const hits = isPrivateCampusQuestion(q) ? [] : search(await getIndex(db), q, 5);
   const top = hits[0];
 
   const confident = Boolean(top && top.score >= MIN_SCORE && top.coverage >= MIN_COVERAGE);
@@ -279,7 +290,7 @@ export async function answerQuestion(
     lang,
     answer,
     spoken: toSpoken(answer.replace(/\[\d+\]/g, "")),
-    citations: used.map((h, i) => ({ n: i + 1, title: h.passage.title[lang], section: h.passage.section, origin: h.passage.origin, href: h.passage.href })),
+    citations: used.map((h, i) => ({ n: i + 1, title: h.passage.title[lang], section: h.passage.section, origin: h.passage.origin, href: h.passage.href, docId: h.passage.docId })),
     confidence: Math.min(1, top.score / 10),
     handoff: null,
     mode,

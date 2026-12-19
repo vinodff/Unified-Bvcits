@@ -4,6 +4,7 @@ import { matchTopics } from "@/shared/campus-agent/intents";
 import { hasAlias, normalize, tokenize } from "@/shared/campus-agent/normalize";
 import { tri, type Lang } from "./shared";
 import { infrastructurePdf } from "./public-sources";
+import { directoryAnswer, isPrivateCampusQuestion } from "./directory-answer";
 
 export interface CampusAnswer {
   answer: string;
@@ -77,6 +78,9 @@ export function answerCampus(query: string, lang?: Lang): CampusAnswer {
     return { ...cite(message + " " + phone + " · " + email, "college", extra), handoff: { office, phone, email } };
   }
 
+  if (isPrivateCampusQuestion(q)) return refer();
+  const directory = directoryAnswer(q, language);
+  if (directory) return { ...directory, language };
   if (topics.has("library")) return refer({ title: office, url: LIVE_ROUTES.library });
   if (exams) {
     return refer({ title: office, url: LIVE_ROUTES.examinationsAutonomous });

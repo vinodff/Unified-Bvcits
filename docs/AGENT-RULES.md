@@ -25,9 +25,9 @@ generic placeholder ("Welcome to our college") · redesign during Phase 1.
 3. **Hackathon feature** — one flagship differentiator (e.g. AI campus assistant).
 4. **QA / harden** — routes, links, responsive, a11y, performance.
 
-> **CampusBridge** now owns `/` and the public agent workspace at `/agents`.
-> The institutional homepage moved to `/campus`. Its Portals menu groups the
-> original audiences and Directory opens `/others`. The previous navigation is
+> The institutional homepage is at `/`. Its Portals menu groups the
+> original audiences and Directory opens `/others`. The public agent workspace
+> is at `/agents`. The previous navigation is
 > recorded in [IA-STAKEHOLDER-NAV.md](IA-STAKEHOLDER-NAV.md).
 > Existing user records remain under the signed-in `/dashboard/services` area.
 

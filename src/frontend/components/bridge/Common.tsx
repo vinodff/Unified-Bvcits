@@ -68,7 +68,7 @@ export function Footer({lang}: {lang: Lang}) {
   return <footer className={css.footer}>
     <div className={css.container}><Brand />
       <span>Tech Pros · HackWithAditya 2026</span>
-      <Link href="/campus">{ui.campus[lang]} <ArrowUpRight size={15} /></Link>
+      <Link href="/">{ui.campus[lang]} <ArrowUpRight size={15} /></Link>
     </div>
   </footer>;
 }

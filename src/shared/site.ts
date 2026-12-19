@@ -32,7 +32,7 @@ import { legacySections, publishedLink } from "@/shared/data/legacy-index";
 const audienceLinks = portals.map(p => ({ label: p.navLabel, href: "/" + p.slug }));
 
 export const primaryNav: NavItem[] = [
-  { label: "Home", href: "/campus" },
+  { label: "Home", href: "/" },
   { label: "Portals", href: "/students", columns: [{links: audienceLinks}] },
   {
     label: "About",

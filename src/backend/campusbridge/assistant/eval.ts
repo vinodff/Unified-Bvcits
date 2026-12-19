@@ -1,6 +1,6 @@
 // Accuracy evaluation for the assistant (R3.2) and latency (NFR.1).
 
-import { answerQuestion, getIndex, search } from "./answer";
+import { answerQuestion } from "./answer";
 import { ASSISTANT_EVAL, type AssistantEvalCase } from "./eval-data";
 
 export interface AssistantEvalRow {
@@ -21,10 +21,7 @@ export async function gradeCase(c: AssistantEvalCase): Promise<AssistantEvalRow>
     correct = a.handoff?.office === c.handoff;
     why = correct ? `handed off to ${c.handoff}` : `expected handoff to ${c.handoff}, got ${a.handoff ? a.handoff.office : "an answer"}`;
   } else {
-    const index = await getIndex(null);
-    const cited = search(index, c.question, 2)
-      .slice(0, a.citations.length)
-      .map((h) => h.passage.docId);
+    const cited = a.citations.flatMap(citation => [citation.docId, citation.href].filter(Boolean));
     const hasText = (c.expect ?? []).some((e) => a.answer.includes(e));
     const hasDoc = !c.doc || cited.includes(c.doc);
     correct = !a.handoff && hasText && hasDoc;

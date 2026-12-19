@@ -2,6 +2,7 @@ import { processQuery } from "@/shared/campus-agent/engine";
 import type { ActionCard, ConversationContext, QuickReply, Topic } from "@/shared/campus-agent/types";
 import { answerCampus, type CampusAnswer } from "./ask";
 import type { Lang } from "./shared";
+import { findCampusRecords, followUpCampusRecord, isPrivateCampusQuestion, readCampusRecords } from "./directory-answer";
 
 /**
  * One answer for the campus chat assistant (web) — the same records the Telegram bot uses.
@@ -54,7 +55,24 @@ function feeShown(cards: ActionCard[]) {
 }
 
 export function answerAssistant(query: string, language: Lang, context: ConversationContext): AssistantAnswer {
+  const directoryIds = findCampusRecords(query);
+  const followUp = directoryIds.length ? undefined : followUpCampusRecord(query, context.lastDirectoryRecord);
+  if (followUp) directoryIds.push(followUp);
+  const directory = readCampusRecords(directoryIds);
+  if (directory) {
+    const { en, te, hi, citations } = directory;
+    return {
+      topic: "contact",
+      replyEnglish: en, replyTelugu: te, replyHindi: hi,
+      spokenEnglish: en, spokenTelugu: te, spokenHindi: hi,
+      actionCards: [], quickReplies: [],
+      isFallback: false, verified: true,
+      citations,
+      context: { turnCount: context.turnCount + 1, lastDirectoryRecord: directoryIds.length === 1 ? directoryIds[0] : undefined },
+    };
+  }
   const { reply, context: next } = processQuery(query, context);
+  delete next.lastDirectoryRecord;
   if ("mapHref" in reply) {
     return { ...reply, verified: false, citations: [{ title: "BVCITS Campus Map", url: reply.mapHref ?? "/campus-map" }] };
   }
@@ -83,7 +101,7 @@ export function answerAssistant(query: string, language: Lang, context: Conversa
 
   // The records could not verify an answer. Keep the conversational reply when it has
   // one (for example, where results are published), and always offer the right office.
-  const useAgent = !reply.isFallback;
+  const useAgent = !reply.isFallback && !isPrivateCampusQuestion(query);
   return {
     topic: reply.topic,
     replyTelugu: useAgent ? reply.replyTelugu : te.answer,

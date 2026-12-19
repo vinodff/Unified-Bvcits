@@ -7,7 +7,7 @@ export default function Breadcrumb({ items }: { items: Crumb[] }) {
     <nav aria-label="Breadcrumb" className="text-sm">
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-white/80">
         <li>
-          <Link href="/campus" className="hover:text-white">Home</Link>
+          <Link href="/" className="hover:text-white">Home</Link>
         </li>
         {items.map((c, i) => (
           <li key={i} className="flex items-center gap-2">

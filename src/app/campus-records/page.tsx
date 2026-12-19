@@ -7,6 +7,7 @@ import { bridgeLang } from "@/backend/bridge/server";
 import { tri } from "@/shared/bridge/shared";
 import { allDepartments, deptUrl } from "@/shared/campus-agent/catalog";
 import { infrastructurePdf, officialCollegeSources } from "@/shared/bridge/public-sources";
+import { campusDirectory } from "@/shared/data/campus-directory";
 
 export const metadata: Metadata = { title: "College records | BVCITS" };
 
@@ -24,6 +25,20 @@ export default async function SourcesPage() {
       <p>{t("These reference records are stored with the portal. Confirm current fees, routes and seat availability with the college.",
         "ఇవి పోర్టల్‌లోని వివరాలు. తాజా ఫీజులు, బస్సు మార్గాలు, సీట్ల లభ్యతను కళాశాలతో నిర్ధారించండి.",
         "ये रिकॉर्ड पोर्टल में सहेजे गए हैं। मौजूदा शुल्क, मार्ग और उपलब्ध सीटों की पुष्टि कॉलेज से करें।")}</p>
+      <section id="directory" className={panel}>
+        <h2 className="text-lg font-bold">{t("Campus directory and services", "క్యాంపస్ సంప్రదింపులు, సేవలు", "कैंपस संपर्क और सेवाएँ")}</h2>
+        <div className="divide-y divide-surface-border">
+          {Object.entries(campusDirectory).map(([id, record]) => <details key={id} id={id} className="scroll-mt-32 py-2">
+            <summary className="cursor-pointer py-2 font-semibold">{record.title[lang]}</summary>
+            <p className="mt-1 break-words">{record.answer[lang]}</p>
+            <ul className="mt-2 flex flex-wrap gap-x-4 text-sm">
+              {record.sources.map(source => <li key={source.url}>
+                <a className={link} href={source.url}>{source.title}</a>
+              </li>)}
+            </ul>
+          </details>)}
+        </div>
+      </section>
       <section id="college" className={panel}>
         <h2 className="text-lg font-bold">{sources.college}</h2>
         <p>{college.institutionName}</p>

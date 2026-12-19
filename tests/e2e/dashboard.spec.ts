@@ -7,30 +7,8 @@ async function checkAccessibility(page: Page) {
   expect(issues.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
 }
 
-test("landing keeps primary actions visible in all languages and opens every agent", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("#agents [data-agent]")).toHaveCount(7);
-  await checkAccessibility(page);
-  for (const lang of ["en", "te", "hi"]) {
-    await page.locator("header select").selectOption(lang);
-    await expect(page.locator("main > div")).toHaveAttribute("lang", lang);
-    for (const width of [320, 360, 768, 980, 1150, 1280, 1440]) {
-      await page.setViewportSize({width, height: 900});
-      await page.evaluate(() => document.fonts.ready);
-      const result = await page.locator("section:first-of-type").first().evaluate(section => {
-        const controls = Array.from(section.querySelectorAll("a"), a => a.getBoundingClientRect())
-          .filter(rect => rect.width > 0);
-        return {
-          overflow: document.documentElement.scrollWidth > window.innerWidth,
-          overlap: controls.some((a, i) => controls.slice(i + 1).some(b =>
-            a.x < b.right && a.right > b.x && a.y < b.bottom && a.bottom > b.y)),
-        };
-      });
-      expect(result, lang + " " + width).toEqual({overflow:false, overlap:false});
-    }
-  }
-  await page.locator("header select").selectOption("en");
-  await page.getByRole("link", {name:"Open dashboard"}).click();
+test("the public agent workspace still opens every agent", async ({ page }) => {
+  await page.goto("/agents");
   await expect(page.getByRole("heading", {name:"Agent dashboard"})).toBeVisible();
   await checkAccessibility(page);
   const buttons = page.locator("button[data-agent]");
@@ -106,12 +84,14 @@ test("direct links keep user input and clear the agent query on close", async ({
   expect(errors).toEqual([]);
 });
 
-test("the original portal still has a usable tablet menu with reduced motion", async ({ page }) => {
+test("the homepage opens the original BVCITS site with a usable tablet menu", async ({ page }) => {
   const errors: Error[] = [];
   page.on("pageerror", error => errors.push(error));
   await page.setViewportSize({width:1100, height:800});
   await page.goto("/campus");
-  await expect(page.locator("h1").first()).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { name: "Built for future-ready careers" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "BVCITS home" })).toHaveAttribute("href", "/");
   const menu = page.getByRole("button", {name:"Open menu"});
   await expect(async () => {
     if (!await page.getByRole("button", {name:"Close menu"}).isVisible()) await menu.click();

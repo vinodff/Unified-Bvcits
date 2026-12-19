@@ -14,6 +14,9 @@ const nextConfig = {
   // the dev server.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   reactStrictMode: true,
+  async redirects() {
+    return [{ source: "/campus", destination: "/", permanent: true }];
+  },
   devIndicators: false,
   turbopack: { root: process.cwd() },
   env: {

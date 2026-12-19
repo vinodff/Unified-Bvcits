@@ -147,9 +147,9 @@ const QUICK_TOPICS = [
   {
     id: "call",
     icon: Phone,
-    labelTe: "HOD కి కాల్",
-    labelEn: "Call HOD",
-    labelHi: "HOD को कॉल",
+    labelTe: "CSE HOD సంప్రదింపు",
+    labelEn: "CSE HOD contact",
+    labelHi: "CSE HOD संपर्क",
     query: "cse hod phone number",
     color: "from-blue-500 to-blue-600",
   },
@@ -789,12 +789,15 @@ export default function BvcitsAssistantModal({
                               {msg.citations && msg.citations.length > 0 && (
                                 <div className="mt-2.5 border-t border-gray-100 pt-2 text-[12px] text-gray-500">
                                   <span className="font-semibold">{L("ఆధారం", "Source", "स्रोत")}:</span>{" "}
-                                  {msg.citations.map((source, i) => (
-                                    <React.Fragment key={source.url}>
+                                  {msg.citations.map((source, i) => {
+                                    const external = source.url.startsWith("https://");
+                                    return <React.Fragment key={source.url}>
                                       {i > 0 && " · "}
-                                      <a href={source.url} className="underline hover:text-crimson" onClick={onClose}>{source.title}</a>
-                                    </React.Fragment>
-                                  ))}
+                                      <a href={source.url} className="underline hover:text-crimson"
+                                        target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined}
+                                        onClick={external ? undefined : onClose}>{source.title}</a>
+                                    </React.Fragment>;
+                                  })}
                                 </div>
                               )}
                             </div>

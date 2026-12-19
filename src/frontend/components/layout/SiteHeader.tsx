@@ -12,7 +12,7 @@ import { ChevronDown, CloseIcon, MenuIcon, PhoneIcon } from "@/frontend/componen
 function BrandMark() {
   return (
     <Link
-      href="/campus"
+      href="/"
       className="group flex shrink-0 items-center gap-3"
       aria-label={`${site.shortName} home`}
     >

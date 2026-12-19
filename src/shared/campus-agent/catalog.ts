@@ -12,7 +12,7 @@ import type { DeptEntity } from "./types";
 
 /** Routes implemented in this app. */
 export const LOCAL_ROUTES = {
-  home: "/campus",
+  home: "/",
   about: "/about-us",
   admissions: "/admissions",
   departments: "/departments",
