@@ -56,26 +56,29 @@ async function check(page, role, path, lang) {
   checked++;
 }
 
-const browser = await chromium.launch({ executablePath, headless: true });
-try {
-  for (const [role, paths] of Object.entries(screens)) {
+// A fresh browser per role releases memory between roles. On a laptop that is also running
+// Docker and the dev server, one long-lived headless browser can crash part way through.
+// BRIDGE_SCREENS_ROLES=hod,admin limits the run to some roles.
+const only = new Set((process.env.BRIDGE_SCREENS_ROLES || "").split(",").map(role => role.trim()).filter(Boolean));
+for (const [role, paths] of Object.entries(screens)) {
+  if (only.size && !only.has(role)) continue;
+  const browser = await chromium.launch({ executablePath, headless: true });
+  try {
     const context = await browser.newContext({ baseURL: base.origin, viewport: { width: 360, height: 800 }, reducedMotion: "reduce" });
     await context.route("**/*", route => local.has(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
-    try {
-      const page = await signIn(context, role);
-      for (const lang of ["te", "hi"]) {
-        await context.addCookies([{ name: "campus_lang", value: lang, url: base.origin }]);
-        for (const path of paths) {
-          try { await check(page, role, path, lang); } catch (error) { issues.push(`${role} ${lang} ${path} — ${error.message.split("\n")[0]}`); }
-        }
+    const page = await signIn(context, role);
+    for (const lang of ["te", "hi"]) {
+      await context.addCookies([{ name: "campus_lang", value: lang, url: base.origin }]);
+      for (const path of paths) {
+        try { await check(page, role, path, lang); } catch (error) { issues.push(`${role} ${lang} ${path} — ${error.message.split("\n")[0]}`); }
       }
-      console.log(`${role} · ${paths.length} screens in Telugu and Hindi`);
-    } finally {
-      await context.close();
     }
+    console.log(`${role} · ${paths.length} screens in Telugu and Hindi`);
+  } catch (error) {
+    issues.push(`${role} — ${error.message.split("\n")[0]}`);
+  } finally {
+    await browser.close();
   }
-} finally {
-  await browser.close();
 }
 for (const line of issues) console.error("FAIL", line);
 console.log(`Main screens · ${checked} checks at 360px · ${issues.length} issues`);
