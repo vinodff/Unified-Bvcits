@@ -143,6 +143,14 @@ npm run typecheck && npm run lint && npm run build
 | `docs/` | Architecture, requirement notes, verification reports |
 | `scrape/`, `public/assets` | Public BVCITS source material and portal assets from Phase 1 (data, not code) |
 
+### About the submission zip
+
+The upload limit is 200 MB. The zip contains the full `.git` history (every commit, tag `phase2-final`) and all code, docs, tests and screenshots. Two Phase-1 data folders are left out of its working copy: `public/assets` (portal images) and `scrape/raw` (scraped source pages), 440 MB together. They are still in the git history, and one command restores them:
+
+```bash
+git sparse-checkout disable
+```
+
 ## Team
 
 Five members, one requirement area each ([team plan](docs/campusbridge/TEAM-PLAN.md)): R1 circulars · R2 opportunities · R3 assistant and Telegram · R4 security · R5 languages, accessibility and NFR.
