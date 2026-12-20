@@ -16,6 +16,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
   const { id } = await params;
   const campaign = await store.getCampaign(id);
   if (!campaign) return NextResponse.json({ error: "Campaign not found" }, { status: 404 });
+  if (campaign.studioReviewVersion !== undefined) return NextResponse.json({ error: "Generate this post from the studio preview." }, { status: 409 });
 
   /*
    * Completeness gate.

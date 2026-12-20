@@ -32,6 +32,7 @@ export interface StorageProvider {
   listCampaigns(): Promise<Campaign[]>;
   getCampaign(id: string): Promise<Campaign | null>;
   saveCampaign(c: Campaign): Promise<void>;
+  saveCampaignIfCurrent?(c: Campaign, previous: Campaign): Promise<boolean>;
   // facts
   listFacts(campaignId: string): Promise<CampaignFact[]>;
   setFact(campaignId: string, fact: CampaignFact): Promise<void>;
@@ -64,6 +65,7 @@ export interface StorageProvider {
   // publish jobs + attempts
   listPublishJobs(campaignId?: string): Promise<PublishJob[]>;
   savePublishJob(j: PublishJob): Promise<void>;
+  claimPublishJob?(next: PublishJob, previous: PublishJob): Promise<boolean>;
   listAttempts(jobId: string): Promise<PublishAttempt[]>;
   saveAttempt(a: PublishAttempt): Promise<void>;
   // audit
@@ -96,6 +98,8 @@ const ENTITIES = [
 
 export class JsonFileStore implements StorageProvider {
   private readonly dir: string;
+  private campaignUpdate = Promise.resolve();
+  private publishUpdate = Promise.resolve();
 
   constructor(baseDir?: string) {
     this.dir = baseDir ?? path.join(process.cwd(), ".data", "marketing");
@@ -155,6 +159,17 @@ export class JsonFileStore implements StorageProvider {
     if (idx >= 0) rows[idx] = c;
     else rows.push(c);
     await this.write("campaigns", rows);
+  }
+
+  async saveCampaignIfCurrent(c: Campaign, previous: Campaign): Promise<boolean> {
+    const update = this.campaignUpdate.then(async () => {
+      const row = await this.getCampaign(c.id);
+      if (row?.updatedAt !== previous.updatedAt || row.status !== previous.status || row.studioReviewVersion !== previous.studioReviewVersion) return false;
+      await this.saveCampaign(c);
+      return true;
+    });
+    this.campaignUpdate = update.then(() => {}, () => {});
+    return update;
   }
 
   // ---- facts ----
@@ -321,6 +336,17 @@ export class JsonFileStore implements StorageProvider {
     if (idx >= 0) rows[idx] = j;
     else rows.push(j);
     await this.write("publishJobs", rows);
+  }
+
+  async claimPublishJob(next: PublishJob, previous: PublishJob): Promise<boolean> {
+    const update = this.publishUpdate.then(async () => {
+      const current = (await this.listPublishJobs(previous.campaignId)).find(job => job.id === previous.id);
+      if (!current || current.status !== previous.status || current.lockedUntil !== previous.lockedUntil || current.updatedAt !== previous.updatedAt) return false;
+      await this.savePublishJob(next);
+      return true;
+    });
+    this.publishUpdate = update.then(() => {}, () => {});
+    return update;
   }
 
   async listAttempts(jobId: string): Promise<PublishAttempt[]> {

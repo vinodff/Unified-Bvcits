@@ -21,7 +21,7 @@ export default function AppChrome({ children }: { children: ReactNode }) {
   if (pathname.startsWith("/campusbridge")) return <>{children}</>;
   if (pathname === "/agents" || pathname === "/campus-map") return <main id="main">{children}</main>;
 
-  if (isSecureExam || isInterviewRoom || pathname === "/dashboard" || pathname?.startsWith("/dashboard/") || pathname === "/login" || pathname === "/signup" || pathname === "/auth/placement-invite") {
+  if (isSecureExam || isInterviewRoom || pathname === "/admin/marketing-studio" || pathname === "/dashboard" || pathname?.startsWith("/dashboard/") || pathname === "/login" || pathname === "/signup" || pathname === "/auth/placement-invite") {
     return <main id="main">{children}</main>;
   }
 

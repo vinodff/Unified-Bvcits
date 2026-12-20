@@ -5,6 +5,7 @@
 // lock (lockedUntil) so a dying worker never double-publishes.
 
 import type { Approval, Campaign, ContentVersion, Platform, PublishAttempt, PublishJob } from "@/shared/marketing/domain";
+import { createHash } from "node:crypto";
 import type { PublishResult } from "./social/publisher";
 import { PLATFORM_CAPABILITIES } from "./brand";
 import type { StorageProvider } from "./storage";
@@ -48,13 +49,20 @@ export async function schedulePublishing(
   }
 
   const accounts = await store.listSocialAccounts();
+  const existing = campaign.studioReviewVersion === undefined ? [] : await store.listPublishJobs(campaign.id);
   const jobs: PublishJob[] = [];
   for (const platform of schedule.platforms) {
     const due = schedule.times[platform];
     if (!due) throw new Error(`Schedule missing time for ${platform}.`);
-    const account = accounts.find((a) => a.platform === platform && a.status !== "disconnected") ?? accounts.find((a) => a.platform === platform);
+    const account = accounts.find(a => a.platform === platform && (a.status === "connected" || a.status === "mock"));
     if (!account) throw new Error(`No connected ${platform} account to schedule onto.`);
 
+    const key = jobIdempotencyKey(campaign.id, platform, version);
+    const prior = existing.find(job => job.idempotencyKey === key);
+    if (prior) {
+      jobs.push(prior);
+      continue;
+    }
     const capability = PLATFORM_CAPABILITIES[platform];
     const job: PublishJob = {
       id: newId("job"),
@@ -67,12 +75,12 @@ export async function schedulePublishing(
       status: "scheduled",
       retryCount: 0,
       maxRetries: MAX_RETRIES,
-      idempotencyKey: jobIdempotencyKey(campaign.id, platform, version),
+      idempotencyKey: key,
       createdAt: nowIso(),
       updatedAt: nowIso(),
     };
 
-    if (capability.scheduling === "api") {
+    if (capability.scheduling === "api" && campaign.studioReviewVersion === undefined) {
       // Hand off to the platform's own scheduler right away.
       const publisher = await resolvePublisher(platform, account);
       const content = (await store.listContentVersions(campaign.id)).find((c) => c.version === version && c.platform === platform);
@@ -102,11 +110,13 @@ export async function schedulePublishing(
 interface PreflightResult {
   ok: boolean;
   reason: string;
+  defer?: boolean;
 }
 
 async function preflight(store: StorageProvider, job: PublishJob): Promise<PreflightResult> {
   const campaign = await store.getCampaign(job.campaignId);
-  if (!campaign) return { ok: false, reason: "campaign deleted" };
+  if (!campaign || campaign.deletedAt) return { ok: false, reason: "campaign deleted" };
+  if (campaign.status === "APPROVED") return { ok: false, defer: true, reason: "waiting for all channels to be queued" };
   if (!["SCHEDULED", "PUBLISHING", "PUBLISH_FAILED"].includes(campaign.status)) {
     return { ok: false, reason: `campaign status ${campaign.status} is not schedulable` };
   }
@@ -114,12 +124,16 @@ async function preflight(store: StorageProvider, job: PublishJob): Promise<Prefl
   if (!approval || approval.status !== "approved" || approval.contentVersion !== job.contentVersion) {
     return { ok: false, reason: "approval invalidated or version mismatch" };
   }
+  if (!approval.platforms.includes(job.platform) || (campaign.studioReviewVersion !== undefined &&
+      (campaign.studioReviewVersion !== job.contentVersion || campaign.approvedVersion !== job.contentVersion || campaign.approvalInvalidated))) {
+    return { ok: false, reason: "current preview was not approved for this channel" };
+  }
   const content: ContentVersion | null = (await store.listContentVersions(job.campaignId)).find(
     (c) => c.version === job.contentVersion && c.platform === job.platform
   ) ?? null;
   if (!content) return { ok: false, reason: `content v${job.contentVersion} missing for ${job.platform}` };
   const account = (await store.listSocialAccounts()).find((a) => a.id === job.accountId);
-  if (!account || account.status === "disconnected") return { ok: false, reason: "account disconnected" };
+  if (!account || !["connected", "mock"].includes(account.status)) return { ok: false, reason: "account disconnected" };
   return { ok: true, reason: "ok" };
 }
 
@@ -127,8 +141,8 @@ async function preflight(store: StorageProvider, job: PublishJob): Promise<Prefl
  * One worker tick: publish every due, unlocked job. Safe to run concurrently
  * (job lock) and safe to retry (idempotency keys + platform post id check).
  */
-export async function runDueJobs(store: StorageProvider): Promise<{ processed: number; published: number; failed: number }> {
-  const jobs = await store.listPublishJobs();
+export async function runDueJobs(store: StorageProvider, campaignId?: string): Promise<{ processed: number; published: number; failed: number }> {
+  const jobs = await store.listPublishJobs(campaignId);
   const now = nowIso();
   let processed = 0, published = 0, failed = 0;
 
@@ -139,8 +153,9 @@ export async function runDueJobs(store: StorageProvider): Promise<{ processed: n
     if (job.nextAttemptAt && Date.parse(job.nextAttemptAt) > Date.now()) continue;
     if (job.retryCount >= job.maxRetries) continue;
 
-    processed++;
     const pf = await preflight(store, job);
+    if (pf.defer) continue;
+    processed++;
     if (!pf.ok) {
       job.status = "skipped";
       job.error = pf.reason;
@@ -148,17 +163,33 @@ export async function runDueJobs(store: StorageProvider): Promise<{ processed: n
       continue;
     }
 
+    const before = { ...job };
     job.status = "publishing";
     job.lockedUntil = new Date(Date.now() + LOCK_MS).toISOString();
     job.updatedAt = now;
-    await store.savePublishJob(job);
+    if (store.claimPublishJob) {
+      if (!await store.claimPublishJob(job, before)) continue;
+    } else await store.savePublishJob(job);
 
     const attempt = async (): Promise<PublishResult> => {
       const account = (await store.listSocialAccounts()).find((a) => a.id === job.accountId)!;
       const content = (await store.listContentVersions(job.campaignId)).find((c) => c.version === job.contentVersion && c.platform === job.platform)!;
-      const media = (await store.listAssets(job.campaignId)).filter((a) => a.aiGenerated && (a.metadata?.platform as string | undefined) === job.platform).map((m) => m.originalFile);
+      const campaign = await store.getCampaign(job.campaignId);
+      const media = (await store.listAssets(job.campaignId)).filter(a => a.aiGenerated && !a.archived &&
+        a.metadata?.platform === job.platform && (campaign?.studioReviewVersion === undefined || a.metadata?.contentVersion === job.contentVersion));
+      if (campaign?.studioReviewVersion !== undefined) {
+        const approval = await store.getLatestApproval(job.campaignId);
+        if (!media.length || approval?.status !== "approved" || approval.contentVersion !== job.contentVersion) {
+          throw Object.assign(new Error("No approved media for this post"), { httpStatus: 400 });
+        }
+        const { readStudioMedia } = await import("./studio-media");
+        for (const asset of media) {
+          const hash = createHash("sha256").update(await readStudioMedia(asset.originalFile)).digest("hex");
+          if (hash !== approval.assetHashes[asset.id]) throw Object.assign(new Error("Approved media changed"), { httpStatus: 400 });
+        }
+      }
       const publisher = await resolvePublisher(job.platform, account);
-      return publisher.publish({ text: content.body, mediaPaths: media }, account);
+      return publisher.publish({ text: content.body, mediaPaths: media.map(asset => asset.originalFile) }, account);
     };
 
     try {

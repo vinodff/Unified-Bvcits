@@ -60,7 +60,7 @@ class FacebookPublisher implements SocialPublisher {
     form.append("access_token", token);
     form.append("message", req.text);
     for (const p of req.mediaPaths) {
-      const file = await import("node:fs/promises").then((f) => f.readFile(p));
+      const file = await import("../studio-media").then(({ readStudioMedia }) => readStudioMedia(p));
       form.append("source", new Blob([file]));
     }
     const endpoint = req.mediaPaths.length ? `${GRAPH_BASE}/${pageId}/photos` : `${GRAPH_BASE}/${pageId}/feed`;

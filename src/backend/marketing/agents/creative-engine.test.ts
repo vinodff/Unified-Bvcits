@@ -3,9 +3,22 @@ import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_BRAND } from "../brand";
-import { buildOverlaySvg, composeCreative } from "./creative-engine";
+import { buildOverlaySvg, composeCreative, renderStudioCreative } from "./creative-engine";
 
 describe("creative engine", () => {
+  it("fits the masthead and a long event title inside the studio post margins", async () => {
+    const photo = await sharp({ create: { width: 800, height: 500, channels: 3, background: "#256d69" } }).jpeg().toBuffer();
+    const render = await renderStudioCreative({ photos: [photo], platform: "instagram", title: "Workshop WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW for BVCITS student project teams and mentors", date: "10 Jan 2027", venue: "Seminar Hall 2", colors: DEFAULT_BRAND.colors });
+    const { data, info } = await sharp(render).raw().toBuffer({ resolveWithObject: true });
+    const x = info.width - 12;
+    const pixel = (y: number) => data[(y * info.width + x) * info.channels];
+    const mastheadAndFooter = [
+      ...Array.from({ length: Math.floor(info.height * 0.13) }, (_, index) => index),
+      ...Array.from({ length: Math.floor(info.height * 0.15) }, (_, index) => Math.floor(info.height * 0.85) + index),
+    ];
+    expect(Math.min(...mastheadAndFooter.map(pixel))).toBeGreaterThan(225);
+  });
+
   it("composes a dark hero creative from a real photo with brand overlay text", async () => {
     const dir = path.join(process.cwd(), ".data", "marketing", "media", "test-campaign");
     await fs.mkdir(dir, { recursive: true });

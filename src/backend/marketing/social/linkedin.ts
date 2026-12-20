@@ -76,7 +76,7 @@ class LinkedInPublisher implements SocialPublisher {
       if (!register.ok || !regJson.value?.uploadUrl || !regJson.value?.uploadUrn) {
         throw new Error(regJson.message ?? `LinkedIn asset registration failed (HTTP ${register.status})`);
       }
-      const file = await import("node:fs/promises").then((f) => f.readFile(p));
+      const file = await import("../studio-media").then(({ readStudioMedia }) => readStudioMedia(p));
       const put = await fetch(regJson.value.uploadUrl, { method: "PUT", body: file as unknown as BodyInit });
       if (!put.ok) throw new Error(`LinkedIn asset upload failed (HTTP ${put.status})`);
       out.push({ uploadId: regJson.value.uploadUrn, status: "ready" });

@@ -66,6 +66,11 @@ const CAPABILITY_CARDS: Record<string, CapabilityCard> = {
     body: "Generate certificates and check past batches.",
     href: "/dashboard/certificates",
   },
+  "marketing.compose": {
+    title: "Marketing Studio",
+    body: "Create branded event posts and submit them for approval.",
+    href: "/admin/marketing-studio",
+  },
   "results.publish": {
     title: "Results upload",
     body: "Drop the examination branch's Excel sheet in, then publish it to students.",

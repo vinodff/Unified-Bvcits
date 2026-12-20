@@ -112,6 +112,9 @@ export interface Campaign {
   strategy?: Record<string, unknown>;
   /** Latest approved/published content version number. */
   approvedVersion?: number;
+  /** Undefined for legacy campaigns. Zero is a guided draft, otherwise the submitted preview version. */
+  studioReviewVersion?: number;
+  storageRevision?: string;
   publishedAt?: string | null;
   publishError?: string | null;
 }

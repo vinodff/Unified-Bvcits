@@ -82,6 +82,8 @@ export function toCampaign(row: Row): Campaign {
     schedule: toSchedule(row),
     strategy: row.strategy ? obj(row.strategy) : undefined,
     approvedVersion: row.approved_version === null ? undefined : num(row.approved_version),
+    studioReviewVersion: numOrNull(row.studio_review_version) ?? undefined,
+    storageRevision: str(row.updated_at),
     publishedAt: isoOrNull(row.published_at),
     publishError: strOrNull(row.publish_error),
   };
@@ -104,6 +106,7 @@ export function fromCampaign(c: Campaign): Row {
     schedule_tz: c.schedule?.tz ?? "Asia/Kolkata",
     strategy: c.strategy ?? null,
     approved_version: c.approvedVersion ?? null,
+    ...(c.studioReviewVersion !== undefined ? { studio_review_version: c.studioReviewVersion } : {}),
     published_at: c.publishedAt ?? null,
     publish_error: c.publishError ?? null,
   };

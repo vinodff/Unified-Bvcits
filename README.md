@@ -237,6 +237,10 @@ and rendered as a document scan with three GPS stamps showing.
 
 ### 3. Marketing Studio — multi-agent orchestration behind a hard approval gate
 
+Open **Marketing Studio** from the campus Services page or at `/admin/marketing-studio`. Faculty can create a post, upload up to three event photos, generate the branded preview and submit that version. Administrators can return it with a note, approve and publish it immediately, or choose a future time. The Brand tab includes the crest, palette, creative prompt and an official poster reference. The studio composes the final graphics using the supplied photos and the actual BVCITS crest. OpenAI writes captions when `OPENAI_API_KEY` and `MARKETING_ROUTE_ALL=openai` (or `MARKETING_ROUTE_WRITING=openai`) are set on the server.
+
+For hosted use, apply `supabase/migrations/0014_marketing_studio.sql` to create the private media bucket and store the submitted version. Use **Social accounts** to connect the intended channels, and configure their existing server-side credentials before setting `MOCK_SOCIAL_MODE=false`. The Vercel publishing schedule checks for due jobs every 15 minutes and uses `CRON_SECRET`. A self-hosted scheduler can make a `POST` request to `/api/marketing/worker` with the `x-worker-secret` header matching `MARKETING_WORKER_SECRET`. Approval and the selected media hashes are checked again when the scheduled job runs.
+
 `src/backend/marketing` · 11,046 lines · 17 agent modules
 
 A supervisor runs a nine-step pipeline (context → images → strategy → writing → seo →

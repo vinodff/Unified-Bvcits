@@ -7,6 +7,76 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import sharp, { type OverlayOptions } from "sharp";
 import { DEFAULT_BRAND } from "../brand";
+
+function fitStudioText(text: string, width: number, initialSize: number, maxLines: number) {
+  let size = initialSize;
+  for (;;) {
+    // Use a conservative width for the exported font instead of the legacy poster's average-glyph estimate.
+    const limit = Math.max(1, Math.floor(width / (size * (/[^\x00-\x7f]/.test(text) ? 1.04 : 0.89))));
+    const words = text.split(/\s+/).filter(Boolean).flatMap(word => {
+      const chars = Array.from(word);
+      return Array.from({ length: Math.ceil(chars.length / limit) }, (_, index) => chars.slice(index * limit, (index + 1) * limit).join(""));
+    });
+    const lines: string[] = [];
+    for (const word of words) {
+      const prior = lines.at(-1);
+      if (prior && Array.from(`${prior} ${word}`).length <= limit) lines[lines.length - 1] += ` ${word}`;
+      else lines.push(word);
+    }
+    if (lines.length <= maxLines) return { lines, size };
+    size--;
+  }
+}
+
+export async function renderStudioCreative(opts: {
+  photos: Buffer[]; artwork?: Buffer; platform: string; title: string; date: string; venue: string; colors: CreativeOptions["colors"];
+}) {
+  const spec = PLATFORM_SPECS[opts.platform];
+  if (!spec) throw new Error("Unsupported post format");
+  const { width, height } = spec;
+  const color = opts.colors ?? DEFAULT_BRAND.colors;
+  const inset = Math.round(width * 0.065);
+  const masthead = Math.round(height * 0.15);
+  const title = fitStudioText(opts.title, width - inset * 2, Math.min(spec.titleSize, Math.floor(height * 0.061)), 3);
+  const details = fitStudioText([opts.date, opts.venue].filter(Boolean).join(" · "), width - inset * 2, Math.round(height * 0.026), 2);
+  const titleLeading = Math.round(title.size * 1.12);
+  const basicFooter = details.lines.length ? 0.16 : 0.12;
+  const footer = Math.round(height * (basicFooter + 0.035 * Math.max(0, details.lines.length - 1))) + titleLeading * Math.max(0, title.lines.length - 1);
+  const photoHeight = height - masthead - footer;
+  const photoInset = opts.artwork ? Math.round(width * 0.026) : 0;
+  const photoWidth = width - 2 * photoInset;
+  const mainWidth = opts.photos.length > 1 ? Math.round(photoWidth * 0.73) : photoWidth;
+  const photos = await Promise.all(opts.photos.map(async (bytes, index) => {
+    const segment = index ? Math.floor(photoHeight / (opts.photos.length - 1)) : photoHeight;
+    return {
+      input: await sharp(bytes).resize(index ? photoWidth - mainWidth : mainWidth, segment, { fit: "contain", background: color.charcoal }).jpeg().toBuffer(),
+      left: photoInset + (index ? mainWidth : 0),
+      top: masthead + (index ? segment * (index - 1) : 0),
+    };
+  }));
+  const logoEdge = Math.round(masthead * 0.68);
+  const logo = await sharp(path.join(process.cwd(), "public", DEFAULT_BRAND.logoPath))
+    .resize(logoEdge, logoEdge, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+  const institutionalText = inset + logoEdge + Math.round(width * 0.026);
+  const copyTop = height - footer;
+  const text = (value: string, x: number, y: number, size: number, weight: number, fill: string) =>
+    `<text x="${x}" y="${y}" font-family="sans-serif" font-size="${size}" font-weight="${weight}" fill="${fill}">${escXml(value)}</text>`;
+  const overlay = Buffer.from([
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">`,
+    `<rect x="0" y="${copyTop}" width="${width}" height="${Math.max(5, Math.round(height * 0.009))}" fill="${color.gold}"/>`,
+    text("BVC INSTITUTE OF TECHNOLOGY", institutionalText, Math.round(masthead * 0.45), Math.round(masthead * 0.16), 800, color.black),
+    text("& Science · Amalapuram", institutionalText, Math.round(masthead * 0.70), Math.round(masthead * 0.16), 600, color.charcoal),
+    ...title.lines.map((line, index) => text(line, inset, copyTop + Math.round(height * 0.075) + index * titleLeading, title.size, 800, color.black)),
+    ...details.lines.map((line, index) => text(line, inset, height - Math.round(height * (0.022 + (details.lines.length - 1 - index) * 0.035)), details.size, 500, color.charcoal)),
+    `</svg>`,
+  ].join(""));
+  const background = sharp({ create: { width, height, channels: 3, background: color.ivory } });
+  const artwork = opts.artwork ? await sharp(opts.artwork).resize(width, height, { fit: "fill" }).toBuffer() : undefined;
+  const tint = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><defs><linearGradient id="ivory"><stop offset="60%" stop-color="${color.ivory}" stop-opacity="0.88"/><stop offset="100%" stop-color="${color.ivory}" stop-opacity="0.45"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#ivory)"/></svg>`);
+  return background.composite([...(artwork ? [{ input: artwork }, { input: tint }] : []), ...photos, { input: overlay, left: 0, top: 0 },
+      { input: logo, left: inset, top: Math.round((masthead - logoEdge) / 2) }])
+    .jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+}
 import type { CampaignAsset, CampaignFact } from "@/shared/marketing/domain";
 
 export type CreativeVariant = "hero" | "collage" | "split";

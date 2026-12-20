@@ -4,7 +4,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { Button, ErrorNote, Field, inputCls } from "../ui";
 
-export function LoginScreen({ onLogin }: { onLogin: (a: { ok: boolean; dev: boolean }) => void }) {
+export function LoginScreen({ onLogin }: { onLogin: (a: Awaited<ReturnType<typeof api.login>>) => void }) {
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

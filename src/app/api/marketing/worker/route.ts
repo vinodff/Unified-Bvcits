@@ -6,6 +6,7 @@ import { runDueJobs } from "@/backend/marketing/queue";
 import { guard } from "@/backend/marketing/api-guard";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 120;
 
 export async function GET(req: NextRequest) {
   const denied = await guard();
@@ -24,11 +25,10 @@ export async function GET(req: NextRequest) {
  */
 export async function POST(req: NextRequest) {
   const secret = process.env.MARKETING_WORKER_SECRET;
-  if (!secret || req.headers.get("x-worker-secret") !== secret) {
-    const denied = await guard();
-    if (denied) return denied;
-  }
-  if (!secret) {
+  const cronKey = process.env.CRON_SECRET;
+  const trusted = (secret && req.headers.get("x-worker-secret") === secret) ||
+    (cronKey && req.headers.get("authorization") === `Bearer ${cronKey}`);
+  if (!trusted) {
     const denied = await guard();
     if (denied) return denied;
   }

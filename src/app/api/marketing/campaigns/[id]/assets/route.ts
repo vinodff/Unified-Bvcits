@@ -21,6 +21,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { id } = await params;
   const campaign = await store.getCampaign(id);
   if (!campaign) return NextResponse.json({ error: "Campaign not found" }, { status: 404 });
+  if (campaign.studioReviewVersion !== undefined) return NextResponse.json({ error: "Add photos from the studio form." }, { status: 409 });
 
   const form = await req.formData().catch(() => null);
   if (!form) return NextResponse.json({ error: "multipart form required" }, { status: 400 });

@@ -1,6 +1,6 @@
 // Typed fetch helpers for the Marketing Studio (client side only).
 
-import type { Campaign, Platform, CampaignFact } from "@/shared/marketing/domain";
+import type { BrandSettings, Campaign, Platform, CampaignFact } from "@/shared/marketing/domain";
 import type {
   BlogAgentRun,
   BlogImage,
@@ -19,7 +19,7 @@ async function req<T>(url: string, init?: RequestInit): Promise<T> {
 export interface CampaignDetail {
   campaign: Campaign;
   facts: CampaignFact[];
-  assets: { id: string; originalFile: string; aiGenerated: boolean; observations?: string[]; metadata?: Record<string, unknown>; createdAt: string; type: string }[];
+  assets: { id: string; originalFile: string; aiGenerated: boolean; archived?: boolean; observations?: string[]; metadata?: Record<string, unknown>; createdAt: string; type: string }[];
   content: { id: string; version: number; platform: Platform; body: string; title?: string | null; status: string }[];
   approvals: { id: string; contentVersion: number; status: string; approvedAt: string; platforms: Platform[]; scheduledAt?: string | null }[];
   seo: { seoTitle: string; metaDescription: string; primaryIntent?: string; internalLinks?: { href: string }[]; slug?: string } | null;
@@ -65,8 +65,20 @@ export interface IntakePayload {
 }
 
 export const api = {
-  me: () => req<{ ok: boolean; dev: boolean }>("/api/marketing/auth/login"),
-  login: (pin: string) => req<{ ok: boolean; dev: boolean }>("/api/marketing/auth/login", { method: "POST", body: JSON.stringify({ pin }) }),
+  me: () => req<{ ok: boolean; dev: boolean; reviewer: boolean }>("/api/marketing/auth/login"),
+  login: (pin: string) => req<{ ok: boolean; dev: boolean; reviewer: boolean }>("/api/marketing/auth/login", { method: "POST", body: JSON.stringify({ pin }) }),
+  studioIndex: () => req<{ campaigns: Campaign[]; brand: { colors: BrandSettings["colors"] } }>("/api/marketing/studio"),
+  studioDetail: (id: string) => req<CampaignDetail>(`/api/marketing/studio?id=${encodeURIComponent(id)}`),
+  studioAction: (id: string, action: "generate" | "submit" | "return", version?: number, note?: string) =>
+    req<{ campaign: Campaign }>("/api/marketing/studio", { method: "POST", body: JSON.stringify({ id, action, version, note }) }),
+  studioSave: async (form: FormData) => {
+    const response = await fetch("/api/marketing/studio", { method: "PUT", body: form });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error ?? "Could not save the post.");
+    return result as { campaign: Campaign };
+  },
+  studioApprove: (id: string, options: { platforms?: Platform[]; scheduledAt?: string; publishNow?: boolean; resume?: boolean; version: number; tz?: string }) =>
+    req<{ campaign: Campaign }>(`/api/marketing/campaigns/${id}/approve`, { method: "POST", body: JSON.stringify(options) }),
   logout: () => req<{ ok: boolean }>("/api/marketing/auth/logout", { method: "POST" }),
   campaigns: () => req<{ campaigns: Campaign[]; dev: boolean }>("/api/marketing/campaigns"),
   createCampaign: (title: string, type: string) =>

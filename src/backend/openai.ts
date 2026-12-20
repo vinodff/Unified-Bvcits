@@ -19,19 +19,20 @@ function strictSchema(schema: Schema): Schema {
 export const openAIModel = () => process.env.OPENAI_MODEL || "gpt-4.1-mini";
 
 export async function openAIRequest(
-  endpoint: "responses" | "images/generations" | "audio/speech",
-  body: Record<string, unknown>,
+  endpoint: "responses" | "images/generations" | "images/edits" | "audio/speech",
+  body: Record<string, unknown> | FormData,
   timeoutMs: number,
 ): Promise<Response> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) throw new Error("OpenAI is not configured");
   const base = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, "");
+  const multipart = body instanceof FormData;
   const response = await fetch(`${base}/${endpoint}`, {
     method: "POST",
     cache: "no-store",
     redirect: "error",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    headers: { Authorization: `Bearer ${key}`, ...(!multipart && { "Content-Type": "application/json" }) },
+    body: multipart ? body : JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) {

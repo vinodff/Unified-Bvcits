@@ -111,6 +111,15 @@ export class SupabaseStore implements StorageProvider {
     await this.upsert("campaigns", map.fromCampaign(c));
   }
 
+  async saveCampaignIfCurrent(c: Campaign, previous: Campaign): Promise<boolean> {
+    const query = this.client.from("campaigns").update(map.fromCampaign(c)).eq("id", previous.id)
+      .eq("updated_at", previous.storageRevision ?? previous.updatedAt).eq("status", previous.status).is("deleted_at", null);
+    const { data, error } = await (previous.studioReviewVersion === undefined
+      ? query.is("studio_review_version", null) : query.eq("studio_review_version", previous.studioReviewVersion)).select("id");
+    if (error) throw new Error(`Supabase campaign update failed: ${error.message}`);
+    return Boolean(data?.length);
+  }
+
   // ---- facts ----
   async listFacts(campaignId: string): Promise<CampaignFact[]> {
     return this.rows("campaign_facts", (q) =>
@@ -284,6 +293,15 @@ export class SupabaseStore implements StorageProvider {
 
   async savePublishJob(j: PublishJob): Promise<void> {
     await this.upsert("publish_jobs", map.fromPublishJob(j));
+  }
+
+  async claimPublishJob(next: PublishJob, previous: PublishJob): Promise<boolean> {
+    const query = this.client.from("publish_jobs").update(map.fromPublishJob(next)).eq("id", previous.id)
+      .eq("status", previous.status).eq("retry_count", previous.retryCount);
+    const { data, error } = await (previous.lockedUntil ? query.eq("locked_until", previous.lockedUntil)
+      : query.is("locked_until", null)).select("id");
+    if (error) throw new Error(`Could not claim publish job: ${error.message}`);
+    return Boolean(data?.length);
   }
 
   async listAttempts(jobId: string): Promise<PublishAttempt[]> {

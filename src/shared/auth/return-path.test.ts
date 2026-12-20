@@ -27,6 +27,7 @@ describe("navigation after authentication", () => {
     expect(requiredCapability("/dashboard/certificates")).toBe("certificates.generate");
     expect(requiredCapability("/dashboard/academics")).toBe("academics.manage");
     expect(requiredCapability("/admin/results")).toBe("results.publish");
-    expect(requiredCapability("/admin/marketing-studio")).toBe("marketing.studio");
+    expect(requiredCapability("/admin/marketing-studio")).toBe("marketing.compose");
+    expect(requiredCapability("/admin/other")).toBe("marketing.studio");
   });
 });

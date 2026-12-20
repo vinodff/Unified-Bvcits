@@ -15,8 +15,7 @@ export const dynamic = "force-dynamic";
  *
  * When Supabase is not configured at all there are no accounts to check, so the
  * studio keeps its previous ADMIN_PIN behaviour and this layout stays out of
- * the way. Once auth exists, an admin role is required — see
- * `npm run grant-role` in docs/SUPABASE.md for creating the first one.
+ * the way. With portal accounts, each tool requires its own capability.
  */
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   if (!isSupabaseConfigured()) {
@@ -39,7 +38,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
    * notFound() rather than a 403: someone with no business here has no
    * business learning an admin area exists at this path either.
    */
-  const mayEnterAdmin = can(user.role, "marketing.studio") || can(user.role, "results.publish");
+  const mayEnterAdmin = can(user.role, "marketing.compose") || can(user.role, "results.publish");
   if (!mayEnterAdmin) notFound();
 
   return <>{children}</>;

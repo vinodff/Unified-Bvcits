@@ -20,6 +20,7 @@ export const ROUTE_CAPABILITIES: ReadonlyArray<{ prefix: string; capability: Cap
   // is what actually makes the longer prefix win, so results publishing does
   // not require the Marketing Studio capability.
   { prefix: "/admin/results", capability: "results.publish" },
+  { prefix: "/admin/marketing-studio", capability: "marketing.compose" },
   { prefix: "/admin", capability: "marketing.studio" },
   { prefix: "/placement-portal/admin", capability: "exams.create" },
   { prefix: "/placement-portal/review", capability: "exams.review" },

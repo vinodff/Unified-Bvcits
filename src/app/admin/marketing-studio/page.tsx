@@ -4,8 +4,8 @@ import StudioApp from "./studio-app";
 import { isSupabaseConfigured } from "@/backend/supabase/client";
 
 export const metadata: Metadata = {
-  title: "Marketing Studio Agent — BVCITS",
-  description: "BVCITS AI Marketing & Social Media Automation Studio — admin access.",
+  title: "Marketing Studio — BVCITS",
+  description: "Create BVCITS event posts, review previews and approve social publishing.",
   robots: { index: false, follow: false },
 };
 

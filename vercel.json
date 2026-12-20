@@ -1,5 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "marketing-publisher": {
+      "path": "/api/marketing/worker",
+      "schedule": "*/15 * * * *",
+      "requestMethod": "POST",
+      "jitter": 15
+    }
+  },
   "crons": [
     {
       "path": "/api/marketing/blog/cron",

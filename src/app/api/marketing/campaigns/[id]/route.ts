@@ -28,6 +28,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const campaign = await store.getCampaign(id);
   if (!campaign) return NextResponse.json({ error: "Campaign not found" }, { status: 404 });
 
+  if (campaign.studioReviewVersion !== undefined) return NextResponse.json({ error: "Edit this post from the studio preview." }, { status: 409 });
   const body = (await req.json().catch(() => ({}))) as {
     title?: string;
     facts?: CampaignFact[];
@@ -107,6 +108,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   const { id } = await params;
   const campaign = await store.getCampaign(id);
   if (!campaign) return NextResponse.json({ error: "Campaign not found" }, { status: 404 });
+  if (campaign.studioReviewVersion !== undefined) return NextResponse.json({ error: "Guided posts are managed from the studio preview." }, { status: 409 });
   campaign.deletedAt = nowIso();
   campaign.updatedAt = nowIso();
   await store.saveCampaign(campaign);

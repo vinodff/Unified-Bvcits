@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { readFile } from "node:fs/promises";
+import sharp from "sharp";
 import { openAIText } from "./openai";
+import { DEFAULT_BRAND } from "./marketing/brand";
+import { generateStudioArtwork } from "./marketing/providers/studio-image";
 
 vi.mock("server-only", () => ({}));
 const request = vi.fn();
@@ -65,4 +69,27 @@ it("requests one blog background and decodes the returned bytes without publishi
   expect(await generateImagenImage("An abstract background")).toEqual(bytes);
   expect(request.mock.calls[0][0]).toBe("https://api.openai.com/v1/images/generations");
   expect(JSON.parse(request.mock.calls[0][1].body)).toMatchObject({ n: 1, prompt: "An abstract background" });
+});
+
+it("sends the original crest, event photos and college palette to the OpenAI image editor", async () => {
+  vi.stubEnv("MARKETING_IMAGE_MODEL", "gpt-image-2.6-flare");
+  const photo = await sharp({ create: { width: 50, height: 50, channels: 3, background: "#125060" } }).jpeg().toBuffer();
+  request.mockResolvedValue(Response.json({ data: [{ b64_json: photo.toString("base64") }] }));
+
+  const result = await generateStudioArtwork([photo, photo], DEFAULT_BRAND.colors, "Example workshop");
+  expect(result.model).toBe("gpt-image-2.6-flare");
+  expect(await sharp(result.artwork).metadata()).toMatchObject({ format: "jpeg", width: 50 });
+  expect(request).toHaveBeenCalledTimes(1);
+  const [url, init] = request.mock.calls[0];
+  expect(url).toBe("https://api.openai.com/v1/images/edits");
+  expect(init.headers).not.toHaveProperty("Content-Type");
+  const form = init.body as FormData;
+  expect(form.get("prompt")).toContain(DEFAULT_BRAND.colors.gold);
+  expect(form.get("prompt")).toContain(DEFAULT_BRAND.colors.ivory);
+  const files = form.getAll("image[]") as File[];
+  expect(files.map(file => [file.name, file.type])).toEqual([
+    ["bvcits-crest.png", "image/png"], ["event-photo-1.jpg", "image/jpeg"], ["event-photo-2.jpg", "image/jpeg"],
+  ]);
+  expect(Buffer.from(await files[0].arrayBuffer())).toEqual(await readFile(`public${DEFAULT_BRAND.logoPath}`));
+  expect(Buffer.from(await files[1].arrayBuffer())).toEqual(photo);
 });

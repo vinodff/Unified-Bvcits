@@ -3,6 +3,7 @@
 // so nothing is silently lost. Never runs when MOCK_SOCIAL_MODE=false.
 
 import { promises as fs } from "node:fs";
+import { randomUUID } from "node:crypto";
 import path from "node:path";
 import type { PublishRequest, PublishResult, SocialPublisher, MediaUploadResult } from "./publisher";
 import type { SocialAccount } from "@/shared/marketing/domain";
@@ -10,6 +11,7 @@ import type { SocialAccount } from "@/shared/marketing/domain";
 const MOCK_FILE = path.join(process.cwd(), ".data", "marketing", "mock-posts.json");
 
 async function record(platform: string, req: PublishRequest, extra: Record<string, unknown>): Promise<void> {
+  if (process.env.VERCEL === "1") return;
   const existing = await fs.readFile(MOCK_FILE, "utf8").then(JSON.parse).catch(() => []) as unknown[];
   existing.push({ at: new Date().toISOString(), platform, text: req.text.slice(0, 500), media: req.mediaPaths, scheduledFor: req.scheduledFor ?? null, ...extra });
   await fs.mkdir(path.dirname(MOCK_FILE), { recursive: true });
@@ -35,10 +37,10 @@ class MockPublisher implements SocialPublisher {
     return paths.map((p) => ({ uploadId: `mock-up-${++this.counter}`, status: "ready" as const }));
   }
 
-  async publish(req: PublishRequest): Promise<PublishResult> {
+  async publish(req: PublishRequest, account: SocialAccount): Promise<PublishResult> {
     await this.validateMedia(req.mediaPaths);
-    const id = `mock-post-${Date.now()}`;
-    await record("mock", req, { id });
+    const id = `mock-post-${account.platform}-${randomUUID().slice(0, 8)}`;
+    await record(account.platform, req, { id });
     return { platformPostId: id, publishedAt: new Date().toISOString() };
   }
 

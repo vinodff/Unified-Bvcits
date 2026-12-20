@@ -91,6 +91,7 @@ export const CAPABILITIES = [
   "enquiries.read",
   "assistant.insights",
   "marketing.studio",
+  "marketing.compose",
   "blog.agent",
   "users.manage",
   "opportunities.read",
@@ -120,7 +121,7 @@ const CAPABILITY_MATRIX: Record<UserRole, readonly Capability[]> = {
   // whichever (subject, class) pairs the timetable actually assigns them —
   // teaches_student() in 0007_student_records.sql is the real boundary, this
   // capability only decides whether the "My Classes" page exists for them.
-  faculty: ["announcements.read", "announcements.write", "opportunities.read", "exams.review", "academics.record", "certificates.generate"],
+  faculty: ["announcements.read", "announcements.write", "opportunities.read", "exams.review", "academics.record", "certificates.generate", "marketing.compose"],
   management: [
     "announcements.read",
     "announcements.write",
@@ -146,6 +147,7 @@ const CAPABILITY_MATRIX: Record<UserRole, readonly Capability[]> = {
     "enquiries.read",
     "assistant.insights",
     "marketing.studio",
+    "marketing.compose",
     "blog.agent",
     "users.manage",
     "opportunities.read",

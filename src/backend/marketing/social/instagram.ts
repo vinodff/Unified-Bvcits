@@ -70,6 +70,17 @@ class InstagramPublisher implements SocialPublisher {
   async publish(req: PublishRequest): Promise<PublishResult> {
     assertConfigured();
     if (req.mediaPaths.length === 0) throw new Error("Instagram posts require at least one image.");
+    if (req.mediaPaths[0].startsWith("marketing-studio://")) {
+      const { studioMediaUrl } = await import("../studio-media");
+      const imageUrl = await studioMediaUrl(req.mediaPaths[0]);
+      const token = process.env.MARKETING_INSTAGRAM_ACCESS_TOKEN!;
+      const url = `${GRAPH_BASE}/${process.env.MARKETING_INSTAGRAM_IG_USER_ID}`;
+      const container = await graphPost(`${url}/media`, new URLSearchParams({ access_token: token, image_url: imageUrl, caption: req.text }), token);
+      if (!container.id) throw new Error("Instagram did not create a media container.");
+      const published = await graphPost(`${url}/media_publish`, new URLSearchParams({ access_token: token, creation_id: container.id }), token);
+      if (!published.id) throw new Error("Instagram did not confirm publication.");
+      return { platformPostId: published.id, publishedAt: new Date().toISOString() };
+    }
     const media = await this.uploadMedia(req.mediaPaths);
     const { id } = await graphPost(
       `${GRAPH_BASE}/${process.env.MARKETING_INSTAGRAM_IG_USER_ID}/media_publish`,

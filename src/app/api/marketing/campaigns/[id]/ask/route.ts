@@ -15,6 +15,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { id } = await params;
   const campaign = await store.getCampaign(id);
   if (!campaign) return NextResponse.json({ error: "Campaign not found" }, { status: 404 });
+  if (campaign.studioReviewVersion !== undefined) return NextResponse.json({ error: "Use the studio event form for this post." }, { status: 409 });
 
   const body = (await req.json().catch(() => ({}))) as { message?: string };
   const text = body.message?.trim();
