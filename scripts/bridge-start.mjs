@@ -115,6 +115,10 @@ async function setup() {
 }
 
 function launch(config) {
+  if (!existsSync(join(root, "public/mock-interview-room/index.html"))) {
+    if (!process.env.npm_execpath) throw new Error("Run npm run interview:build before starting the local portal.");
+    run(process.execPath, [process.env.npm_execpath, "run", "interview:build"]);
+  }
   const env = {
     ...process.env, ...config, OPENAI_API_KEY: "", GEMINI_API_KEY: "",
     CAMPUS_TELEGRAM_MODE: config.CAMPUS_TELEGRAM_MODE || process.env.CAMPUS_TELEGRAM_MODE || "sandbox",

@@ -1,0 +1,148 @@
+:root {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  --bg: #1f1f1f;
+  --panel: #292929;
+  --line: #484848;
+  --muted: #c2c2c2;
+  --accent: #a6a7ff;
+  --hover: #5053b2;
+  --round: 4px;
+  --bar: 54px;
+  background: var(--bg);
+}
+
+:focus-visible {outline: 2px solid #c3c4ff; outline-offset: 2px}
+header:not(.call-header) {
+  padding-inline: clamp(12px, 2vw, 32px);
+  gap: 12px;
+  background: var(--panel);
+  box-shadow: 0 1px 4px #0003;
+}
+header:not(.call-header) .brand {font-size: 18px; font-weight: 600; letter-spacing: -.3px; gap: 7px}
+header:not(.call-header) .brand img {width: 29px}
+header:not(.call-header) .room-link > button {border-radius: var(--round); min-height: 32px; background: #202020}
+header:not(.call-header) .clock {font-size: 13px; font-weight: 400}
+:is(header:not(.call-header), .lobby, dialog) .icon {border-radius: var(--round)}
+:is(.lobby, dialog, .summary, .admission) :is(h1, h2, h3) {font-weight: 600; letter-spacing: normal}
+:is(.lobby, .summary) h1 {font-size: clamp(24px, 2.4vw, 32px)}
+:is(.lobby, dialog, .summary, .admission) :is(button, .field, .check) {font-weight: 600}
+
+/* Let the form heading span the preview and device setup without changing tab order. */
+.lobby:not(.expanded) {
+  display: grid;
+  width: min(92%, 1100px);
+  min-height: calc(100dvh - var(--bar));
+  padding: 24px 0 40px;
+  grid-template-columns: minmax(0, 1.65fr) minmax(305px, 1fr);
+  align-content: center;
+  gap: 14px clamp(24px, 4vw, 52px);
+}
+.lobby:not(.expanded) .setup {display: contents}
+.lobby .setup > * {grid-column: 2; min-width: 0}
+.lobby .setup > .intro {grid-column: 1 / -1; grid-row: 1; display: block; text-align: center; margin-bottom: 8px}
+.lobby .meta {justify-content: center; margin: 8px 0 0; font-size: 13px; font-weight: 400}
+.lobby:not(.expanded) .preview {
+  grid-column: 1;
+  grid-row: 2 / 8;
+  background: var(--panel);
+  border-radius: 8px;
+  box-shadow: 0 2px 10px #0004;
+  overflow: hidden;
+}
+.lobby .stage {border-radius: 0; background: #141414}
+.lobby .expand {top: 10px; right: 10px}
+/* Keep the decoder warm for Join, with only the static profile on screen. */
+.lobby .host-tile {container-type: size}
+.lobby .host-tile .footage {opacity: 0; pointer-events: none}
+.lobby .host-tile .limited {display: none}
+.interviewer-profile {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  background: radial-gradient(ellipse at 50% 40%, #292930, #171719 82%);
+}
+.profile-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(38cqh, 38cqw, 168px);
+  aspect-ratio: 1;
+  margin-bottom: clamp(4px, 2.4cqh, 12px);
+  border-radius: 50%;
+  overflow: hidden;
+  background: #d4d5ff;
+  color: #373879;
+  box-shadow: 0 0 0 1px #ffffff36, 0 3px 14px #0003;
+  font-weight: 600;
+  font-size: min(13cqh, 13cqw, 54px);
+}
+.profile-photo img {position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover}
+.interviewer-profile strong {font-size: clamp(15px, 5.5cqh, 24px); font-weight: 600}
+.interviewer-profile span {font-size: clamp(12px, 4cqh, 15px); color: #c4c4cc}
+.lobby .self-view {right: 12px; bottom: 12px; border-radius: 6px; background: #303030}
+.lobby .avatar {background: #d4d5ff; color: #373879; font-weight: 600}
+.lobby .devices {margin: 0; padding: 12px 8px; gap: 8px; flex-wrap: wrap}
+.lobby :is(.device, .test), :is(dialog, .summary) .secondary {
+  background: #333;
+  border: 1px solid #555;
+  border-radius: var(--round);
+  height: 38px;
+}
+.lobby .toggle {padding-inline: 11px; border-radius: 3px 0 0 3px}
+.lobby .choose {border-radius: 0 3px 3px 0; width: 32px}
+.lobby .toggle svg {color: #ededed}
+.lobby .on .toggle svg {color: #babaff}
+.lobby .test {padding-inline: 12px}
+.lobby :is(.toggle, .choose, .test):hover, :is(dialog, .summary) .secondary:hover {background: #424242}
+
+.lobby .field {gap: 6px}
+.ai-choice {display:grid; gap:12px}
+.ai-choice p {font-size:12px; line-height:1.45; color:var(--muted)}
+.ai-choice>div {display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.ai-choice .basic-join {border:1px solid #666; color:#eee; font-size:13px; min-height:40px; padding:4px 6px}
+.ai-choice .basic-join:hover:enabled {background:#373737}
+.ai-choice .join {margin:0; gap:6px}
+.lobby .role-select {height: 40px; padding-left: 12px}
+.lobby .roles {background: #303030; border-radius: 6px}
+.lobby textarea, dialog :is(input:not([type=checkbox]), textarea, select) {padding: 9px 12px; line-height: 1.4}
+.lobby .role-select:focus-within, :is(.lobby, dialog) :is(textarea, select, input:not([type=checkbox])):focus {
+  border-color: var(--accent);
+  box-shadow: inset 0 -1px var(--accent);
+}
+.lobby .role-select input:not([type=checkbox]):focus {box-shadow: none}
+.lobby .dropzone {min-height: 66px; justify-content: flex-start; padding: 10px 12px; background: var(--panel); border-color: #646464}
+.lobby .dropzone:is(:hover, .over) {border-color: var(--accent); background: #34344d}
+.lobby .upload-icon {color: #c1c2ff; background: #393953; width: 34px; height: 34px; flex: none; border-radius: 4px}
+:is(.lobby, dialog, .summary) .subtle {color: var(--accent)}
+:is(.lobby, dialog, .summary, .admission) .primary {height: 40px; background: #5b5fc7; color: white; font-size: 14px; border-radius: var(--round)}
+:is(.lobby, dialog, .summary, .admission) .primary:hover:not(:disabled) {background: var(--hover)}
+.lobby :is(.privacy, .dropzone small, .check small) {font-size: 12px; font-weight: 400}
+dialog {background: var(--panel); border-radius: 8px; border-color: var(--line); box-shadow: 0 12px 32px #0006}
+dialog::backdrop {background: #0009; backdrop-filter: none}
+.summary .review {background: var(--panel); border-radius: 8px}
+.summary .summary-actions button {border-radius: var(--round); height: 40px}
+
+@media (max-width: 825px) {
+  .lobby:not(.expanded) {
+    display: flex;
+    flex-direction: column;
+    width: min(94%, 600px);
+    min-height: auto;
+    padding: 20px 0 30px;
+  }
+  .lobby .setup > * {width: 100%}
+  .lobby .setup > .intro {order: -1; margin-bottom: 0}
+}
+@media (max-width: 480px) {
+  header:not(.call-header) {gap: 6px}
+  .lobby .devices {padding: 9px 4px; gap: 5px}
+  .lobby .toggle {width: 41px; padding: 0}
+  .lobby .choose {width: 30px}
+  .lobby .test {padding-inline: 7px}
+  .lobby .self-view {bottom: 8px; right: 8px}
+}
+.meeting-title { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(1rem, 2.4vw, 1.38rem); font-weight: 750; }

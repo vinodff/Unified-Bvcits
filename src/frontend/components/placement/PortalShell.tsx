@@ -19,17 +19,13 @@ interface PortalShellProps {
   children: ReactNode;
 }
 
-/**
- * Placement Portal shell. The active exam-taking route renders bare — no
- * portal nav, no "Admin Console" / "Review Workspace" links a student could
- * click away to mid-exam. Everywhere else keeps the normal role-aware chrome.
- */
+/** Exams and interview rooms supply their own focused layouts. */
 export function PortalShell({ isSignedIn, role, nav, lang, children }: PortalShellProps) {
   const t = (en: string, te: string, hi: string) => tri(lang, en, te, hi);
   const pathname = usePathname();
-  const isSecureExam = pathname?.startsWith("/placement-portal/exam/") ?? false;
+  const isSession = pathname?.startsWith("/placement-portal/exam/") || pathname?.startsWith("/placement-portal/interview/");
 
-  if (isSecureExam) {
+  if (isSession) {
     return (
       <LangProvider value={lang}>
         <div lang={lang} className="min-h-screen bg-surface-grey">{children}</div>

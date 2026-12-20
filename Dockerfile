@@ -12,7 +12,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # The scheduler must not start during the build.
 # (--webpack: the bundler this build was verified with; Turbopack also works where available.)
-RUN CB_SCHEDULER=off npx next build --webpack
+RUN CB_SCHEDULER=off npm run build -- --webpack
 
 FROM node:22-bookworm-slim AS run
 WORKDIR /app

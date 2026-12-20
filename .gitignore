@@ -1,4 +1,6 @@
 /node_modules
+/integrations/mock-interview/node_modules/
+/public/mock-interview-room/
 /.next
 /out
 /build

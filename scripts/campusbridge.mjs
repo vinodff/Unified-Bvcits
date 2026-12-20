@@ -49,7 +49,8 @@ if (additions.length) {
 }
 
 const prod = process.argv.includes("--prod");
-if (prod) run(npx, ["next", "build"]);
+if (prod) run(npm, ["run", "build"]);
+else run(npm, ["run", "interview:build"]);
 console.log("\nCampusBridge → http://localhost:3000/campusbridge  (demo password: CampusBridge@2026)\n");
 const child = spawn(npx, ["next", prod ? "start" : "dev", "-p", process.env.PORT || "3000"], { stdio: "inherit", shell: process.platform === "win32" });
 child.on("exit", (code) => process.exit(code ?? 0));

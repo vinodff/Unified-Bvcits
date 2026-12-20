@@ -16,11 +16,12 @@ import { ScrollProgress } from "@/frontend/components/motion/Primitives";
 export default function AppChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isSecureExam = pathname?.startsWith("/placement-portal/exam/") ?? false;
+  const isInterviewRoom = pathname?.startsWith("/placement-portal/interview/") ?? false;
 
   if (pathname.startsWith("/campusbridge")) return <>{children}</>;
   if (pathname === "/agents" || pathname === "/campus-map") return <main id="main">{children}</main>;
 
-  if (isSecureExam || pathname === "/dashboard" || pathname?.startsWith("/dashboard/") || pathname === "/login" || pathname === "/signup") {
+  if (isSecureExam || isInterviewRoom || pathname === "/dashboard" || pathname?.startsWith("/dashboard/") || pathname === "/login" || pathname === "/signup") {
     return <main id="main">{children}</main>;
   }
 

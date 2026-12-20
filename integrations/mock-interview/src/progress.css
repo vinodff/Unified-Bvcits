@@ -1,0 +1,172 @@
+main.summary {width:min(960px,92%); margin:clamp(24px,5vh,60px) auto}
+.practice-progress {
+  --answered:#7fdfbe;
+  --needs:#f0bc78;
+  --dim:#bebec7;
+  --track:#52535a;
+  --signal:#aeb2ff;
+  width:100%;
+  margin:24px 0;
+  color:#f5f5f7;
+  font-size:14px;
+  font-weight:400;
+  line-height:1.4;
+  font-variant-numeric:tabular-nums;
+  container-type:inline-size;
+}
+.practice-progress.compact {flex:none;margin:0;padding:0 14px 18px;min-width:0}
+.practice-progress .practice-sr {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+}
+.practice-stats {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  border:1px solid #434347; border-radius:8px; background:#29292b;
+  padding:18px 0;
+}
+.practice-count {
+  display:grid; justify-items:center; gap:2px;
+  font-size:13px; color:var(--dim); position:relative;
+}
+.practice-count:not(:first-child)::before {
+  content:"";position:absolute;left:0;top:12%;height:76%;border-left:1px solid #48484e;
+}
+.practice-count > div:first-child {display:flex;gap:10px;align-items:center}
+.practice-count svg {width:20px;height:20px;color:var(--signal)}
+.practice-count:nth-child(2) svg {color:var(--answered)}
+.practice-count:nth-child(4) svg {color:var(--dim)}
+.practice-count strong {font-size:28px;line-height:1.2;color:#fff;font-weight:600}
+.practice-path {display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:14px}
+.practice-path :is(button,.practice-current) {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:33px;min-width:44px;padding:4px 9px;
+  border-radius:5px; border:1px solid #48484d;
+  gap:5px; font-size:13px; font-weight:500;
+  color:#e9e9ec;background:#2a2a2d;
+}
+.practice-path button svg {color:var(--answered)}
+.practice-path button[data-skipped=true] svg {color:var(--dim)}
+.practice-path button:hover {background:#41414b}
+.practice-path button:focus-visible,.practice-area:focus-visible {outline:2px solid #c8cbff;outline-offset:2px}
+.practice-path button[aria-pressed=true] {border-color:#a8aaff;background:#3c3d62;color:#eeeefe}
+.practice-path .practice-current {color:#c9cbff;border-style:dashed;border-color:#9496d6;background:transparent}
+.practice-overline,.practice-key {display:flex;align-items:center}
+.practice-overline {justify-content:space-between;flex-wrap:wrap;gap:8px;margin:22px 0 12px}
+.practice-progress .practice-overline h2 {font-size:17px;letter-spacing:normal;font-weight:600}
+.practice-key {font-size:12px;color:var(--dim);gap:5px}
+.practice-key svg:first-child,.practice-goal[data-goal=shown] svg {color:var(--answered);stroke-width:2.4}
+.practice-key svg:last-child,.practice-goal[data-goal=practice] svg,.practice-focus svg {color:var(--needs)}
+.practice-key svg:last-child {margin-left:10px}
+.practice-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.practice-tile {
+  padding:18px;min-width:0;background:#2a2a2d;
+  border:1px solid #434347;border-radius:8px;
+}
+.practice-tile[data-area=coding] {--signal:#76d6d8}
+.practice-tile[data-area=technical] {--signal:#dab1fc}
+.practice-tile[data-state=unassessed] {--signal:#b7b7bc;color:var(--dim)}
+.practice-area {display:flex;gap:12px;align-items:center}
+.practice-skill {flex:1;min-width:0;font-size:12px;color:var(--dim)}
+.practice-skill h3 {
+  display:flex;align-items:center;gap:7px;
+  color:#f4f4f7;font-size:15px;line-height:1.2;font-weight:600;
+  margin:0 0 5px;
+}
+.practice-skill h3 svg {color:var(--signal)}
+.practice-goals {margin-top:14px;border-top:1px solid #46464d;padding-top:9px}
+.practice-goal,.practice-focus {display:flex;gap:8px;align-items:center}
+.practice-goal {font-size:13px;min-height:32px;padding-block:4px}
+.practice-goal[data-goal=unassessed] {color:var(--dim)}
+.practice-reference {
+  display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 5px;
+  flex:none;max-width:36%;margin-left:auto;color:var(--dim);font-size:11px;
+}
+.practice-caption {font-size:12px;color:var(--dim);margin-top:12px;text-align:center}
+.ai-rubric {margin-top:12px;font-size:13px;color:var(--dim)}
+.ai-rubric summary {cursor:pointer;color:#c2c4ff;padding-block:6px;width:fit-content}
+.ai-rubric ol {display:flex;flex-wrap:wrap;gap:6px 30px;padding-left:18px;margin-top:8px}
+.ai-rubric li::marker {color:#c2c4ff;font-weight:600}
+.practice-progress.compact .practice-stats {border-radius:6px;background:#232325}
+.practice-progress.compact .practice-grid {grid-template-columns:1fr;gap:8px}
+.practice-progress.compact .practice-tile {padding:0;background:#303032}
+.practice-progress.compact .practice-area {cursor:pointer;list-style:none;padding:12px 10px;gap:9px;border-radius:8px}
+.practice-progress.compact .practice-area::-webkit-details-marker {display:none}
+.practice-progress.compact .practice-area:hover {background:#3a3a3e}
+.practice-progress.compact .practice-goals {margin:0 12px 10px}
+.practice-progress.compact .practice-ring {width:50px;height:50px}
+.practice-progress.compact .practice-skill h3 {font-size:14px}
+.practice-progress.compact .practice-skill h3 svg {display:none}
+.practice-progress.compact details[open] summary > svg:last-child {transform:rotate(180deg)}
+.practice-progress.compact .practice-focus {gap:5px}
+.practice-progress [data-verdict] {--verdict:var(--dim)}
+.practice-progress [data-verdict=correct] {--verdict:var(--answered)}
+.practice-progress [data-verdict=partial] {--verdict:var(--needs)}
+.practice-progress [data-verdict=incorrect] {--verdict:#ff9a9f}
+.practice-progress [data-verdict=uncertain],.practice-progress [data-verdict=pending] {--verdict:#bdc1ff}
+.practice-progress [data-verdict] svg {color:var(--verdict);stroke-width:2.15}
+.practice-progress.compact .ai-progress .practice-area {cursor:default}
+.practice-progress.compact .ai-progress .practice-area:hover {background:transparent}
+.ai-results,.ai-feedback {
+  border:1px solid #434347;background:#29292b;padding:14px 18px;
+  border-radius:8px;margin-top:12px;
+}
+.practice-progress.compact :is(.ai-results,.ai-feedback) {background:#303032;margin-top:8px}
+.ai-results-heading,.ai-legend,.ai-label {display:flex;align-items:center;flex-wrap:wrap}
+.ai-results-heading {justify-content:space-between;gap:6px 12px}
+.ai-progress h3 {font-size:15px;font-weight:600}
+.ai-results-heading button {
+  min-height:34px;color:#c8cbff;gap:2px;padding:4px 8px;
+  font-size:13px;background:#3a3c55;border-radius:5px;
+}
+.ai-results-heading button:hover {background:#46496a}
+.ai-results-heading button:focus-visible {outline:2px solid #c8cbff;outline-offset:2px}
+.ai-chart {display:flex;gap:3px;height:10px;border-radius:4px;overflow:hidden;margin:12px 0}
+.ai-chart span {min-width:2px;background:var(--verdict)}
+.ai-legend {gap:8px 20px}
+.ai-label {font-size:13px;gap:5px;color:#dedee5}
+.ai-label strong {font-weight:650;color:#fff}
+.ai-status {margin-bottom:10px}
+.ai-feedback {display:grid;gap:12px}
+.ai-feedback > div {display:flex;gap:9px;font-size:14px;line-height:1.5;color:#e2e2e8;overflow-wrap:anywhere}
+.ai-feedback h3 {font-size:14px;margin:0 0 2px;color:#fff}
+.ai-feedback svg {margin-top:2px;color:var(--signal)}
+.ai-feedback [data-testid=ai-improvement] svg {color:var(--needs)}
+@container (max-width:510px) {
+  .ai-results,.ai-feedback {padding:10px 12px}
+  .ai-results-heading h3 {font-size:13px}
+  .ai-results-heading button {font-size:12px;padding:4px 6px}
+  .ai-results-heading {gap:4px}
+  .ai-legend {gap:7px 13px}
+  .ai-label {font-size:12px;gap:4px}
+  .ai-feedback > div {font-size:13px}
+}
+@container (max-width:825px) {
+  .practice-tile {padding:12px}
+  .practice-grid {gap:8px}
+  .practice-area {gap:10px}
+  .practice-skill h3 {font-size:14px}
+  .practice-ring {width:58px;height:58px}
+}
+@container (max-width:720px) {
+  .practice-grid {grid-template-columns:1fr}
+  .practice-progress:not(.compact) .practice-goals {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}
+  .practice-tile {padding:16px}
+}
+@container (max-width:510px) {
+  .practice-stats {padding:12px 0}
+  .practice-count {font-size:11px}
+  .practice-count strong {font-size:20px}
+  .practice-count svg {width:15px;height:15px}
+  .practice-count > div:first-child {gap:5px}
+  .practice-path {gap:5px;margin-top:10px}
+  .practice-path :is(button,.practice-current) {padding:4px 7px;min-width:35px;gap:3px}
+  .practice-progress:not(.compact) .practice-goals {display:block;margin-top:10px}
+  .practice-overline {margin:16px 0 10px;gap:6px}
+  .practice-progress .practice-overline h2 {font-size:15px}
+  .practice-key {font-size:11px;gap:3px}
+  .practice-key svg:last-child {margin-left:5px}
+  .practice-caption {font-size:11px}
+}
+@container (max-width:240px) {
+  .practice-stats {grid-template-columns:1fr 1fr;row-gap:10px}
+  .practice-count:nth-child(3)::before {display:none}
+}

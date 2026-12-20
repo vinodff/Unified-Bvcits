@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "interview:build": "npm ci --prefix integrations/mock-interview --no-audit --no-fund && npm --prefix integrations/mock-interview run build",
+    "predev": "npm run interview:build",
     "dev": "next dev",
+    "prebuild": "npm run interview:build",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",

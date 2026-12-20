@@ -17,6 +17,14 @@ const nextConfig = {
   async redirects() {
     return [{ source: "/campus", destination: "/", permanent: true }];
   },
+  async headers() {
+    return [{ source: "/mock-interview-room/:path*", headers: [
+      { key: "Content-Security-Policy", value: "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; object-src 'none'; form-action 'self'" },
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "Referrer-Policy", value: "no-referrer" },
+      { key: "Permissions-Policy", value: "camera=(self), microphone=(self), fullscreen=(self), display-capture=(self)" },
+    ] }];
+  },
   devIndicators: false,
   turbopack: { root: process.cwd() },
   env: {

@@ -372,7 +372,7 @@ only processes that test message.
 
 Apply migration `0013_placement_practice.sql` before deploying. In a hosted installation, run `npm run bridge:worker -- --hosted-placement` with the same environment and persistent `.data/campusbridge` directory as the web app. For live placement email, set `CAMPUS_PUBLIC_URL` to the public HTTPS portal and `CAMPUS_EMAIL_MODE` to `live`. Leave `CAMPUS_EMAIL_REDIRECT` unset for direct student delivery. Localhost invitations stay in the sandbox outbox. Live company research and optional model feedback use the existing placement AI provider configuration.
 
-The mock interview page can launch the hosted Rehearse student room for voice interviews, feedback after each answer and downloadable reports. Set the server-only `REHEARSE_INVITE` to the part of the private Rehearse invitation after `#/meet/`. Set `REHEARSE_STUDENT_EMAILS` to the comma-separated list of authorized student accounts. Administrators can open the room to check setup. Emails link to the signed-in BVCITS interview page, where eligible students can launch Rehearse in a new tab.
+The placement interview link opens the existing AI mock interview client from `integrations/mock-interview`. The portal forwards authenticated requests to the configured interview service and keeps the private invitation on the server. Set `REHEARSE_INVITE` to the value after `#/meet/` in the instructor's invitation and `REHEARSE_STUDENT_EMAILS` to the comma-separated approved student addresses. Administrators can also open the room. `npm run dev` and `npm run build` compile the interview client; run `npm run interview:build` if starting Next directly.
 
 #### Direct college circulars on local Supabase
 
