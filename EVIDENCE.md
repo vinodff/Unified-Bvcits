@@ -124,6 +124,18 @@ From the admin audit log ([screenshot](screenshots/R4-4-admin-audit-log.png)) an
 
 Earlier circulars in the same history show **Sent to Telegram** after scheduled publication.
 
+## Beyond Phase 2 — measured on the local demo database (20 Dec 2026)
+
+Read-only counts from the local Supabase stack, plus the agent consoles ([screenshots](screenshots/)):
+
+| Agent | Measurement |
+|---|---|
+| Opportunities Agent, daily run 08:30 IST | 63 pages from 5 sources (Greenhouse, Unstop, Ashby, Lever, CodeChef) in **16.6 s**: 53 extracted, **48 verified, 5 rejected**, 0 duplicates, 18 older links re-checked. Earlier runs: 44 pages in 9.0 s and 55 pages in 8.3 s |
+| Opportunities feed | **66 live, verified opportunities** shown to students ([console](screenshots/V1-opportunities-agent-daily-runs.png)) |
+| Placement Cell Agent | **5 company packs** (TCS NQT, Infosys and others) with **194 generated questions**. The published papers have 54, 62 and 10 questions. Invitations were queued in the email sandbox ([console](screenshots/V3-placement-cell-agent-console.png)) |
+| Marketing Studio | Branded Instagram, Facebook and LinkedIn posts generated from one event in sandbox mode ("Simulated upload complete"), as in this [example](screenshots/V2-marketing-generated-posts-sandbox.png) |
+| Tests for these agents | 10 opportunity, 14 marketing and 4 placement test files, all part of the 1,067 passing tests |
+
 ## Earlier verification reports
 
 - [`docs/CampusBridge-R3-R5-verification.md`](docs/CampusBridge-R3-R5-verification.md) (19 Dec): 30/30 live assistant replies, 403 for staff, cross-department and self-approval, 429 on request 21, and 74/74 mobile checks with zero critical axe findings. It lists the issues found before the fixes and the retest results after them.

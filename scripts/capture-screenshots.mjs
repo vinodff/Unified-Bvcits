@@ -71,8 +71,11 @@ async function ask(page, question) {
   await page.waitForTimeout(4_000);
 }
 
+// SCREENSHOT_SET=core (R1–R5), extras (features beyond Phase 2) or all (default).
+const set = process.env.SCREENSHOT_SET || "all";
 const browser = await chromium.launch({ executablePath, headless: true });
 try {
+  if (set !== "extras") {
   await step("login", async () => {
     const context = await browser.newContext({ baseURL: base.origin, viewport: DESKTOP });
     const page = await context.newPage();
@@ -171,6 +174,24 @@ try {
       await shot(page, `R5-1-${name}-dashboard-360px`);
       await open(page, "/dashboard/opportunities");
       await shot(page, `R5-3-${lang === "te" ? "telugu" : "hindi"}-opportunities-360px`);
+      await context.close();
+    });
+  }
+  }
+
+  // Beyond Phase 2: agent consoles, opened only. Nothing is run, generated or sent.
+  if (set !== "core") {
+    await step("value admin", async () => {
+      const { context, page } = await session(browser, "admin");
+      await step("opportunities agent", async () => { await open(page, "/dashboard/opportunities/agent"); await shot(page, "V1-opportunities-agent-daily-runs"); });
+      await step("marketing studio", async () => { await open(page, "/admin/marketing-studio"); await page.waitForTimeout(2_000); await shot(page, "V2-marketing-studio"); });
+      await step("placement console", async () => { await open(page, "/placement-portal/admin"); await shot(page, "V3-placement-cell-agent-console"); });
+      await context.close();
+    });
+    await step("value student", async () => {
+      const { context, page } = await session(browser, "student");
+      await open(page, "/placement-portal/exams");
+      await shot(page, "V3-student-company-practice-exams");
       await context.close();
     });
   }

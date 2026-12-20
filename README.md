@@ -9,6 +9,7 @@ CampusBridge runs real campus workflows on top of BVCITS 2.0, the college portal
 - **R3** A Telugu–English (and Hindi) campus assistant answers from campus documents with citations. When it is unsure, it hands over to the right office. It works on the web and on Telegram.
 - **R4** Four roles, 403 for the wrong role, validation, 429 rate limits, protected data and an admin audit log.
 - **R5** Every main screen works in English, Telugu and Hindi, with read-aloud, a 360 px phone layout and a replayable tour.
+- **Beyond Phase 2** An Opportunities Agent, a Marketing Studio with a Blog Agent, a Placement Cell Agent that turns a company name into a practice exam and mock interview, and our own AI mock interview app, Rehearse ([details](#beyond-phase-2--more-value-for-the-college)).
 
 **Submission files:** [EVIDENCE.md](EVIDENCE.md) (test results and logs) · [project documentation](docs/campusbridge/documentation.html) (uploaded as `HWA26-EYXD_docs.pdf`) · [screenshots/](screenshots/) · demo video `HWA26-EYXD_demo.mp4` ([script](docs/campusbridge/DEMO-VIDEO-SCRIPT.md)) · git tag `phase2-final`
 
@@ -91,6 +92,17 @@ Every "Done when" check from the Phase-2 requirements document, where it is impl
 | NFR.3 | At least one end-to-end or integration test walks the main flow | `npm run bridge:e2e` (Playwright through all four roles) · `npm run bridge:flow` (staff → HOD → admin → scheduled publication → student) · *circular workflow with a real in-memory database* in [`circulars.test.ts`](src/backend/bridge/circulars.test.ts) | **25/25 role screens opened at 360 px, 0 failures** (`npm run bridge:e2e`) |
 | NFR.4 | One-command setup and a README with run steps, env vars and test commands | `npm run bridge:local` or double-click `start-campusbridge.cmd`. The portable edition runs with `docker compose up` | This README · [Run it](#run-it--one-command) |
 
+## Beyond Phase 2 — more value for the college
+
+R1–R5 are complete above. The same platform also runs four agents that save the college and its students real time and money. They use the same sign-in, roles and audit rules. Each one works without paid APIs: the opportunity feeds are public, placement research falls back to Gemini's free tier when no OpenAI key is set, and marketing graphics default to the no-AI **Brand template**.
+
+| Agent | What it does for the college | Measured in this repo | Code | Screenshot |
+|---|---|---|---|---|
+| **Opportunities Agent** | Every morning at 8:30 IST it checks public employer job boards (Greenhouse, Lever, Ashby) and student event sites (Unstop, CodeChef). It rejects scams and listings a student cannot apply to, and re-checks old links so closed ones disappear. Then it ranks what is left against each student's profile and résumé. Students stop searching dozens of sites by hand. | Today's run checked **63 pages from 5 sources in 17 s**: 48 verified, 5 rejected, 18 old links re-checked. **66 live, verified opportunities** on the feed | [`src/backend/opportunities`](src/backend/opportunities): trust, seniority and region gates, fit scoring, liveness re-checks (10 test files) | [Agent console](screenshots/V1-opportunities-agent-daily-runs.png) |
+| **Marketing Studio + Blog Agent** | Faculty enter an event and up to three photos. The studio builds branded posts for Instagram, Facebook and LinkedIn with the official crest and colours. An admin approves them, and they publish immediately or at a scheduled time. The Blog Agent turns approved topics into articles behind a fact-check gate that blocks invented numbers about the college. This is work a college usually pays a design agency or a marketing team for. | **17 agent modules** (11 marketing, 6 blog). Approval is enforced in a [state machine](src/backend/marketing/state-machine.ts) with no direct path from review to published (14 test files). Publishing runs in sandbox mode until social accounts are connected | [`src/backend/marketing`](src/backend/marketing), [`src/app/admin/marketing-studio`](src/app/admin/marketing-studio) | [Studio](screenshots/V2-marketing-studio.png) · [Generated posts (sandbox)](screenshots/V2-marketing-generated-posts-sandbox.png) |
+| **Placement Cell Agent** | The placement officer types a company or exam name, such as *TCS NQT* or *Infosys*. The agent researches its syllabus and pattern, builds a practice exam and a mock interview on the same topics, and emails both links to eligible students. **Prepare and email both** does all of this in one step. **Create exam draft** lets faculty inspect, edit and approve the paper first. The exams are proctored: fullscreen lock, tab-switch detection and a violation log. | **5 company packs, 194 generated questions.** Published papers have 54, 62 and 10 questions. Invitations stay in the email sandbox until email is switched to live | [`src/backend/placement`](src/backend/placement), [`src/app/placement-portal`](src/app/placement-portal) | [Placement console](screenshots/V3-placement-cell-agent-console.png) · [Student exams](screenshots/V3-student-company-practice-exams.png) |
+| **AI mock interview** | **Rehearse**, our team's own interview app from before the hackathon, is built into the placement portal. Each student gets a role-specific interview. Follow-up questions are based on what they actually said, so the interview doesn't fall back on generic "tell me more" probes. Students can type or speak, with captions, and get feedback afterwards. | 8 dialogue tests in [`interview-dialogue.test.ts`](src/backend/placement/interview-dialogue.test.ts) | [`integrations/mock-interview`](integrations/mock-interview) (Rehearse) | [Interview room](screenshots/V4-ai-mock-interview-room.png) |
+
 ## Screenshots
 
 | | |
@@ -99,7 +111,7 @@ Every "Done when" check from the Phase-2 requirements document, where it is impl
 | ![Two students](screenshots/R2-2-matches-student-2-different-list.png) **R2** Ranked matches with reasons | ![Résumé](screenshots/R2-4-resume-score-and-3-improvements.png) **R2** Score /100 and three improvements |
 | ![Telugu assistant](screenshots/R3-1-assistant-telugu-with-citation.png) **R3** Telugu answer with sources | ![Audit](screenshots/R4-4-admin-audit-log.png) **R4** Admin audit log |
 
-All 26 screenshots, named by requirement, are in [`screenshots/`](screenshots/). They are produced by `node scripts/capture-screenshots.mjs`, which only reads pages and never publishes or sends anything.
+All 32 screenshots, named by requirement (`V1`–`V4` for the extra agents), are in [`screenshots/`](screenshots/). Except two, they are produced by `node scripts/capture-screenshots.mjs`, which only reads pages and never publishes or sends anything. The interview room (`V4`) and the generated posts (`V2-…-sandbox`) come from earlier sandbox test runs.
 
 ## Run it — one command
 

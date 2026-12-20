@@ -67,6 +67,7 @@
       <li>Security and data protection</li>
       <li>Testing and measured results</li>
       <li>Setup, configuration and commands</li>
+      <li>Beyond Phase 2: more value for the college</li>
       <li>Team, tools and limits</li>
     </ol>
   </div>
@@ -241,9 +242,25 @@ npm run bridge:flow      # scheduled publication flow  (isolated sandbox demo)
 npm run bridge:screens   # Telugu/Hindi at 360 px, axe critical checks
 npm run bridge:perf      # assistant latency and the 429 limit</pre>
 
-<h2>9. Team, tools and limits</h2>
+<h2 class="page-break">9. Beyond Phase 2: more value for the college</h2>
+<p>R1–R5 are complete. The same platform also runs four agents that save the college and its students real time and money. They use the same sign-in, roles and audit rules. Each works without paid APIs: the opportunity feeds are public, placement research falls back to Gemini's free tier when no OpenAI key is set, and marketing graphics default to the no-AI Brand template.</p>
+<table>
+  <tr><th style="width:18%">Agent</th><th>What it does for the college</th><th style="width:30%">Measured</th></tr>
+  <tr><td><strong>Opportunities Agent</strong><br><code>src/backend/opportunities</code></td><td>Every morning at 8:30 IST it checks public employer job boards (Greenhouse, Lever, Ashby) and student event sites (Unstop, CodeChef). It rejects scams and listings a student cannot apply to, re-checks old links, and ranks the rest against each student's profile and résumé. Students stop searching dozens of sites by hand.</td><td>Today's run: <span class="num">63 pages, 5 sources, 17 s</span>, with 48 verified, 5 rejected and 18 old links re-checked. <span class="num">66 live, verified opportunities</span>.</td></tr>
+  <tr><td><strong>Marketing Studio + Blog Agent</strong><br><code>src/backend/marketing</code></td><td>Faculty enter an event and up to three photos. The studio builds branded posts for Instagram, Facebook and LinkedIn with the official crest and colours. An admin approves them, and they publish now or at a scheduled time. The Blog Agent writes articles behind a fact-check gate that blocks invented numbers. This is work a college usually pays a design agency or a marketing team for.</td><td><span class="num">17 agent modules</span>. The approval gate is enforced in a state machine with no direct path from review to published. 14 test files. Sandbox publishing until social accounts are connected.</td></tr>
+  <tr><td><strong>Placement Cell Agent</strong><br><code>src/backend/placement</code></td><td>The placement officer types a company or exam name (TCS NQT, Infosys). The agent researches the syllabus and pattern, builds a practice exam and a mock interview on the same topics, and emails both links to eligible students. Faculty can review and edit a paper before it is published. Exams are proctored: fullscreen lock, tab-switch detection and a violation log.</td><td><span class="num">5 company packs, 194 generated questions</span>. Published papers have 54, 62 and 10 questions. Invitations go to the email sandbox.</td></tr>
+  <tr><td><strong>AI mock interview</strong><br><code>integrations/mock-interview</code></td><td><strong>Rehearse</strong>, our team's own interview app from before the hackathon, built into the placement portal. Follow-up questions are based on what the student actually said. Students can type or speak, with captions, and get feedback.</td><td>8 dialogue tests in <code>interview-dialogue.test.ts</code>.</td></tr>
+</table>
+<div class="grid2">
+  <figure><img src="../../screenshots/V1-opportunities-agent-daily-runs.png" alt=""><figcaption>Opportunities Agent: 66 live verified listings, today's run and day-by-day history.</figcaption></figure>
+  <figure><img src="../../screenshots/V3-placement-cell-agent-console.png" alt=""><figcaption>Placement Cell Agent: enter a company name, then prepare and email the exam and the mock interview.</figcaption></figure>
+  <figure><img src="../../screenshots/V2-marketing-generated-posts-sandbox.png" alt=""><figcaption>Marketing Studio: branded posts for three networks from one event (sandbox upload).</figcaption></figure>
+  <figure><img src="../../screenshots/V4-ai-mock-interview-room.png" alt=""><figcaption>AI mock interview (Rehearse) for TCS NQT, inside the placement portal.</figcaption></figure>
+</div>
+
+<h2>10. Team, tools and limits</h2>
 <p><strong>Team Tech Pros (5 members)</strong>, one requirement area each: R1 circulars · R2 opportunities · R3 assistant and Telegram · R4 security · R5 languages, accessibility and NFR. Each member owns, demos and explains their area.</p>
-<p><strong>Tools (all free or open source):</strong> Next.js, React, TypeScript, Supabase (self-hosted in Docker), node:sqlite, Gemini free tier / Ollama, Telegram Bot API, Resend free plan, Vitest, Playwright, axe-core, Docker Compose.</p>
+<p><strong>Tools (all free or open source):</strong> Next.js, React, TypeScript, Supabase (self-hosted in Docker), node:sqlite, Gemini free tier / Ollama, Telegram Bot API, Resend free plan, Vitest, Playwright, axe-core, Docker Compose. OpenAI models are optional for the extra agents. Each has a free or no-AI fallback.</p>
 <p><strong>Limits, stated openly:</strong></p>
 <ul>
   <li>Telegram and email are live only with a bot token and a Resend key. Otherwise they use the sandbox outbox, which is also how the tests run.</li>

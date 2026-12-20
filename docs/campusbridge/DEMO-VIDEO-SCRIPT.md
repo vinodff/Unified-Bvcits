@@ -1,6 +1,6 @@
 # Demo video script — CampusBridge (HWA26-EYXD)
 
-Target **3:00** (the requirements ask for a 3-minute demo; the upload limit is 5:00 and 300 MB).
+Target **about 3:10**: R1–R5 and NFR in the first 2:40, then 25 seconds on the extra agents. The requirements ask for a 3-minute demo and the upload limit is 5:00 and 300 MB. To stay at exactly 3:00, shorten the extras segment to 15 seconds.
 File name for upload: **`HWA26-EYXD_demo.mp4`**.
 
 The AI evaluator turns your voice into text, so **say the requirement number and the result out loud** ("R2: precision at five is 0.89"). Show the real app, not slides. Keep every claim in the video identical to the README.
@@ -21,21 +21,27 @@ The AI evaluator turns your voice into text, so **say the requirement number and
 
 | Time | Screen | Say (short, clear) |
 |---|---|---|
-| **0:00–0:15** | README top → architecture diagram | "We are Tech Pros, HWA26-EYXD. This is CampusBridge, agentic workflows for BVCITS. Circulars, opportunities and a Telugu–English assistant, with roles, audit and phone support. Here is our one-page architecture." |
-| **0:15–0:35** | **Staff** → Circulars → Request a circular. Type: *Guest lecture on cloud computing on 2 January at 10 AM in the CSE seminar hall.* → **Draft and send to HOD** | "R1. Staff describe the notice. AI drafts it in the college format. This one took N seconds, under the 30-second limit, and every date and number is kept." |
-| **0:35–0:55** | **HOD** → Review staff requests → **Edit draft** (change one word) → **Approve** | "The HOD can edit, approve or reject. Nothing is published without this approval, and an HOD from another department cannot even see it." |
-| **0:55–1:10** | **Admin** → Publish & schedule → set a time 1 minute ahead (or **Publish now**) → phone: the Telegram channel post | "The admin schedules it in IST. At that time it goes to the portal, the Telegram channel and student email." |
-| **1:10–1:20** | Circulars → **History** → open the record | "R1.4. Every step is recorded with the user, role and time: request, approval, schedule, publication." |
-| **1:20–1:45** | **Student** → Opportunities (ranked, fit %, reasons) → **Admin** → Opportunity matches → switch sample student to *Sai V · ECE* → **Show matches** | "R2. Opportunities come from Greenhouse, Lever, Ashby, Unstop and CodeChef. Each student gets a ranked list with reasons. A CSE web student and an ECE hardware student get different lists. Precision at five is 0.89 on 20 labelled profiles." |
-| **1:45–1:55** | **Student** → Résumé → **Try a sample** → score + three improvements; → **Deadline alerts** | "Résumé feedback gives a score out of 100 and three specific improvements. Deadline reminders go out three days before." |
-| **1:55–2:20** | **Student** → AI assistant. Ask *Who is the HOD of CSE?* → point at **Source**. Switch language → ask *బీటెక్ ఫీజు ఎంత?* → ask *లైబ్రరీ ఫైన్ ఎంత?* (hand-off card). Phone: same question to the Telegram bot | "R3. The assistant answers from campus documents with citations, in English and Telugu. When it is not sure, it hands over to the right office with phone and email. The same answers work on Telegram. It scores 30 out of 30 on our test questions." |
-| **2:20–2:40** | **Student** opens `127.0.0.1:3011/api/bridge/access?id=x` → `403 Forbidden`. Terminal: `npm run bridge:perf` → p95 line and the **429** line. **Admin** → Audit log | "R4. Four roles. A student calling an admin API gets 403, and it is logged. After 20 requests in a minute the API returns 429. The admin audit log shows every critical action with user and time." |
-| **2:40–2:52** | DevTools device bar at **360 px** → globe → **తెలుగు** → press **Listen** on an alert (let it speak 2 s) → profile menu → **Replay tour** | "R5. Every screen works in Telugu and Hindi, on a 360-pixel phone, with read-aloud and a three-step tour you can replay." |
-| **2:52–3:00** | Terminal: `npm run bridge:check` (coverage summary, about 6 s) and the `npm test` summary | "NFR. 1,067 tests pass, coverage is 92 percent, answers come back in under a second, and the whole system starts with one command: npm run bridge:local. Thank you." |
+| **0:00–0:12** | README top → architecture diagram | "We are Tech Pros, HWA26-EYXD. This is CampusBridge, agentic campus workflows for BVCITS. Here is our one-page architecture." |
+| **0:12–0:30** | **Staff** → Circulars → Request a circular. Type: *Guest lecture on cloud computing on 2 January at 10 AM in the CSE seminar hall.* → **Draft and send to HOD** | "R1. Staff describe the notice. AI drafts it in the college format in N seconds, under the 30-second limit, keeping every date and number." |
+| **0:30–0:46** | **HOD** → Review staff requests → **Edit draft** (change one word) → **Approve** | "The HOD can edit, approve or reject. Nothing is published without approval, and another department cannot even see it." |
+| **0:46–1:00** | **Admin** → Publish & schedule → a time 1 minute ahead (or **Publish now**) → phone: the Telegram channel post | "The admin schedules it in IST. At that time it goes to the portal, the Telegram channel and student email." |
+| **1:00–1:08** | Circulars → **History** → open the record | "Every step is recorded with user, role and time." |
+| **1:08–1:30** | **Student** → Opportunities → **Admin** → Opportunity matches → switch to *Sai V · ECE* → **Show matches** | "R2. Opportunities come from five public feeds. Each student gets a ranked list with reasons. A CSE student and an ECE student get different lists. Precision at five is 0.89 on 20 labelled profiles." |
+| **1:30–1:40** | **Student** → Résumé → **Try a sample** → **Deadline alerts** | "Résumé feedback gives a score out of 100 and three specific improvements. Reminders go out three days before the deadline." |
+| **1:40–2:02** | **Student** → AI assistant: *Who is the HOD of CSE?* → **Source**. Switch language → *బీటెక్ ఫీజు ఎంత?* → *లైబ్రరీ ఫైన్ ఎంత?* (hand-off). Phone: same question to the Telegram bot | "R3. Answers come from campus documents with citations, in English and Telugu. When unsure, it hands over to the right office with phone and email. Same answers on Telegram. 30 out of 30 on our test questions." |
+| **2:02–2:20** | **Student** opens `127.0.0.1:3011/api/bridge/access?id=x` → 403. Terminal: `npm run bridge:perf` → p95 and **429** lines. **Admin** → Audit log | "R4. A student calling an admin API gets 403, and it is logged. After 20 requests a minute the API returns 429. The audit log shows every critical action with user and time." |
+| **2:20–2:32** | DevTools at **360 px** → **తెలుగు** → **Listen** (2 s of audio) → **Replay tour** | "R5. Telugu and Hindi on every screen, on a 360-pixel phone, with read-aloud and a replayable tour." |
+| **2:32–2:40** | Terminal: `npm run bridge:check` summary and the `npm test` summary | "NFR. 1,067 tests pass, coverage is 92 percent, answers return in under a second, and one command starts everything." |
+| **2:40–2:48** | **Admin** → Careers → **Opportunities Agent** console (66 live, the latest run) | "Beyond Phase 2: our Opportunities Agent checks five public sources every morning, removes scams and closed links, and keeps 66 verified opportunities ready for students." |
+| **2:48–2:58** | **Admin** → Placement portal → Admin Console (type *Infosys* in the box, **do not press the buttons**) → **Student** → Exam Dashboard → **Start mock interview** on an existing exam | "The Placement Cell Agent turns a company name into a practice exam and a mock interview, and emails both to students. The interview is Rehearse, our own AI interview app." |
+| **2:58–3:06** | **Admin** → Marketing Studio → the generated posts image (`screenshots/V2-marketing-generated-posts-sandbox.png`) or a **Brand template** preview | "The Marketing Studio makes branded posts for Instagram, Facebook and LinkedIn, approved by an admin. That is work a college usually pays an agency for." |
+| **3:06–3:10** | README top | "All code, tests and evidence are in our repository, tagged phase2-final. Thank you." |
+
+**Safety during the extras:** do not press **Prepare and email both** unless email is in sandbox, because it emails students. In the Marketing Studio, **ChatGPT design** makes a paid OpenAI call, so use **Brand template** or the saved sandbox image instead.
 
 ## After recording
 
 - Trim dead time. If the file is over 300 MB, compress it:
   `ffmpeg -i raw.mp4 -vcodec libx264 -crf 26 -preset medium -acodec aac -b:a 128k HWA26-EYXD_demo.mp4`
-- Check the length is ≤ 5:00 (aim for about 3:00) and the audio is clear.
+- Check the length is ≤ 5:00 (aim for about 3:10) and the audio is clear.
 - Put back `CAMPUS_EMAIL_MODE` / `circular-recipients.json` if you changed them.
