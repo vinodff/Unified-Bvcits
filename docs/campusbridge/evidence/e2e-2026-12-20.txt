@@ -1,0 +1,42 @@
+# node scripts/bridge-e2e.mjs — 20 Dec 2026, http://localhost:3011
+
+student dashboard axe · 0 critical 
+Language switching · Telugu, Hindi, English
+Opened student /dashboard/circulars
+Opened student /dashboard/opportunities
+student ask · chat answered with a cited source
+Opened student /dashboard
+Opened student /dashboard/alerts
+Résumé feedback · sample score and three suggestions
+Opened student /dashboard/resume
+faculty dashboard axe · 0 critical 
+Opened faculty /dashboard/circulars
+faculty matches · 66 open listings
+Opened faculty /dashboard/matches
+faculty ask · chat answered with a cited source
+Opened faculty /dashboard
+Opened faculty /dashboard/circulars/history
+Opened faculty /dashboard/circulars/request
+hod dashboard axe · 0 critical 
+Opened hod /dashboard/circulars
+hod matches · 66 open listings
+Opened hod /dashboard/matches
+hod ask · chat answered with a cited source
+Opened hod /dashboard
+Opened hod /dashboard/circulars/history
+Opened hod /dashboard/circulars/review
+Opened hod /dashboard/circulars/create
+admin dashboard axe · 0 critical 
+Opened admin /dashboard/circulars
+admin matches · 66 open listings
+Opened admin /dashboard/matches
+admin ask · chat answered with a cited source
+Opened admin /dashboard
+Opened admin /dashboard/circulars/history
+Opened admin /dashboard/circulars/schedule
+Opened admin /dashboard/feedback
+Opened admin /dashboard/audit
+Opened admin /dashboard/access
+Opened admin /dashboard/channels
+CampusBridge · 25/25 role cards opened at 360px · 0 failures
+EXIT=0

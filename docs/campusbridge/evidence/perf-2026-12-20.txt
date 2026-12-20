@@ -1,0 +1,5 @@
+# node scripts/bridge-perf.mjs — 20 Dec 2026, http://localhost:3011
+
+Assistant over HTTP · 15 questions (en/te/hi) · p50 130 ms · p95 606 ms · max 606 ms
+Rate limit · HTTP 429 after 20 requests in one minute (limit 20 per user per endpoint).
+EXIT=0

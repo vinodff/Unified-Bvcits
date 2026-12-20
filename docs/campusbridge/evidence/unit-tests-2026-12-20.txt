@@ -1,0 +1,17 @@
+# npm test (vitest run) — 20 Dec 2026
+
+R3 local retrieval {
+  correct: 30,
+  total: 30,
+  accuracy: '100.0%',
+  p95ms: 14.21060000000034,
+  maxMs: 28.490999999999985,
+  failures: []
+R3 web chat { correct: 30, total: 30, failures: [] }
+Synthetic precision@5 for 20 profiles: 0.81
+···········································stdout | src/backend/bridge/matches.benchmark.test.ts > mean precision@5 is at least 0.6 on 20 hand-labeled synthetic student profiles
+Precision@5 = 0.89 on 20 profiles and 37 listings. Hits per profile: 4, 4, 4, 5, 4, 4, 5, 5, 5, 5, 3, 5, 5, 5, 4, 5, 4, 5, 5, 3
+ Test Files  80 passed (80)
+      Tests  1067 passed (1067)
+   Duration  37.68s (transform 43.82s, setup 0ms, import 79.57s, tests 168.62s, environment 36ms)
+TEST_EXIT=0

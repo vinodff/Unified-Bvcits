@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CampusBridge — Project Documentation · Tech Pros · HWA26-EYXD</title>
+<!-- Source of HWA26-EYXD_docs.pdf. Render: node .data/render.mjs pdf docs/campusbridge/documentation.html submission/HWA26-EYXD_docs.pdf -->
+<style>
+  :root { --ink: #17140f; --muted: #5f584b; --line: #e3dccd; --gold: #f5b700; --cream: #faf8f3; --soft: #fff6d6; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", "Nirmala UI", Arial, sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  h1 { font-size: 26pt; line-height: 1.15; margin: 0 0 8px; }
+  h2 { font-size: 16pt; margin: 26px 0 8px; padding-bottom: 4px; border-bottom: 3px solid var(--gold); break-after: avoid; }
+  h3 { font-size: 12pt; margin: 18px 0 6px; break-after: avoid; }
+  p { margin: 6px 0; }
+  ul { margin: 6px 0; padding-left: 20px; }
+  li { margin: 2px 0; }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: #f3efe6; padding: 0 3px; border-radius: 3px; }
+  pre { font-family: Consolas, monospace; font-size: 8.8pt; background: #17140f; color: #f3ede0; padding: 10px 12px; border-radius: 8px; white-space: pre-wrap; break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 9.3pt; break-inside: auto; }
+  th { background: var(--ink); color: #fff; text-align: left; padding: 6px 8px; font-weight: 600; }
+  td { border-bottom: 1px solid var(--line); padding: 5px 8px; vertical-align: top; }
+  tr { break-inside: avoid; }
+  .cover { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; break-after: page; }
+  .band { background: var(--ink); color: #fff; padding: 28px 30px; border-radius: 14px; }
+  .band .kicker { color: var(--gold); font-weight: 700; letter-spacing: .06em; font-size: 10pt; text-transform: uppercase; }
+  .band h1 { color: #fff; margin-top: 10px; }
+  .band p { color: #e8e1d2; font-size: 12pt; }
+  .meta td { font-size: 10.5pt; }
+  .meta td:first-child { width: 32%; color: var(--muted); }
+  .callout { background: var(--soft); border-left: 4px solid var(--gold); padding: 8px 12px; border-radius: 6px; margin: 10px 0; break-inside: avoid; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  figure { margin: 10px 0; break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid var(--line); border-radius: 8px; display: block; }
+  figcaption { font-size: 8.8pt; color: var(--muted); margin-top: 4px; }
+  .phone { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .phone img { border-radius: 10px; }
+  .num { font-weight: 700; }
+  .pass { color: #1d7a3a; font-weight: 700; }
+  .page-break { break-before: page; }
+  .toc li { margin: 3px 0; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="band">
+    <div class="kicker">HackWithAditya 2026 · Phase-2 final submission</div>
+    <h1>CampusBridge<br>Agentic AI Workflows for Campus</h1>
+    <p>Approval-driven circulars, opportunity matching and a grounded Telugu–English campus assistant, built on BVCITS 2.0.</p>
+  </div>
+  <table class="meta">
+    <tr><td>Team</td><td><strong>Tech Pros</strong> · HWA26-EYXD · 5 members</td></tr>
+    <tr><td>Seat</td><td>Team No. 67 · Seat 67 · Hall 2.2</td></tr>
+    <tr><td>Event</td><td>National Level 48-Hour Hackathon · 18–20 Dec 2026 · Department of Technical Training, Aditya University</td></tr>
+    <tr><td>Repository</td><td>github.com/vinodff/Unified-Bvcits · tag <code>phase2-final</code></td></tr>
+    <tr><td>Stack</td><td>Next.js 16 · React 19 · TypeScript · Supabase (PostgreSQL, Auth, RLS) · node:sqlite · Playwright · Vitest</td></tr>
+    <tr><td>Companion files</td><td>README.md (run steps) · EVIDENCE.md (test results) · screenshots/ · demo video</td></tr>
+  </table>
+  <div>
+    <h3>Contents</h3>
+    <ol class="toc">
+      <li>Problem and goals</li>
+      <li>Solution overview</li>
+      <li>Architecture</li>
+      <li>Requirements R1–R5 and NFR: implementation and proof</li>
+      <li>How AI is used and kept safe</li>
+      <li>Security and data protection</li>
+      <li>Testing and measured results</li>
+      <li>Setup, configuration and commands</li>
+      <li>Team, tools and limits</li>
+    </ol>
+  </div>
+</section>
+
+<h2>1. Problem and goals</h2>
+<p>At a typical engineering college, notices move through paper, WhatsApp forwards and notice boards. Nobody can say who approved a notice or when it went out, and students miss the ones that matter to them. Internship and hackathon listings are scattered across many sites, unranked, and often found after the deadline. Simple questions about fees, HODs, timings or buses need a visit to an office. Many students and parents are more comfortable in Telugu or Hindi, and most use small phones.</p>
+<p><strong>Phase-2 goal</strong> (from the requirements document): make CampusBridge run real campus workflows: approval-driven publishing, opportunity matching and a grounded bilingual assistant, secured by role, usable in Telugu and Hindi on a 360 px phone, measured, tested and runnable with one command.</p>
+
+<h2>2. Solution overview</h2>
+<table>
+  <tr><th>Role</th><th>What CampusBridge gives them</th></tr>
+  <tr><td>Staff</td><td>Describe a notice in plain words. AI drafts it in the college circular format in seconds and sends it to the HOD.</td></tr>
+  <tr><td>HOD</td><td>Review the department's requests: edit, approve or return with a reason. HODs can also create a circular directly. Other departments' requests are not visible.</td></tr>
+  <tr><td>Admin</td><td>Publish approved circulars now or at a scheduled IST time to the portal, the Telegram channel and student email. Admins also see the audit log, delivery status, feeds and access.</td></tr>
+  <tr><td>Student</td><td>Read and listen to circulars. See ranked internships and hackathons with reasons, get reminders 3 days before deadlines and a résumé score with three fixes. Ask the campus assistant in English, Telugu or Hindi on the web or Telegram.</td></tr>
+</table>
+<div class="callout">Everything runs on free and open-source tools, free tiers or sandbox modes. All accounts and profiles are synthetic; the assistant cites only public pages of bvcits.edu.in.</div>
+
+<h2 class="page-break">3. Architecture</h2>
+<figure>
+  <img src="architecture-dashboard.png" alt="CampusBridge architecture diagram">
+  <figcaption>One-page architecture. Every request passes the same API guard. The workflows store circulars, audit and outboxes in node:sqlite and accounts in Supabase. A background worker delivers to Telegram and email at the scheduled time.</figcaption>
+</figure>
+<h3>Components</h3>
+<table>
+  <tr><th>Layer</th><th>Responsibility</th><th>Code</th></tr>
+  <tr><td>Web app</td><td>Dashboard screens for four roles, language switch, Listen buttons, onboarding tour</td><td><code>src/app/dashboard/*</code>, <code>src/frontend/components</code></td></tr>
+  <tr><td>API guard</td><td>Same-origin → session (401) → role (403, audited) → rate limit (429) → size and input checks (400/413) → JSON errors</td><td><code>src/backend/bridge/server.ts</code></td></tr>
+  <tr><td>Workflows</td><td>Drafting, approval state, publishing queue, matching, reminders, résumé feedback, assistant</td><td><code>src/backend/bridge</code>, <code>src/shared/bridge</code></td></tr>
+  <tr><td>Accounts and campus data</td><td>Supabase Auth (hashed passwords), PostgreSQL with Row Level Security, 14 migrations</td><td><code>supabase/migrations</code></td></tr>
+  <tr><td>CampusBridge store</td><td>Circular revisions, audit log, rate-limit windows, Telegram and email outbox (one SQLite file per Supabase project)</td><td><code>src/backend/bridge/db.ts</code></td></tr>
+  <tr><td>Background worker</td><td>Publishes scheduled circulars once at their time, Telegram channel and bot, Resend email with retries and a daily cap, reminders, opportunity discovery</td><td><code>scripts/bridge-worker.ts</code></td></tr>
+  <tr><td>Opportunity feeds</td><td>Greenhouse, Lever and Ashby public job-board APIs. Unstop and CodeChef public APIs. Allow-listed search. Trust, seniority and region gates</td><td><code>src/backend/opportunities</code></td></tr>
+</table>
+
+<h2 class="page-break">4. Requirements R1–R5 and NFR</h2>
+<p>Each "Done when" check from the requirements document, how it is implemented, and the proof. Test names are quoted from the repository.</p>
+
+<h3>R1 · Approval-driven communication workflow (10 points)</h3>
+<table>
+  <tr><th style="width:9%">#</th><th style="width:28%">Done when</th><th>Implementation and proof</th></tr>
+  <tr><td>R1.1</td><td>AI draft in college format within 30 s</td><td><code>circulars-draft.ts</code> tries local Ollama, then a Gemini free-tier failover chain, then a deterministic template, within a 25 s budget. A draft that changes any number is rejected. The college letterhead, department, date and signatory are added in code. Live demo: <span class="num">Gemini draft in 8.7 s</span> (audit log). Test: <em>drafts with Gemini only when chosen, fails over between models and keeps every number</em>.</td></tr>
+  <tr><td>R1.2</td><td>HOD approves, edits or rejects; nothing published without approval</td><td>Workflow rules in <code>circulars/workflow.ts</code> and <code>circulars.ts</code>. Only the department's HOD can approve, never the author. Staff, other departments and self-approval get 403. An edit, even after approval or scheduling, creates a new version that goes back to review and cancels any scheduled release. Test: <em>enforces authorship, department, role and independent approval</em>.</td></tr>
+  <tr><td>R1.3</td><td>Publish to portal and Telegram at a scheduled time</td><td>Admin chooses <strong>Publish now</strong> or an IST time. The worker's <code>runQueue()</code> publishes once at that time to the portal, the department Telegram channel and student email. Live demo: scheduled for 11:46 IST, then published with Telegram delivery queued. Earlier circulars show <em>Sent to Telegram</em>.</td></tr>
+  <tr><td>R1.4</td><td>Every edit and approval recorded with user and time</td><td>Append-only revisions, each storing the exact copy, plus the <code>bridge_audit</code> table. The record page shows #1 draft (staff, 11:38) → #2 approved (HOD, 11:39) → #3–4 scheduled (admin) → #5 published (admin, 11:44).</td></tr>
+</table>
+<div class="grid2">
+  <figure><img src="../../screenshots/R1-2-hod-review-approve-edit-reject.png" alt=""><figcaption>HOD review of the AI draft in college format: Approve, Edit draft, Reject.</figcaption></figure>
+  <figure><img src="../../screenshots/R4-4-admin-audit-log.png" alt=""><figcaption>Audit log: request (Gemini draft in 8.7 s) → approve → schedule → publish, plus a denied access attempt.</figcaption></figure>
+</div>
+<figure><img src="../../screenshots/R1-4-circular-record-who-and-when.png" alt="" style="max-height:120mm;object-fit:cover;object-position:top"><figcaption>Circular record: every version with user, role and IST time.</figcaption></figure>
+
+<h3 class="page-break">R2 · Opportunity discovery and matching (9 points)</h3>
+<table>
+  <tr><th style="width:9%">#</th><th style="width:28%">Done when</th><th>Implementation and proof</th></tr>
+  <tr><td>R2.1</td><td>At least 3 feeds</td><td><code>public-boards.ts</code> reads the Greenhouse, Lever and Ashby public job-board APIs. <code>public-events.ts</code> reads the Unstop and CodeChef public APIs. <code>discover.ts</code> adds an allow-listed search (Internshala, Devpost and others). Every listing passes trust, seniority and region gates before a student sees it.</td></tr>
+  <tr><td>R2.2</td><td>Ranked list; precision@5 ≥ 0.6 on 20 profiles</td><td><code>matches.ts</code> and <code>fit.ts</code> compute a fit score with reasons: matching skills, department topics, preferences and missing skills. <span class="num">P@5 = 0.89</span> on 20 hand-labelled profiles and 37 listings (<code>matches.benchmark.test.ts</code>).</td></tr>
+  <tr><td>R2.3</td><td>Reminders 3 days before</td><td><code>syncReminders()</code> builds IST-dated, deduplicated alerts 3 days out. Email reminders go 3 days and 1 day before, for saved items and strong matches, but not for listings already applied to. Tests in <code>jobs.test.ts</code> and <code>email.test.ts</code>.</td></tr>
+  <tr><td>R2.4</td><td>Résumé score /100 + 3 specific improvements</td><td><code>resumeFeedback()</code>: weighted checklist (structure 70 %, action verbs and measurable results 30 %). Improvements name the exact bullet or section to change. Sample: <span class="num">82/100</span>.</td></tr>
+</table>
+<div class="grid2">
+  <figure><img src="../../screenshots/R2-2-matches-student-1.png" alt=""><figcaption>Student 1: ranked list with fit score and reasons.</figcaption></figure>
+  <figure><img src="../../screenshots/R2-2-matches-student-2-different-list.png" alt=""><figcaption>Student 2 (ECE, hardware): a different list.</figcaption></figure>
+  <figure><img src="../../screenshots/R2-3-deadline-alerts-3-days.png" alt=""><figcaption>Deadline alerts, three days before closing, with Listen.</figcaption></figure>
+  <figure><img src="../../screenshots/R2-4-resume-score-and-3-improvements.png" alt=""><figcaption>Résumé score out of 100 and three specific improvements.</figcaption></figure>
+</div>
+
+<h3 class="page-break">R3 · Bilingual campus assistant (7 points)</h3>
+<table>
+  <tr><th style="width:9%">#</th><th style="width:28%">Done when</th><th>Implementation and proof</th></tr>
+  <tr><td>R3.1</td><td>Answers from campus documents with citations</td><td><code>ask.ts</code>, <code>directory-answer.ts</code> and <code>public-sources.ts</code> search the campus records in English, Telugu and Hindi. Telugu tokenisation keeps combining marks. Every answer links its source.</td></tr>
+  <tr><td>R3.2</td><td>≥ 85 % on 30 questions</td><td><code>ask.benchmark.test.ts</code>: an answer counts only with the right language, the expected facts, the expected source and the expected office. <span class="num">30/30 = 100 %</span> (p95 14 ms in process). The web chat path also scores 30/30.</td></tr>
+  <tr><td>R3.3</td><td>Hand over when unsure</td><td>When the records do not answer, the reply names the office with phone and email.</td></tr>
+  <tr><td>R3.4</td><td>Web and Telegram bot</td><td>The same answer function serves the web chat, the <code>/api/bridge/telegram</code> webhook and the worker's polling bot.</td></tr>
+</table>
+<div class="grid2">
+  <figure><img src="../../screenshots/R3-1-assistant-telugu-with-citation.png" alt=""><figcaption>Telugu question "CSE HOD ఎవరు?" answered in Telugu with sources.</figcaption></figure>
+  <figure><img src="../../screenshots/R3-3-assistant-handoff-to-office.png" alt=""><figcaption>Unanswered detail: hand-off to the library office with phone and email.</figcaption></figure>
+</div>
+
+<h3>R4 · Role-based access and data protection (7 points)</h3>
+<table>
+  <tr><th style="width:9%">#</th><th style="width:28%">Done when</th><th>Implementation and proof</th></tr>
+  <tr><td>R4.1</td><td>Four roles; 403 for a wrong role</td><td>Supabase Auth sign-in. <code>permissions.ts</code> maps accounts to student, staff, HOD and admin. <code>bridgeApi()</code> and <code>requireBridgePage()</code> check the role before a handler runs. A student calling an admin API gets <code>403 {"error":"Forbidden"}</code>, logged as <code>access.denied</code>.</td></tr>
+  <tr><td>R4.2</td><td>Validation, 429, no crashes</td><td><code>readJson()</code> enforces a size limit (413). Field validation returns 400 or 409. <code>withinLimit()</code> allows 20 requests a minute per user and endpoint, then returns 429 (measured: 429 on request 21). Every error is returned as JSON with a status code.</td></tr>
+  <tr><td>R4.3</td><td>Hashed passwords, secrets in .env, no sensitive fields</td><td>Supabase Auth stores only password hashes. Row Level Security is set in the migrations. Secrets live in git-ignored <code>.env.local</code> and <code>app.env</code>; <code>.env.example</code> holds placeholders only. Email addresses are masked in logs and the audit (<code>maskEmail()</code>).</td></tr>
+  <tr><td>R4.4</td><td>Audit log for admin</td><td><code>bridge_audit</code> records requests, approvals, schedules, publications, denials and rate limits, each with user, role and time. Admins view it at <code>/dashboard/audit</code>.</td></tr>
+</table>
+
+<h3 class="page-break">R5 · Telugu and Hindi support and accessible web app (5 points)</h3>
+<table>
+  <tr><th style="width:9%">#</th><th style="width:28%">Done when</th><th>Implementation and proof</th></tr>
+  <tr><td>R5.1</td><td>All screens in EN/TE/HI with a switch</td><td>A globe switch in the header changes every main screen. <code>npm run bridge:screens</code> confirms each role's main screen headings are in Telugu or Hindi script.</td></tr>
+  <tr><td>R5.2</td><td>Key result read aloud</td><td><strong>Listen</strong> on circulars, matches, alerts, the résumé score and assistant answers. It uses the device te-IN / hi-IN voice, with a server speech fallback.</td></tr>
+  <tr><td>R5.3</td><td>360 px, no horizontal scroll; no critical issues</td><td>Phone-first layout. <code>npm run bridge:screens</code>: <span class="num">74/74 checks at 360 px, 0 issues</span> (37 main screens across four roles, each in Telugu and Hindi: translated heading, no sideways scroll, no critical axe violation). <code>npm run bridge:e2e</code>: 0 critical axe violations on all four dashboards.</td></tr>
+  <tr><td>R5.4</td><td>Onboarding ≤ 5 steps, replayable</td><td>A 3-step tour (choose your language, find your tools, ask the campus assistant) with <strong>Replay tour</strong> in the profile menu.</td></tr>
+</table>
+<div class="phone">
+  <figure><img src="../../screenshots/R5-4-onboarding-telugu-360px.png" alt=""><figcaption>Telugu tour, step 1 of 3</figcaption></figure>
+  <figure><img src="../../screenshots/R5-1-telugu-dashboard-360px.png" alt=""><figcaption>Telugu dashboard, 360 px</figcaption></figure>
+  <figure><img src="../../screenshots/R5-1-hindi-dashboard-360px.png" alt=""><figcaption>Hindi dashboard, 360 px</figcaption></figure>
+  <figure><img src="../../screenshots/R5-3-hindi-opportunities-360px.png" alt=""><figcaption>Hindi opportunities, 360 px</figcaption></figure>
+</div>
+
+<h3>NFR · Performance, automated tests and one-command setup (4 points)</h3>
+<table>
+  <tr><th style="width:9%">#</th><th style="width:28%">Done when</th><th>Implementation and proof</th></tr>
+  <tr><td>NFR.1</td><td>Assistant answer under 5 s</td><td>Over HTTP, 15 English, Telugu and Hindi questions: <span class="num">p50 130 ms · p95 606 ms · max 606 ms</span> (<code>npm run bridge:perf</code>).</td></tr>
+  <tr><td>NFR.2</td><td>Coverage ≥ 60 %, one command</td><td><code>npm run bridge:check</code>: <span class="num">92.1 % lines</span>, 89.0 % statements, 84.5 % branches, 94 % functions (137 tests). <code>npm test</code>: 1,067 tests in 80 files pass.</td></tr>
+  <tr><td>NFR.3</td><td>End-to-end or integration test of the main flow</td><td><code>npm run bridge:e2e</code>: Playwright through all four roles, <span class="num">25/25 screens, 0 failures</span>. <code>npm run bridge:flow</code>: staff → HOD → admin → scheduled publication → student. Integration test with a real in-memory database.</td></tr>
+  <tr><td>NFR.4</td><td>One-command setup and README</td><td><code>npm run bridge:local</code> or double-click <code>start-campusbridge.cmd</code>. The portable edition runs with <code>docker compose up</code>. The README has run steps, environment variables and test commands.</td></tr>
+</table>
+
+<h2 class="page-break">5. How AI is used and kept safe</h2>
+<ul>
+  <li><strong>Drafting (R1).</strong> A language model only rewrites what staff typed into the college format. Output is accepted only if every number, date and venue from the request survives unchanged. Otherwise the next model in the chain, or the deterministic template, is used. The whole step has a 25 s budget, so a draft is always ready within 30 s. Free tiers only: Gemini, or Ollama on the laptop.</li>
+  <li><strong>Assistant (R3).</strong> Answers come from retrieval over campus records, not from free generation, so facts such as fees and HOD names cannot be invented. When retrieval is not confident, the assistant hands over to an office instead of guessing. Telugu and Hindi questions are matched with the same index.</li>
+  <li><strong>Matching (R2).</strong> Ranking is a transparent scoring method with reasons shown to the student, measured with precision@5 on labelled profiles rather than judged by eye.</li>
+  <li><strong>Human in the loop.</strong> No circular reaches students without an HOD approval and an admin publication, and an edit after approval needs a new approval.</li>
+</ul>
+
+<h2>6. Security and data protection</h2>
+<ul>
+  <li>Sign-in through Supabase Auth; passwords are never stored in plain text, only as hashes.</li>
+  <li>One guard, <code>bridgeApi()</code>, wraps every CampusBridge API: same-origin check, session (401), role (403, audited), rate limit (429), size limit (413) and validation (400). Pages use <code>requireBridgePage()</code> with the same roles.</li>
+  <li>Department isolation: an HOD sees and approves only their own department's circulars.</li>
+  <li>Secrets only in git-ignored env files. The repository holds <code>.env.example</code> placeholders only, and the history was scanned for keys before submission.</li>
+  <li>Minimal exposure: student email addresses are masked in the audit log and delivery console. Demo data is synthetic.</li>
+  <li>Audit trail of critical actions, including denied and rate-limited attempts, visible to admins only.</li>
+</ul>
+
+<h2>7. Testing and measured results</h2>
+<table>
+  <tr><th>Check</th><th>Command</th><th>Result</th></tr>
+  <tr><td>Type check</td><td><code>npm run typecheck</code></td><td class="pass">0 errors</td></tr>
+  <tr><td>Lint</td><td><code>npm run lint</code></td><td class="pass">0 errors</td></tr>
+  <tr><td>Production build</td><td><code>npm run build</code></td><td class="pass">286 pages compiled</td></tr>
+  <tr><td>All unit and integration tests</td><td><code>npm test</code></td><td class="pass">1,067 / 1,067 passed (80 files)</td></tr>
+  <tr><td>CampusBridge coverage</td><td><code>npm run bridge:check</code></td><td class="pass">92.1 % lines (gate 60 %)</td></tr>
+  <tr><td>Precision@5, 20 profiles</td><td><code>npm run bridge:check</code></td><td class="pass">0.89 (target 0.6)</td></tr>
+  <tr><td>Assistant, 30 questions</td><td><code>npm run bridge:check</code></td><td class="pass">30/30 (target 85 %)</td></tr>
+  <tr><td>Assistant latency over HTTP</td><td><code>npm run bridge:perf</code></td><td class="pass">p95 606 ms (target 5 s)</td></tr>
+  <tr><td>Rate limit</td><td><code>npm run bridge:perf</code></td><td class="pass">429 after 20 requests/min</td></tr>
+  <tr><td>End to end, four roles at 360 px</td><td><code>npm run bridge:e2e</code></td><td class="pass">25/25 screens, 0 failures, 0 critical axe</td></tr>
+  <tr><td>Telugu and Hindi, every main screen at 360 px</td><td><code>npm run bridge:screens</code></td><td class="pass">74/74 checks, 0 issues</td></tr>
+</table>
+<p>Raw logs are in <code>docs/campusbridge/evidence/</code>. EVIDENCE.md summarises them, together with the live-demo audit trail.</p>
+
+<h2 class="page-break">8. Setup, configuration and commands</h2>
+<pre>npm install
+npm run bridge:local        # Docker Supabase on 127.0.0.1:54321, migrations, demo seed,
+                            # web app on http://127.0.0.1:3011 and the background worker
+# Windows: double-click start-campusbridge.cmd
+
+npm run campusbridge        # portable edition, no database to install (PGlite)
+docker compose up --build   # portable edition on a clean machine</pre>
+<p>Open <code>http://127.0.0.1:3011/login</code> and choose a demo role. Without API keys the full flow still runs: drafts use the template, and Telegram and email wait in the sandbox outbox.</p>
+<table>
+  <tr><th>Variable</th><th>Purpose</th></tr>
+  <tr><td><code>BRIDGE_DRAFT_PROVIDER</code>, <code>GEMINI_API_KEY</code>, <code>BRIDGE_GEMINI_MODEL</code></td><td>Gemini free-tier drafting and its failover chain</td></tr>
+  <tr><td><code>BRIDGE_OLLAMA_MODEL</code></td><td>Optional local model instead of Gemini</td></tr>
+  <tr><td><code>CAMPUS_TELEGRAM_MODE</code>, <code>TELEGRAM_BOT_TOKEN</code>, <code>TELEGRAM_CHAT_ID</code></td><td>Live Telegram channel and bot (sandbox when unset)</td></tr>
+  <tr><td><code>CAMPUS_EMAIL_MODE</code>, <code>RESEND_API_KEY</code>, <code>CAMPUS_EMAIL_FROM</code>, <code>CAMPUS_EMAIL_DAILY_LIMIT</code></td><td>Live email through Resend's free plan, with a daily cap</td></tr>
+  <tr><td><code>CAMPUS_PUBLIC_URL</code></td><td>Public portal URL for links in Telegram and email</td></tr>
+  <tr><td><code>NEXT_PUBLIC_SUPABASE_URL</code>, <code>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code>, <code>SUPABASE_SECRET_KEY</code></td><td>Supabase connection (written automatically by <code>bridge:local</code>)</td></tr>
+</table>
+<pre>npm test                 # 1,067 tests
+npm run bridge:check     # CampusBridge tests + coverage + P@5 + 30-question benchmark
+npm run bridge:e2e       # Playwright, four roles      (demo running)
+npm run bridge:flow      # scheduled publication flow  (isolated sandbox demo)
+npm run bridge:screens   # Telugu/Hindi at 360 px, axe critical checks
+npm run bridge:perf      # assistant latency and the 429 limit</pre>
+
+<h2>9. Team, tools and limits</h2>
+<p><strong>Team Tech Pros (5 members)</strong>, one requirement area each: R1 circulars · R2 opportunities · R3 assistant and Telegram · R4 security · R5 languages, accessibility and NFR. Each member owns, demos and explains their area.</p>
+<p><strong>Tools (all free or open source):</strong> Next.js, React, TypeScript, Supabase (self-hosted in Docker), node:sqlite, Gemini free tier / Ollama, Telegram Bot API, Resend free plan, Vitest, Playwright, axe-core, Docker Compose.</p>
+<p><strong>Limits, stated openly:</strong></p>
+<ul>
+  <li>Telegram and email are live only with a bot token and a Resend key. Otherwise they use the sandbox outbox, which is also how the tests run.</li>
+  <li>Automated checks confirm Telugu and Hindi audio is produced. Speaker playback is not covered by an automated test.</li>
+  <li>The assistant answers from the campus records it holds. Anything outside them is handed to an office, not guessed.</li>
+</ul>
+<p><strong>Next steps:</strong> WhatsApp Business channel alongside Telegram, placement-cell Google Sheet as an additional feed, and native-speaker review of every Telugu and Hindi string.</p>
+
+</body>
+</html>

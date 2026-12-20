@@ -1,0 +1,7 @@
+# node scripts/bridge-screens.mjs — 20 Dec 2026, http://localhost:3011
+
+student · 11 screens in Telugu and Hindi
+faculty · 7 screens in Telugu and Hindi
+hod · 5 screens in Telugu and Hindi
+admin · 14 screens in Telugu and Hindi
+Main screens · 74 checks at 360px · 0 issues
