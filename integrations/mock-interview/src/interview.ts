@@ -194,7 +194,7 @@ const justification = /\b(?:because|since|trade[ -]?off|whereas|compared with|ra
 const chose = /\b(?:chose|choose|decided|selected|picked|instead|went with|switched to)\b/i
 
 /** Address an unresolved claim before introducing another topic. Each probe is used at most once. */
-function probe(last: PlannedTurn, used: Set<string>, p: Profile): Prompt | undefined {
+function probe(last: PlannedTurn, used: Set<string>, coding: boolean): Prompt | undefined {
   const { answer, plan } = last
   const { skipped, teamOnly, percentage, outcome, ownership } = evidence(answer)
   if (skipped) return
@@ -210,7 +210,10 @@ function probe(last: PlannedTurn, used: Set<string>, p: Profile): Prompt | undef
     return follow('metric', 'technical', `How did you measure that ${percentage} change?`)
   }
   if (teamOnly && !used.has('ownership')) {
-    return follow('ownership', 'communication', 'What part of that work were you personally responsible for?')
+    const project = projectIn(answer)
+    return follow('ownership', 'communication', project
+      ? `What part of the ${project} did you handle yourself?`
+      : 'What part of that work were you personally responsible for?')
   }
   if (chose.test(answer) && !justification.test(answer) && !used.has('decision')) {
     return follow('decision', 'technical', spoken
@@ -225,7 +228,7 @@ function probe(last: PlannedTurn, used: Set<string>, p: Profile): Prompt | undef
     !/\b(?:root cause|because|caused by)\b/i.test(answer) && !used.has('diagnosis')) {
     return follow('diagnosis', 'technical', 'What was the first clue that pointed you to the root cause?')
   }
-  if (/\b(?:cache|caching|redis)\b/i.test(answer) && !used.has('cache') && p.coding) {
+  if (/\b(?:cache|caching|redis)\b/i.test(answer) && !used.has('cache') && coding) {
     return follow('cache', 'technical', 'How would you prevent someone from getting stale data from that cache?')
   }
   if (plan.id === 'fundamentals' || plan.id === 'role-case') {
@@ -251,6 +254,62 @@ function probe(last: PlannedTurn, used: Set<string>, p: Profile): Prompt | undef
     if (spoken && !used.has('challenge')) {
       return follow('challenge', 'technical', `What was the trickiest part of working with ${spoken} on that?`)
     }
+  }
+}
+
+function questionWording(text: string) {
+  // The interviewer may acknowledge the answer in a separate sentence first.
+  return (text.trim().split(/(?<=[.!?])\s+/).at(-1) ?? '').toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim()
+}
+
+export function wasAsked(text: string, turns: Turn[]) {
+  const wording = questionWording(text)
+  return turns.some(({question, clarification}) => wording === questionWording(question) ||
+    Boolean(clarification && wording === questionWording(clarification)))
+}
+
+export function isVagueProbe(text: string) {
+  const question = questionWording(text).replace(/^(?:(?:can|could|would) you )?(?:please )?/, '')
+  return /^(?:(?:tell me (?:a bit )?more|explain (?:a bit )?more|elaborate)(?: (?:on|about) (?:that|this|it|your answer|your approach))?|explain (?:that|your answer|your approach)|what else can you tell me(?: about (?:that|it))?|what did you mean by that|be more specific)$/.test(question)
+}
+
+export function assumesDeniedExperience(question: string, answer: string) {
+  const wording = questionWording(question)
+  if (!/^(?:how|where|when) did you (?:use|apply|implement|integrate|work with)\b|^what did you use\b/.test(wording)) return false
+  const asked = findTopics(question)
+  const denied = new Set<string>()
+  for (const clause of answer.split(/(?<=[.!?;])\s+|\b(?:but|however|i mean|actually)\b/i)) {
+    if (/\b(?:did not|didn['’]?t|never|haven['’]?t|have not)\s+(?:use(?:d)?|work(?:ed)? with|try|tried)\b/i.test(clause)) {
+      findTopics(clause).forEach(topic => denied.add(topic))
+    } else if (/\b(?:i|we)\s+(?:used|worked with|tried)\b/i.test(clause)) {
+      findTopics(clause).forEach(topic => denied.delete(topic))
+    }
+  }
+  return asked.some(topic => denied.has(topic))
+}
+
+export function groundedFollowUp(turns: Turn[]): Prompt | undefined {
+  const last = turns.at(-1)
+  if (!last?.plan || last.plan.closing || isSkipped(last.answer)) return
+  // Keep the newest self-correction. An earlier estimate or tool may have been withdrawn.
+  const corrected = withoutContacts(last.answer).split(/\b(?:i mean|correction|actually)[,:]?\s+/i).at(-1) ?? ''
+  const claims = corrected.split(/(?<=[.!?;])\s+|\b(?:but|however)\s+/i)
+    .filter(claim => !/\b(?:not|never|no|cannot|\w+n['’]t|maybe|might|could have|would have)\b/i.test(claim))
+  const used = new Set<string>(turns.flatMap(({plan}) => plan ? [plan.id] : []))
+  const observed = evidence(claims.join(' '))
+  const earlierOwnership = last.plan.topic && turns.slice(0,-1).some(turn =>
+    turn.plan?.topic === last.plan?.topic && action.test(turn.answer))
+  if (observed.ownership || earlierOwnership) used.add('ownership')
+  if (demonstrated.test(last.answer)) {
+    used.add('metric')
+    used.add('verification')
+  }
+  if (justification.test(last.answer)) used.add('decision')
+
+  for (const claim of claims.reverse()) {
+    const next = probe({...last, plan:last.plan, answer:claim}, used, false)
+    if (next && !wasAsked(next.text, turns)) return next
   }
 }
 
@@ -363,7 +422,7 @@ function advance(p: Profile, turns: PlannedTurn[]): Prompt | null {
       const follow = codeFollowUp(turns, used)
       if (follow) return follow
     } else {
-      const follow = probe(last, used, p)
+      const follow = probe(last, used, p.coding)
       if (follow) return follow
       if (!used.has('experience') && !used.has('novice')) return experience(p, turns)
       if (!used.has('role-case') && !used.has('fundamentals')) return technicalQuestion(p, turns)

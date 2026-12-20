@@ -1,4 +1,4 @@
-import { accessHeaders, hosted, serviceUrl } from './hosting.ts'
+import { accessHeaders, hosted, serviceUrl } from './hosting'
 
 export type Cue = {
   t: number

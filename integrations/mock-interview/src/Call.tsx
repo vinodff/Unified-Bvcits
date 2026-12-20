@@ -23,7 +23,7 @@ function Chat({s}: {s: Session}) {
   }, [s.turns])
   return <>
     <div className="chat-feed" ref={feed}>
-      <p>Send a message here to answer Alex in writing.</p>
+      <p>{s.question || 'Send a message here to answer Alex in writing.'}</p>
       {s.turns.map(({answer}, i) => answer && <div key={i}>{answer}</div>)}
     </div>
     <div className="chat-compose">

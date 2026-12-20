@@ -228,7 +228,7 @@ export class Speaker {
   }
 }
 
-const END_OF_ANSWER_MS = 1000
+const END_OF_ANSWER_MS = 1600
 const VOICE_SAMPLES = 3 // About 210 ms. Accept brief replies without sending a single click.
 
 /** Only capture while it is the student's turn. Silence before the first word never advances the call. */

@@ -43,11 +43,17 @@ export function conversationRequest(message:string, checkingIn=false):RequestKin
     || /^(?:i am |im )?(?:confused (?:by|about) (?:that|the question)|not sure (?:what you mean|i understand)|not clear (?:on|about) the question)$/.test(text)
     || /^(?:explain|clarify|rephrase|simplify|elaborate)(?: (?:on )?(?:that|this|it|(?:your|the|this|that) question|what you mean))?(?: (?:again|once more|in simp(?:le|ler) (?:words|terms)|a bit more))?$/.test(request)
     || /^(?:break (?:it|that) down|put (?:it|that) in simpler words|say that another way|ask that (?:in )?another way)$/.test(request)
+    || /^(?:ask|say|explain|rephrase) (?:the question|that question|this question|that|it)(?: again)? (?:in (?:plain english|simpler words|simple terms)|another way|more clearly)$/.test(request)
     || /^(?:what (?:exactly )?(?:do you mean|are you asking)|(?:can|could) i (?:ask for|get) (?:a )?clarification)$/.test(text)
     || /^(?:explain what you mean|what do you mean) by [\p{L}\d+#]+(?: [\p{L}\d+#]+){0,2}$/u.test(request)
     || /^(?:naaku |naku )?(?:question )?(?:ardham|artham) (?:kaledu|kaaledu|kale)$/.test(text)
     || /^(?:నాకు )?(?:ప్రశ్న )?(?:అర్థం|అర్ధం) కాలేదు$/.test(text)) return 'clarify'
   return null
+}
+
+// Only hold obviously cut-off recordings. A short but complete answer can be valid.
+export function needsTranscriptReview(text: string) {
+  return /\b(?:because|and then|but|which means|so that|such as|i mean)\s*[,.;…–—-]*$/i.test(text.trim())
 }
 
 export function restatement(question:string, plan?:Plan) {

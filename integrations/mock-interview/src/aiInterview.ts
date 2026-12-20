@@ -1,6 +1,6 @@
 import { request, requestReview } from './api'
 import { hosted } from './hosting'
-import { introduction, isCodingRole, isSkipped, type AnswerReview, type InterviewContext, type Plan, type Turn } from './interview'
+import { assumesDeniedExperience, groundedFollowUp, introduction, isCodingRole, isSkipped, isVagueProbe, wasAsked, type AnswerReview, type InterviewContext, type Plan, type Turn } from './interview'
 
 export type Decision = {
   review: AnswerReview | null
@@ -47,6 +47,22 @@ export function reviewDecision(history:Turn[], result:Decision) {
   const updated = [...history.slice(0,-1), evaluated]
   if (last.plan?.closing || result.question === null) return {updated,next:null}
   if (!result.question?.trim()) throw new Error('The model returned no question. Please retry.')
+  const repeated = wasAsked(result.question, history)
+  const wrongPremise = result.followUp && assumesDeniedExperience(result.question,last.answer)
+  const alreadyProbed = history.length > 1 && history.slice(-2).every(turn => turn.plan?.followUp)
+  if (!skipped && !result.closing && !alreadyProbed && (repeated || wrongPremise || (result.followUp && isVagueProbe(result.question)))) {
+    const grounded = groundedFollowUp(history)
+    if (grounded) return {updated,next:grounded}
+  }
+  if ((repeated || wrongPremise) && !result.closing) {
+    const alternatives = [
+      {text:'Let’s try another angle. What’s one example that shows how you approach a new problem?', area:'communication'},
+      {text:'Let’s switch to a practical example. How would you check a result that surprised you?', area:'technical'},
+    ] as const
+    const next = alternatives.find(({text}) => !wasAsked(text, history))
+    if (next) return {updated,next:{text:next.text,plan:{id:'ai-'+(history.length+1),area:next.area,followUp:false}}}
+    throw new Error('The interviewer could not choose a new question. Please retry.')
+  }
   const plan:Plan = {
     id:'ai-'+(history.length+1), area:result.area, topic:result.topic,
     followUp:result.followUp, closing:result.closing,
@@ -61,7 +77,9 @@ export async function reviewAnswer(context:InterviewContext, history:Turn[], sig
     if (result.action === 'repeat' || result.action === 'time') return result
     throw new Error('The interviewer could not respond. Please retry.')
   }
-  return {...reviewDecision(history,result),audio}
+  const decision = reviewDecision(history,result)
+  // The provider's audio belongs to its original wording.
+  return {...decision,audio:decision.next?.text === result.question ? audio : undefined}
 }
 
 export async function clarifyQuestion(context:InterviewContext, history:Turn[], signal:AbortSignal) {

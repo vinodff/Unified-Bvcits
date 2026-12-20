@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { isSkipped, planQuestion, type InterviewContext, type Plan, type Turn } from './interview'
 import { clarifyQuestion, openingQuestion, reviewAnswer } from './aiInterview'
-import { checkIn, conversationRequest, restatement, silenceDelay, type RequestKind } from './dialogue'
+import { checkIn, conversationRequest, needsTranscriptReview, restatement, silenceDelay, type RequestKind } from './dialogue'
 import { captureAnswer, Speaker, useDevice } from './media'
 import { hosted, interviewTopics, resetStudentSession } from './hosting'
 import type { Resolution, VideoQuality } from './videoQuality'
@@ -193,7 +193,7 @@ export function useSession(dialogOpen: boolean, available?:boolean) {
     const profile = context.role.trim() ? context : {...context, role:initial.role}
     let next: {text:string;plan?:Plan} | null
     let audio:QuestionAudio | undefined
-    if (replay) next = {text:question,plan}
+    if (replay) next = {text:clarification.current ?? question,plan}
     else if (!ai) next = planQuestion(profile,history)
     else if (!history.length) next = openingQuestion(profile)
     else {
@@ -249,7 +249,8 @@ export function useSession(dialogOpen: boolean, available?:boolean) {
     setPlan(next.plan)
     if (sessionId.current !== id) return
     if (!replay) clarification.current = undefined
-    setQuestion(text)
+    if (!replay) setQuestion(text)
+    else if (clarification.current) setAside(text)
     await say(text,id,opening,false,audio)
   }
 
@@ -288,11 +289,12 @@ export function useSession(dialogOpen: boolean, available?:boolean) {
     reminders.current = kind === 'check' ? count + 1 : 0
     extraTime.current = kind === 'time'
     const original = typeof input === 'string' ? question : input.original
-    let text = original
+    const activeQuestion = clarification.current ?? original
+    let text = activeQuestion
     if (kind === 'check') text = checkIn(count,listening)
     if (kind === 'time') text = 'Sure, take a moment.'
-    if (kind === 'present') text = 'Great, thanks. Let’s pick up where we left off. '+original
-    if (kind === 'audio') text = 'I got your message. Let’s go back to the question. '+original
+    if (kind === 'present') text = 'Great, thanks. Let’s pick up where we left off. '+activeQuestion
+    if (kind === 'audio') text = 'I got your message. Let’s go back to the question. '+activeQuestion
     if (kind === 'clarify') {
       // The model can recognize an indirect request and rephrase it in the
       // same response. Only an explicit local request needs a separate call.
@@ -316,10 +318,10 @@ export function useSession(dialogOpen: boolean, available?:boolean) {
       }
       if (sessionId.current !== id) return
       if (rephrasing) clarification.current = rephrasing
-      text = rephrasing ?? restatement(original,plan)
+      text = rephrasing ?? restatement(activeQuestion,plan)
     }
     setAside(text === original ? '' : text)
-    await say(text,id,undefined,kind !== 'clarify')
+    await say(text,id,undefined,kind !== 'clarify' && text !== clarification.current)
   }
 
   function join(ai = online) {
@@ -382,17 +384,21 @@ export function useSession(dialogOpen: boolean, available?:boolean) {
       const result = await request<Transcript>(transcribePath(cartesia), blob)
       if (sessionId.current !== id) return
       const answer = result.text.trim()
+      const unfinished = needsTranscriptReview(answer)
       if (!answer) {
         if (acknowledgedId !== undefined) speaker.stop()
         setAside('')
         notify('I couldn’t hear that. Try again or type your answer in Chat.')
         setPhase('answering')
-      } else if (review || !automatic || draft.trim()) {
+      } else if (review || !automatic || unfinished || draft.trim()) {
+        if (acknowledgedId !== undefined) speaker.stop()
+        setAside('')
         setDraft(old => [old.trim(), answer].filter(Boolean).join(' '))
         setTyping(true)
         setPhase('answering')
+        if (unfinished) notify('Your answer may have been cut off. Finish it in Chat or choose Speak instead.')
       } else submit(answer,acknowledgedId)
-      if (answer && cartesia && result.engine === 'local' && (sessionId.current === id || !plan?.closing)) {
+      if (answer && !unfinished && cartesia && result.engine === 'local' && (sessionId.current === id || !plan?.closing)) {
         notify('Cartesia unavailable. This answer was transcribed locally.')
       }
     } catch (error) {
@@ -486,7 +492,8 @@ export function useSession(dialogOpen: boolean, available?:boolean) {
       active: (phase === 'answering' || (online && phase === 'preparing' && !!turns.length)) && !dialogOpen,
       text: listening ? phrase : draft, talking, turn: visibleTurns.length,
     },
-    camera, mic, speaker, context, setContext, notice, notify, phase, ongoing, question, completed,
+    camera, mic, speaker, context, setContext, notice, notify, phase, ongoing,
+    question: clarification.current ?? question, completed,
     currentPlan: (question || reviewing) && !completed ? plan : undefined,
     aside, clarifying, clarify: () => void respond('clarify','Could you explain the question in simpler words?'),
     reviewing, acknowledging,
