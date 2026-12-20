@@ -115,18 +115,20 @@ export default function HomeHeroScene({ frames }: { frames: string[] }) {
                   <StaggerItem key={h.k} direction="left">
                     <SpotlightCard
                       tint="245,184,0"
-                      className="flex items-center justify-between gap-4 rounded-2xl border border-white/12 bg-white/[0.07] p-6 backdrop-blur-md transition-colors hover:border-gold-400/40"
+                      className="rounded-2xl border border-white/12 bg-white/[0.07] p-5 backdrop-blur-md transition-colors hover:border-gold-400/40 sm:p-6"
                     >
-                      <span className="flex items-center gap-3">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold-400/15 text-gold-300">
-                          <Icon className="h-5 w-5" />
+                      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                        <span className="flex items-center gap-3">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold-400/15 text-gold-300">
+                            <Icon className="h-5 w-5" />
+                          </span>
+                          <span className="font-display text-sm font-bold uppercase tracking-wider text-gold-300">{h.k}</span>
                         </span>
-                        <span className="font-display text-sm font-bold uppercase tracking-wider text-gold-300">{h.k}</span>
-                      </span>
-                      <span className="text-right">
-                        <CountUp value={h.v} className="block font-display text-xl font-extrabold text-white md:text-[1.6rem]" />
-                        <span className="text-xs text-white/60">{h.sub}</span>
-                      </span>
+                        <span className="ml-auto flex flex-col items-end text-right">
+                          <CountUp value={h.v} className="font-display text-xl font-extrabold text-white md:text-[1.6rem]" />
+                          <span className="text-xs text-white/75">{h.sub}</span>
+                        </span>
+                      </div>
                     </SpotlightCard>
                   </StaggerItem>
                 );

@@ -39,6 +39,15 @@ async function signIn(page, role, path) {
 }
 async function authFlow() {
   const page = await openLocal();
+  await visit(page, "/");
+  const signInLink = page.getByRole("banner").getByRole("link", { name: "Sign in", exact: true });
+  assert.equal(await signInLink.getAttribute("href"), "/login");
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const drawer = page.getByRole("navigation", { name: "Mobile navigation" });
+  assert.equal(await drawer.getByRole("link", { name: "Sign in", exact: true }).getAttribute("href"), "/login");
+  await page.getByRole("button", { name: "Close menu" }).click();
+  await page.setViewportSize({ width: 1280, height: 800 });
   const path = "/dashboard/opportunities?kind=job&sort=match";
   await visit(page, path);
   const login = new URL(page.url());
@@ -51,6 +60,10 @@ async function authFlow() {
   await page.locator('a[href^="/login"]').click();
   await page.waitForURL("**/login**");
   await signIn(page, "student", path);
+  await visit(page, "/");
+  const dashboardLink = page.getByRole("banner").getByRole("link", { name: "Dashboard", exact: true });
+  await dashboardLink.waitFor();
+  assert.equal(await dashboardLink.getAttribute("href"), "/dashboard");
   console.log("Student login preserved the requested filters");
   await visit(page, "/login?next=" + encodeURIComponent("/dashboard/announcements?feed=all"));
   assert.equal(page.url(), base + "/dashboard/announcements?feed=all");
@@ -70,13 +83,22 @@ async function authFlow() {
   assert.equal((await (await page.request.get(base + "/api/marketing/auth/login")).json()).ok, false);
   await page.getByRole("button",{name:"Sign out",exact:true}).click();
   await page.waitForURL(base + "/", {timeout:90_000});
+  await signInLink.waitFor();
   await visit(page,"/dashboard");
   assert.equal(new URL(page.url()).pathname,"/login");
   await signIn(page,"admin","/dashboard");
+  const panels = page.locator(".portal-main");
+  for (const width of [1024, 1152, 1473]) {
+    await page.setViewportSize({ width, height: 800 });
+    const issue = await panels.evaluateAll(items => items.some(item =>
+      getComputedStyle(item).whiteSpace !== "nowrap" || item.scrollWidth > item.clientWidth + 1));
+    assert.equal(issue, false, "Portal labels should fit at " + width);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+  }
   await visit(page, "/dashboard/users");
   assert.equal(page.url(), base + "/dashboard/users");
   await page.context().close();
-  console.log("Protected links, signup, role restrictions, logout and switching roles passed");
+  console.log("Homepage account links, desktop labels, protected links, logout and switching roles passed");
 }
 async function roles() {
   for (const role of ["parent","faculty","hod"]) {

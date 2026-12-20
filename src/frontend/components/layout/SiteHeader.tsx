@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
 import { primaryNav, site, type NavItem } from "@/shared/site";
@@ -137,7 +137,7 @@ function DesktopItem({ item, alignRight = false }: { item: NavItem; alignRight?:
   );
 }
 
-function MobilePanel({ onClose }: { onClose: () => void }) {
+function MobilePanel({ onClose, signedIn }: { onClose: () => void; signedIn: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <div className="fixed inset-0 z-50 xl:hidden" role="dialog" aria-modal="true" aria-label="Site menu" onKeyDown={event => {
@@ -210,8 +210,8 @@ function MobilePanel({ onClose }: { onClose: () => void }) {
           <Link href={site.applyUrl} onClick={onClose} className="btn-primary w-full">
             Apply for Admissions
           </Link>
-          <Link href="/dashboard" onClick={onClose} className="btn-outline w-full justify-center">
-            Agent dashboard
+          <Link href={signedIn ? "/dashboard" : "/login"} onClick={onClose} className="btn-outline w-full justify-center">
+            {signedIn ? "Dashboard" : "Sign in"}
           </Link>
         </div>
       </nav>
@@ -222,11 +222,31 @@ function MobilePanel({ onClose }: { onClose: () => void }) {
 export default function SiteHeader() {
   const ready = useHydrated();
   const trigger = useRef<HTMLButtonElement>(null);
+  const [signedIn, setSignedIn] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const reduce = useReducedMotion();
   const { scrollY } = useScroll();
+
+  useEffect(() => {
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) return;
+    let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
+    // Keep public pages static. This is a navigation hint based on the browser
+    // session. The dashboard still checks the user and role on the server.
+    void import("@/frontend/auth/browser").then(({ getBrowserClient }) => {
+      if (cancelled) return;
+      const { data: { subscription } } = getBrowserClient().auth.onAuthStateChange(
+        (_, session) => setSignedIn(Boolean(session?.user)),
+      );
+      unsubscribe = () => subscription.unsubscribe();
+    }).catch(() => { /* The guest sign-in link remains available. */ });
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
+  }, []);
 
   // Premium hide-on-scroll-down / reveal-on-scroll-up. Works with Lenis
   // because Lenis animates native window scroll. Skipped for reduced motion;
@@ -254,7 +274,9 @@ export default function SiteHeader() {
         <div className="container-page flex h-[76px] items-center justify-between gap-3">
           <BrandMark />
           <div className="flex shrink-0 items-center gap-2">
-            <Link href="/dashboard" className="btn-outline hidden md:inline-flex">Agent dashboard</Link>
+            <Link href={signedIn ? "/dashboard" : "/login"} className="btn-outline whitespace-nowrap">
+              {signedIn ? "Dashboard" : "Sign in"}
+            </Link>
             <Link href={site.applyUrl} className="btn-primary hidden sm:inline-flex">
               Apply
             </Link>
@@ -295,7 +317,7 @@ export default function SiteHeader() {
           matters — where it's *called* from does not. */}
       {mobileOpen &&
         typeof document !== "undefined" &&
-        createPortal(<MobilePanel onClose={() => {
+        createPortal(<MobilePanel signedIn={signedIn} onClose={() => {
           setMobileOpen(false);
           trigger.current?.focus({ preventScroll: true });
         }} />, document.body)}

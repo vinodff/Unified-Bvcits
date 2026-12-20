@@ -103,7 +103,7 @@
 .campus-portal [data-circular-view] :is(input, textarea)::placeholder { color: #69635d; }
 .portal-toggle { display: none; }
 .portal-menu { grid-area: menu; border-top: 1px solid #eeeae3; }
-.portal-items { display: flex; gap: .25rem; }
+.portal-items { display: flex; flex-wrap: wrap; align-items: stretch; gap: .25rem; }
 .portal-item { position: relative; }
 .portal-profile { margin-left: auto; }
 .portal-main {
@@ -113,6 +113,9 @@
   align-items: center;
   padding: .75rem clamp(.5rem, .95vw, .875rem);
   min-height: 3.25rem;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
   font-size: .875rem;
   font-weight: 550;
   color: #504c45;
@@ -189,7 +192,7 @@
   .portal-account > button, .portal-language { min-height: 44px; }
   .portal-header[data-open=true] ~ .dashboard-assistant { display: none; }
   .portal-items { display: block; padding-block: .35rem; }
-  .portal-main { width: 100%; min-height: 2.85rem; gap: .65rem; padding: .65rem; border-radius: .5rem; }
+  .portal-main { width: 100%; min-height: 2.85rem; gap: .65rem; padding: .65rem; border-radius: .5rem; white-space: normal; text-align: start; }
   .portal-main[aria-current], .portal-main[data-current=true] { background: #fff4d1; }
   .portal-main[aria-current]::after, .portal-main[data-current=true]::after { inset: .5rem auto .5rem 0; width: 3px; height: auto; }
   .portal-caret { margin-left: auto; }
